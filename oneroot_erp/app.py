@@ -22313,6 +22313,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     record_payload[field_name] = value
         if request.method == "POST":
             payload = dict(record_payload)
+            if module_key == "customer_credit_accounts" and not user_is_owner(g.current_user):
+                if normalize_text(payload.get("transactionType")) == "Credit Sale" or (record and normalize_text((record.payload or {}).get("transactionType")) == "Credit Sale"):
+                    return "Only the Owner can create or change customer credit sales. Staff may record payments against existing accounts.", 403
             payload.setdefault("id", record.id if record else uuid4().hex)
             payload.setdefault("createdAt", record.created_at.isoformat() if record else datetime.utcnow().isoformat())
             if module_key in SERVICE_MODULE_AREA_IDS:
@@ -25248,6 +25251,21 @@ def create_app(config: AppConfig | None = None) -> Flask:
             line_items=line_items,
             generated_on=date.today().isoformat(),
         )
+
+    @app.route("/app/customer-credit/<record_id>/statement")
+    @access_required("customer_credit_accounts")
+    def customer_credit_statement(record_id: str):
+        record = g.db.get(ModuleRecord, record_id)
+        if not record or record.module_key != "customer_credit_accounts":
+            return "Customer credit account not found.", 404
+        phone = normalize_phone((record.payload or {}).get("customerPhone"))
+        if not phone:
+            return "Save the customer's phone number before printing a combined statement. Names alone may match the wrong person.", 400
+        records = g.db.scalars(select(ModuleRecord).where(ModuleRecord.module_key == "customer_credit_accounts").order_by(ModuleRecord.record_date, ModuleRecord.created_at)).all()
+        rows = [r for r in records if normalize_phone((r.payload or {}).get("customerPhone")) == phone]
+        charged = round(sum(abs(parse_amount((r.payload or {}).get("amount"))) for r in rows if (r.payload or {}).get("transactionType") == "Credit Sale"), 2)
+        balance = round(sum(customer_credit_balance_effect(r.payload or {}) for r in rows), 2)
+        return render_template("customer_credit_statement.html", customer=(record.payload or {}).get("customerName"), phone=phone, rows=rows, charged=charged, reductions=round(charged-balance, 2), balance=balance, generated_on=current_local_datetime().date())
 
     @app.route("/app/customer-credit/<record_id>/receipt")
     @access_required("customer_credit_accounts")
