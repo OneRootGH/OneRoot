@@ -574,6 +574,10 @@
   }
 
   async function queueOfflineSale(payload, reason) {
+    if (String(payload.paymentMethod || "").trim().toLowerCase() === "credit" && !paymentMethodInput?.querySelector('option[value="Credit"]')) {
+      setStatus("Only the owner can enter a credit sale. Ask the owner to complete it.", "error");
+      return false;
+    }
     const store = offlineStore();
     if (!store || !canQueueOfflineSale(payload)) {
       const explanation = kitchenIssueMode
@@ -1231,6 +1235,10 @@
       return;
     }
 
+    if (isCreditSale() && !paymentMethodInput?.querySelector('option[value="Credit"]')) {
+      setStatus("Only the owner can enter a credit sale. Ask the owner to complete it.", "error");
+      return;
+    }
     state.isSaving = true;
     saveButton.disabled = true;
     setStatus(kitchenIssueMode ? "Issuing ingredients to kitchen..." : "Saving sale...");

@@ -177,7 +177,9 @@
               <span>Payment</span>
               <select id="pos-payment-method">
                 {% for method in payment_methods %}
+                {% if method|lower != 'credit' or current_user.role == 'owner' %}
                   <option value="{{ method }}">{{ method }}</option>
+                {% endif %}
                 {% endfor %}
               </select>
             </label>

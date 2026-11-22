@@ -25418,6 +25418,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
     @access_required("pos", api=True)
     def pos_create_order():
         payload = request.get_json(silent=True) or {}
+        if normalize_text(payload.get("paymentMethod")).lower() == "credit" and not user_is_owner(g.current_user):
+            return jsonify({"ok": False, "error": "Only the Owner can enter a credit sale. Ask the owner to complete this sale using their own account."}), 403
         order_date = parse_date(payload.get("orderDate")) or date.today()
         food_pos_mode = normalize_text(payload.get("desk")) == "food"
         pos_desk = "food" if food_pos_mode else "groceries"

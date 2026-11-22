@@ -3,11 +3,13 @@
 {% set document_title = "OneRoot Customer Account Statement" %}
 {% block document_body %}
 <section class="thermal-receipt">
-<h1>OneRoot Essentials</h1><h2>Customer Account Statement</h2>
-<p>{{ customer }}<br>{{ phone }}<br>As at {{ generated_on|pretty_date }}</p>
-<p>Total credit purchases: <strong>{{ charged|currency }}</strong><br>Payments / credit adjustments: <strong>{{ reductions|currency }}</strong><br>Account balance: <strong>{{ balance|currency }}</strong></p>
-<p>Positive balance is owed; negative balance is credit held. This statement is not proof of a new payment.</p>
-<table><thead><tr><th>Date / Activity</th><th>Amount</th></tr></thead><tbody>
-{% for row in rows %}<tr><td>{{ row.record_date|pretty_date }}<br>{{ row.payload.get('transactionType', 'Activity') }}<br>{{ row.payload.get('itemSummary', '') }}<br>{{ row.payload.get('reference', '') }}</td><td>{{ row.payload.get('amount', 0)|currency }}</td></tr>{% endfor %}
+<header class="thermal-receipt-header"><h1>OneRoot Essentials</h1><p>CUSTOMER ACCOUNT STATEMENT</p></header>
+<hr class="thermal-receipt-rule">
+<div class="thermal-receipt-meta"><div><span>Customer</span><strong>{{ customer }}</strong></div><div><span>Phone</span><strong>{{ phone }}</strong></div><div><span>As at</span><strong>{{ generated_on|pretty_date }}</strong></div></div>
+<hr class="thermal-receipt-rule">
+<div class="thermal-receipt-totals"><div><span>Credit purchases</span><strong>{{ charged|currency }}</strong></div><div><span>Payments / adjustments</span><strong>{{ reductions|currency }}</strong></div><div class="thermal-receipt-grand-total"><span>{{ 'CREDIT HELD' if balance < 0 else 'TOTAL OWED' }}</span><strong>{{ (balance|abs)|currency }}</strong></div></div>
+<p class="thermal-receipt-note">Account statement only. Not a receipt for a new payment.</p>
+<table class="thermal-receipt-items"><thead><tr><th class="two-column-name">Date / Activity</th><th class="two-column-total">Amount</th></tr></thead><tbody>
+{% for row in rows %}<tr><td class="two-column-name">{{ row.record_date|pretty_date }}<br>{{ row.payload.get('transactionType', 'Activity') }}{% if row.payload.get('itemSummary') %}<br>{{ row.payload.get('itemSummary') }}{% endif %}</td><td class="two-column-total">{{ row.payload.get('amount', 0)|currency }}</td></tr>{% endfor %}
 </tbody></table></section>
 {% endblock %}
