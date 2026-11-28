@@ -20357,9 +20357,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
             return rows, warnings
         errors = []
         if request.method == "POST":
-            if six_active and (six_active.payload or {}).get("controlVersion")==4 and request.form.get("cashMode")!="Combined":
+            owner_supplied = user_is_owner(g.current_user) and request.form.get("ownerSuppliedActual") == "yes" and entry_type == "Closing"
+            if owner_supplied and not normalize_text(request.form.get("exceptionReason")):
+                errors.append("Explain the source of the owner-supplied actual count and any unresolved opening or movement gaps.")
+            if six_active and (six_active.payload or {}).get("controlVersion")==4 and request.form.get("cashMode")!="Combined" and not owner_supplied:
                 errors.append("The fresh-start cash is combined for both shops. Choose Combined shop cash until an owner-confirmed split is available.")
-            if fresh and entry_type == "Closing" and (not opening or not (opening.status == "Approved" or (opening.payload or {}).get("openingConfirmed"))):
+            if fresh and entry_type == "Closing" and not owner_supplied and (not opening or not (opening.status == "Approved" or (opening.payload or {}).get("openingConfirmed"))):
                 errors.append("An approved opening is required before submitting a fresh-start closing. Ask the owner to review the opening first.")
             if fresh and entry_type == "Opening":
                 prior = find_snapshot(g.db, selected-timedelta(days=1), "Closing")
@@ -20432,6 +20435,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     recordedBy=g.current_user.full_name or g.current_user.username,
                     recordedById=g.current_user.id, recordedAt=datetime.utcnow().isoformat())
                 if entry_type == "Closing":
+                    payload["ownerSuppliedActual"] = owner_supplied
+                    payload["approvalScope"] = "Actual count only; transaction reconciliation remains separate."
                     payload["danielReviewed"] = request.form.get("reviewedActualCounts") == "yes"
                     payload["countedBy"] = g.current_user.full_name or g.current_user.username
                     payload["countReviewedAt"] = datetime.utcnow().isoformat() if payload["danielReviewed"] else ""

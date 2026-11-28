@@ -30,6 +30,11 @@
   <form method="post" id="daily-cash-form">
     <input type="hidden" name="date" value="{{ selected }}"><input type="hidden" name="entryType" value="{{ entry_type }}"><input type="hidden" name="expectedUpdatedAt" value="{{ expected_updated_at }}">
     <fieldset {% if locked %}disabled{% endif %}>
+    {% if entry_type == 'Closing' and current_user.role == 'owner' %}
+    <label><input type="checkbox" name="ownerSuppliedActual" value="yes" {% if payload.get('ownerSuppliedActual') %}checked{% endif %}> Owner-supplied actual count</label>
+    <p>This owner-only option records your supplied balances even when an opening is missing, and allows a confirmed shop split. Add a review note. Approval confirms the count, not that every movement has reconciled. Daniel must explain unresolved gaps.</p>
+    {% endif %}
+    {% if payload.get('ownerSuppliedActual') %}<p><strong>Owner-supplied count. Any approval applies to these reported balances only; unresolved reconciliation gaps remain open for Daniel.</strong></p>{% endif %}
     {% if entry_type == 'Opening' %}
     <label>What are you recording?<select name="openingBasis" id="opening-basis"><option {% if payload.get('openingBasis') == 'Petty allocation' %}selected{% endif %}>Petty allocation</option><option {% if payload.get('openingBasis') != 'Petty allocation' %}selected{% endif %}>Full cash count</option></select></label>
     <p>Recommended: Full cash count carries all money forward. Enter petty cash to keep in the boxes below; it stays inside the total. Use Petty allocation only when recording a limited allocation, not a complete opening; document where the rest of the money went.</p>
