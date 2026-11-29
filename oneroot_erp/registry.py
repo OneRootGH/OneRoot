@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from .asset_procurement import SERVICES as ASSET_PROCUREMENT_SERVICES
+
 
 
 BUSINESS_AREAS = [
@@ -1142,7 +1144,47 @@ class ModuleDefinition:
     editable: bool = True
 
 
+for _asset_role in ('owner', 'operations', 'operations-controls-lead'):
+    ROLE_ACCESS_KEYS[_asset_role].add('asset_procurement_services')
+
 MODULES: dict[str, ModuleDefinition] = {
+    'asset_procurement_services': ModuleDefinition(
+        key='asset_procurement_services', label='Asset & Procurement Services',
+        legacy_collection='assetProcurementServices', menu_group='Operations',
+        date_field='requestDate', title_field='customerName', status_field='status',
+        fields=[
+            FieldDefinition('requestDate', 'Request Date', 'date', True),
+            FieldDefinition('serviceType', 'Service', 'select', True, ASSET_PROCUREMENT_SERVICES),
+            FieldDefinition('businessAreaId', 'Business Area', 'select', True, BUSINESS_AREA_OPTIONS),
+            FieldDefinition('customerName', 'Customer / Group Name', 'text', True),
+            FieldDefinition('customerPhone', 'Contact Phone', 'text', True),
+            FieldDefinition('itemDescription', 'Items / Asset / Starter Pack Contents', 'textarea', True),
+            FieldDefinition('inventoryReference', 'Inventory SKU / Equipment Reference', 'text'),
+            FieldDefinition('supplierReference', 'Supplier Reference', 'text'),
+            FieldDefinition('quantity', 'Quantity', 'number', True),
+            FieldDefinition('unitPrice', 'Quoted Unit Price / Daily Rental Rate (GHS)', 'number', True),
+            FieldDefinition('rentalDays', 'Planned Rental Days', 'number'),
+            FieldDefinition('quoteTotal', 'Calculated Quote Total - Not Sales (GHS)', 'number'),
+            FieldDefinition('tradeInDescription', 'Trade-in Asset & Condition', 'textarea'),
+            FieldDefinition('tradeInValue', 'Proposed Trade-in Value (GHS)', 'number'),
+            FieldDefinition('plannedBalance', 'Calculated Plan Value - Not Debt Collected (GHS)', 'number'),
+            FieldDefinition('instalmentAmount', 'Planned Contribution / Instalment (GHS)', 'number'),
+            FieldDefinition('plannedInstalments', 'Calculated Number of Instalments', 'number'),
+            FieldDefinition('nextDueDate', 'Next Follow-up / Contribution Date', 'date'),
+            FieldDefinition('groupSize', 'Number of Group Members', 'number'),
+            FieldDefinition('estimatedShare', 'Estimated Share per Member (GHS)', 'number'),
+            FieldDefinition('participants', 'Members / Allocations / Income Source', 'textarea'),
+            FieldDefinition('sponsorName', 'Sponsor Name', 'text'),
+            FieldDefinition('sponsorPhone', 'Sponsor Phone', 'text'),
+            FieldDefinition('incomeConsent', 'Income-funded Purchase Consent', 'select', False, [('Not Applicable','Not Applicable'),('Pending','Pending'),('Confirmed','Confirmed')]),
+            FieldDefinition('agreementNotes', 'Agreed Terms / Ownership / Return Conditions', 'textarea'),
+            FieldDefinition('assignedTo', 'Officer Responsible', 'text'),
+            FieldDefinition('status', 'Case Status', 'select', True, [(s,s) for s in ['Requested','Quoted','Awaiting Owner Approval','Approved','Active','Completed','Cancelled']]),
+            FieldDefinition('paymentReferences', 'Existing Payment / Prepaid / Credit Collection References', 'textarea'),
+            FieldDefinition('fulfilmentReference', 'Existing POS Sale / Rental / Delivery Reference', 'text'),
+            FieldDefinition('notes', 'Notes', 'textarea'),
+        ],
+    ),
     "expenses": ModuleDefinition(
         key="expenses",
         label="Expenses",
@@ -2567,6 +2609,7 @@ MENU_GROUPS = [
         "Operations",
         [
             ("Shift & Counter Handover", ["morning_opening", "daily_handovers", "business_calendar"]),
+            ("Asset & Procurement", ["asset_procurement_services"]),
             ("Property & Work Orders", ["apartments", "tenant_payment_plans", "tenant_portal_requests", "security_deposit_records", "maintenance_records"]),
         ],
     ),

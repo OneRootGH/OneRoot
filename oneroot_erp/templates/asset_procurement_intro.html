@@ -1,0 +1,37 @@
+<section class="card">
+  <p class="eyebrow">OneRoot</p><h3>Asset &amp; Procurement Services</h3>
+  <p>Affordable access. Flexible purchases. Reliable services.</p>
+  <p>Plan a purchase, productive rental, trade-in or shared order. Ownership, handover and payment terms must be agreed with the owner before activation.</p>
+  <div class="toolbar">
+    <a class="button subtle" href="{{ url_for('module_list', module_key='customer_prepaid') }}">Advance Purchase Collections</a>
+    <a class="button subtle" href="{{ url_for('module_list', module_key='customer_credit_accounts') }}">Customer Credit</a>
+    <a class="button subtle" href="{{ url_for('module_list', module_key='equipment_rental_bookings') }}">Equipment Rentals</a>
+    <a class="button subtle" href="{{ url_for('module_list', module_key='suppliers') }}">Suppliers</a>
+  </div>
+  <p class="helper-copy">A quote is not a payment, sale or reservation. Record money once in the appropriate existing transaction module and copy its reference into this case. This register does not deduct salary, transfer ownership, reserve equipment or change stock automatically.</p>
+</section>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const service = document.querySelector('[name="serviceType"]');
+  if (!service) return;
+  const fields = {
+    rentalDays: ['Rent-to-Earn', 'Tool Library'],
+    tradeInDescription: ['Trade-In'], tradeInValue: ['Trade-In'],
+    groupSize: ['Group Buying'], estimatedShare: ['Group Buying'],
+    sponsorName: ['Family Purchase'], sponsorPhone: ['Family Purchase'],
+    incomeConsent: ['Work-to-Own']
+  };
+  function refresh() {
+    Object.entries(fields).forEach(([name, services]) => {
+      const input = document.querySelector(`[name="${name}"]`);
+      if (input) input.closest('label').hidden = !services.includes(service.value);
+    });
+    ['quoteTotal','plannedBalance','plannedInstalments','estimatedShare'].forEach(name => {
+      const input = document.querySelector(`[name="${name}"]`);
+      if (input) input.readOnly = true;
+    });
+  }
+  service.addEventListener('change', refresh);
+  refresh();
+});
+</script>
