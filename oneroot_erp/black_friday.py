@@ -1,0 +1,44 @@
+"""Dated POS offers. Base inventory prices and component stock stay unchanged."""
+from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
+
+START = '2026-11-28'
+END = '2026-11-30'
+PRICES = {'Exercise Books':4.05, 'Ruler Big':3.60, 'VIP Toothbrush':2.25,
+    'Handkerchief Coloured':3.15, 'Pad Lock Small':7.20, 'Pad Lock Solix Medium':9,
+    'Fatala Spray Big 750ml':50.40, 'Sankofa Beef':1.35,
+    'Madar Blue Antiseptic Soap':4.95, 'Ruler Small':1.08, 'Tiger Battery':3.15,
+    'Air Fresher Butterfly':6.30, 'Ginger Biscuit Small':1.98, 'Cotton Swabs':1.35,
+    'Pad Lock Big':11.70, 'Bathroom Slippers Colours':9,
+    'Wheat Tombrown with Cinnamon 200g':12.60, 'Perla Mineral Water 750ml':3.15}
+BUNDLES = [
+    {'name':'Home Care Pack','price':13.50,'items':{'Topco Jumbo Multipurpose Soap':2,'Pocket Flora Tissue':2}},
+    {'name':'Pantry & Snack Pack','price':23.40,'items':{'Oba Spaghetti':2,'Munchkins Choko Chips Biscuit':1}},
+]
+CONFIG = dict(start=START,end=END,prices=PRICES,bundles=BUNDLES)
+
+def cents(value):
+    return int((Decimal(str(value))*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
+
+def quote(lines, method, day, today=None):
+    totals = [cents(x['price']*x['quantity']) for x in lines]
+    today = today or date.today()
+    if method not in {'Cash','Mobile Money','Bank Transfer','Card'} or not (START <= str(day) <= END and START <= str(today) <= END):
+        return totals
+    for i,x in enumerate(lines):
+        price = PRICES.get(x['name'])
+        if price is not None and price > x['cost'] and price < x['price']:
+            totals[i] = cents(price*x['quantity'])
+    for bundle in BUNDLES:
+        indices = {name:[i for i,x in enumerate(lines) if x['name']==name] for name in bundle['items']}
+        if any(len(v)!=1 for v in indices.values()):
+            continue
+        packs = min(int(lines[indices[n][0]]['quantity']//q) for n,q in bundle['items'].items())
+        if packs <= 0:
+            continue
+        first = indices[next(iter(bundle['items']))][0]
+        saving = (sum(cents(lines[indices[n][0]]['price']*q) for n,q in bundle['items'].items())-cents(bundle['price']))*packs
+        # Never consume margin below the recorded cost of the discounted line.
+        if saving > 0 and totals[first]-saving > cents(lines[first]['cost']*lines[first]['quantity']):
+            totals[first] -= saving
+    return totals

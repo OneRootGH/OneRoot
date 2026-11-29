@@ -222,7 +222,29 @@
   }
 
   function getCartTotal() {
-    return state.cart.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+    return promotionTotals().reduce((sum, value) => sum + value, 0) / 100;
+  }
+
+  function promotionTotals() {
+    const config = JSON.parse(document.getElementById('black-friday-config')?.textContent || '{}');
+    const round = (n) => Math.round((Number(n) + Number.EPSILON) * 100);
+    const totals = state.cart.map(x => round(x.quantity * x.unitPrice));
+    const today = new Date().toLocaleDateString('en-CA', {timeZone:'Africa/Accra'});
+    if (kitchenIssueMode || !['Cash','Mobile Money','Bank Transfer','Card'].includes(paymentMethodInput?.value) || today < config.start || today > config.end || getOrderDate() < config.start || getOrderDate() > config.end) return totals;
+    state.cart.forEach((x,i) => {
+      const price = config.prices?.[x.name];
+      if (price > Number(x.costPrice || 0) && price < x.unitPrice) totals[i] = round(price*x.quantity);
+    });
+    (config.bundles || []).forEach(bundle => {
+      const names = Object.keys(bundle.items);
+      const indices = names.map(name => state.cart.map((x,i) => x.name === name ? i : -1).filter(i => i >= 0));
+      if (indices.some(list => list.length !== 1)) return;
+      const packs = Math.min(...names.map((name,i) => Math.floor(state.cart[indices[i][0]].quantity / bundle.items[name])));
+      const saving = (names.reduce((sum,name,i) => sum + round(state.cart[indices[i][0]].unitPrice * bundle.items[name]),0) - round(bundle.price))*packs;
+      const first = indices[0][0], item = state.cart[first];
+      if (packs > 0 && saving > 0 && totals[first]-saving > round(Number(item.costPrice || 0)*item.quantity)) totals[first] -= saving;
+    });
+    return totals;
   }
 
   function getCartItemCount() {
@@ -349,7 +371,8 @@
       return;
     }
 
-    state.cart.forEach((item) => {
+    const quotedTotals = promotionTotals();
+    state.cart.forEach((item, index) => {
       const line = document.createElement("div");
       line.className = "stack-list-item pos-cart-line";
       line.innerHTML = `
@@ -358,7 +381,7 @@
             <strong>${escapeHtml(item.name)}</strong>
             <div class="muted">${escapeHtml(item.businessAreaLabel)}${item.category ? ` · ${escapeHtml(item.category)}` : ""}</div>
           </div>
-          <strong>${formatCurrency(item.quantity * item.unitPrice)}</strong>
+          <strong>${formatCurrency(quotedTotals[index] / 100)}</strong>
         </div>
         <div class="pos-cart-line-controls">
           <div class="pos-qty-cluster">
@@ -366,7 +389,7 @@
             <input type="number" min="1" step="1" value="${escapeHtml(item.quantity)}">
             <button class="button subtle pos-qty-btn" type="button" data-action="increase">+</button>
           </div>
-          <span class="muted">${formatCurrency(item.unitPrice)} each</span>
+          <span class="muted">${quotedTotals[index] < Math.round(item.quantity * item.unitPrice * 100) ? 'Black Friday applied · ' : ''}${formatCurrency(item.unitPrice)} regular unit price</span>
           <button class="text-button danger-text" type="button" data-action="remove">Remove</button>
         </div>
       `;
@@ -412,6 +435,7 @@
         category: product.category,
         businessAreaLabel: product.businessAreaLabel,
         quantity,
+        costPrice: Number(product.costPrice) || 0,
         unitPrice: Number(kitchenIssueMode ? product.costPrice : product.salesPrice) || 0
       });
     }
@@ -574,6 +598,10 @@
   }
 
   async function queueOfflineSale(payload, reason) {
+    if (getCartTotal() < state.cart.reduce((sum,x) => sum+x.quantity*x.unitPrice,0)-0.005) {
+      setStatus('Black Friday offers require an online checkout. Reconnect before collecting payment.', 'error');
+      return false;
+    }
     if (String(payload.paymentMethod || "").trim().toLowerCase() === "credit" && !paymentMethodInput?.querySelector('option[value="Credit"]')) {
       setStatus("Only the owner can enter a credit sale. Ask the owner to complete it.", "error");
       return false;
@@ -1122,6 +1150,7 @@
     }
     setActiveButton(paymentButtonNodes, (button) => button.dataset.paymentMethod === paymentMethodInput.value);
     syncCreditCustomerFields();
+    renderCart();
   });
 
   customerNameInput?.addEventListener("change", matchSavedCreditCustomer);

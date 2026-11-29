@@ -318,5 +318,6 @@
   </details>{% endif %}
 {% endblock %}
 {% block scripts %}
+  <script id="black-friday-config" type="application/json">{{ black_friday_config|tojson }}</script>
   <script src="{{ url_for('static', filename='app.js', v=static_asset_version) }}"></script>
 {% endblock %}

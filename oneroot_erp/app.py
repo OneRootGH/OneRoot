@@ -28,6 +28,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import scoped_session, selectinload, sessionmaker
 
 from .config import AppConfig, load_config
+from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, quote as black_friday_quote
 from .ai_closing import prepare_due_closings
 from .staff_roster import ensure_reporting_schedule, reporting_rows, reporting_form_errors
 from .cash_controls import (COUNT_FIELDS, WALLETS, money as cash_money, snapshot_id, find_snapshot,
@@ -25636,8 +25637,18 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if line_tracks_inventory:
                 adjust_product_stock(g.db, product, quantity, direction=-1)
 
+        promotion_savings = 0.0
+        if not kitchen_issue_mode:
+            quoted = black_friday_quote([dict(name=line.name, quantity=line.quantity, price=line.unit_price, cost=line.unit_cost) for line in order.lines], payment_method, order_date, current_local_datetime().date())
+            for line, total_cents in zip(order.lines, quoted):
+                promotion_savings += round(line.total_amount - total_cents / 100, 2)
+                line.total_amount = total_cents / 100
+                line.unit_price = round(line.total_amount / line.quantity, 4)
+            subtotal = round(sum(line.total_amount for line in order.lines), 2)
+            if promotion_savings > 0:
+                order.notes = (order.notes or '') + f' | Black Friday saving {promotion_savings:.2f}; no gift stacking.'
         # Gifts are stock movements and costs, never extra sales revenue.
-        if not kitchen_issue_mode and subtotal >= 100 and payment_method in {"Cash", "Mobile Money", "Bank Transfer", "Card"}:
+        if not kitchen_issue_mode and promotion_savings <= 0 and subtotal >= 100 and payment_method in {"Cash", "Mobile Money", "Bank Transfer", "Card"}:
             candidates = g.db.scalars(select(Product).where(
                 Product.active.is_(True), Product.track_inventory.is_(True),
                 Product.quantity_known.is_(True),
@@ -26056,6 +26067,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "mobile_money_expected_closing": mobile_money_expected_closing,
             "facebook_page_url": app_config.facebook_url,
             "static_asset_version": current_static_asset_version(),
+            "black_friday_config": BLACK_FRIDAY_CONFIG,
         }
 
     return app
