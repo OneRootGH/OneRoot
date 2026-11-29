@@ -10,28 +10,7 @@
   </div>
   <p class="helper-copy">A quote is not a payment, sale or reservation. Record money once in the appropriate existing transaction module and copy its reference into this case. This register does not deduct salary, transfer ownership, reserve equipment or change stock automatically.</p>
 </section>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const service = document.querySelector('[name="serviceType"]');
-  if (!service) return;
-  const fields = {
-    rentalDays: ['Rent-to-Earn', 'Tool Library'],
-    tradeInDescription: ['Trade-In'], tradeInValue: ['Trade-In'],
-    groupSize: ['Group Buying'], estimatedShare: ['Group Buying'],
-    sponsorName: ['Family Purchase'], sponsorPhone: ['Family Purchase'],
-    incomeConsent: ['Work-to-Own']
-  };
-  function refresh() {
-    Object.entries(fields).forEach(([name, services]) => {
-      const input = document.querySelector(`[name="${name}"]`);
-      if (input) input.closest('label').hidden = !services.includes(service.value);
-    });
-    ['quoteTotal','plannedBalance','plannedInstalments','estimatedShare'].forEach(name => {
-      const input = document.querySelector(`[name="${name}"]`);
-      if (input) input.readOnly = true;
-    });
-  }
-  service.addEventListener('change', refresh);
-  refresh();
-});
-</script>
+<p id="asset-service-guidance" class="helper-copy" aria-live="polite"></p>
+<div id="asset-service-action" class="toolbar" hidden><a class="button subtle" id="asset-service-link">Open Transaction Form</a><span>Save this case first. This opens a form only; it does not post a payment.</span></div>
+<script id="asset-service-config" type="application/json">{{ asset_service_fields|tojson }}</script>
+<script src="{{ url_for('static', filename='asset-procurement.js', v=static_asset_version) }}" defer></script>

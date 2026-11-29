@@ -30,6 +30,7 @@ from sqlalchemy.orm import scoped_session, selectinload, sessionmaker
 from .config import AppConfig, load_config
 from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, quote as black_friday_quote
 from .asset_procurement import calculate_case
+from .asset_procurement import SERVICE_FIELDS as ASSET_SERVICE_FIELDS
 from .ai_closing import prepare_due_closings
 from .staff_roster import ensure_reporting_schedule, reporting_rows, reporting_form_errors
 from .cash_controls import (COUNT_FIELDS, WALLETS, money as cash_money, snapshot_id, find_snapshot,
@@ -22318,6 +22319,13 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 value = normalize_text(request.args.get(field_name))
                 if value:
                     record_payload[field_name] = value
+        if module_key == 'asset_procurement_services' and not record:
+            record_payload.setdefault('requestDate', current_local_datetime().date().isoformat())
+            record_payload.setdefault('quantity', 1)
+            record_payload.setdefault('rentalDays', 1)
+            record_payload.setdefault('groupSize', 2)
+            record_payload.setdefault('status', 'Requested')
+            record_payload.setdefault('assignedTo', g.current_user.full_name or g.current_user.username)
         if request.method == "POST":
             payload = dict(record_payload)
             if module_key == "customer_credit_accounts" and not user_is_owner(g.current_user):
@@ -26073,6 +26081,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "facebook_page_url": app_config.facebook_url,
             "static_asset_version": current_static_asset_version(),
             "black_friday_config": BLACK_FRIDAY_CONFIG,
+            "asset_service_fields": {key: sorted(value) for key,value in ASSET_SERVICE_FIELDS.items()},
         }
 
     return app

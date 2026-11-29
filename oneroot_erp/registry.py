@@ -1154,6 +1154,7 @@ MODULES: dict[str, ModuleDefinition] = {
         date_field='requestDate', title_field='customerName', status_field='status',
         fields=[
             FieldDefinition('requestDate', 'Request Date', 'date', True),
+            FieldDefinition('reference', 'Automatic Case Reference', 'text'),
             FieldDefinition('serviceType', 'Service', 'select', True, ASSET_PROCUREMENT_SERVICES),
             FieldDefinition('businessAreaId', 'Business Area', 'select', True, BUSINESS_AREA_OPTIONS),
             FieldDefinition('customerName', 'Customer / Group Name', 'text', True),

@@ -12,10 +12,27 @@ SERVICES = [
     ('Business Starter Packs', 'Business Starter Packs - entrepreneurship supplies'),
 ]
 
+SERVICE_FIELDS = {
+    'rentalDays': {'Rent-to-Earn', 'Tool Library'},
+    'tradeInDescription': {'Trade-In'}, 'tradeInValue': {'Trade-In'},
+    'groupSize': {'Group Buying'}, 'estimatedShare': {'Group Buying'},
+    'participants': {'Group Buying', 'Work-to-Own'},
+    'sponsorName': {'Family Purchase'}, 'sponsorPhone': {'Family Purchase'},
+    'incomeConsent': {'Work-to-Own'},
+    'instalmentAmount': {'Pay-to-Own', 'Work-to-Own', 'Family Purchase'},
+    'plannedInstalments': {'Pay-to-Own', 'Work-to-Own', 'Family Purchase'},
+}
+
 def calculate_case(payload, owner=False):
     errors = []
     if payload.get('serviceType') not in dict(SERVICES):
         errors.append('Choose an Asset & Procurement service.')
+    kind = payload.get('serviceType')
+    for key, kinds in SERVICE_FIELDS.items():
+        if kind not in kinds:
+            payload[key] = ''
+    if payload.get('id'):
+        payload['reference'] = 'AP-' + str(payload['id'])[:12].upper()
     values = {}
     for key in ('quantity', 'unitPrice', 'tradeInValue', 'instalmentAmount', 'rentalDays', 'groupSize'):
         try:
@@ -28,10 +45,13 @@ def calculate_case(payload, owner=False):
             values[key] = 0
     if values['quantity'] <= 0:
         errors.append('Quantity must be greater than zero.')
-    kind = payload.get('serviceType')
     days = values['rentalDays'] if kind in {'Rent-to-Earn', 'Tool Library'} else 1
     if days < 1:
         errors.append('Enter at least one rental day.')
+    if kind in {'Rent-to-Earn', 'Tool Library'} and not days.is_integer():
+        errors.append('Rental days must be a whole number.')
+    if payload.get('status') != 'Requested' and values['unitPrice'] <= 0:
+        errors.append('Enter a positive quoted unit price before progressing this case.')
     gross = round(values['quantity'] * values['unitPrice'] * days, 2)
     trade = values['tradeInValue'] if kind == 'Trade-In' else 0
     if trade > gross:
@@ -46,7 +66,7 @@ def calculate_case(payload, owner=False):
         errors.append('Enter the sponsor name and phone.')
     if kind == 'Trade-In' and not payload.get('tradeInDescription'):
         errors.append('Describe the asset offered for trade-in and its condition.')
-    if kind == 'Work-to-Own' and payload.get('incomeConsent') != 'Confirmed':
+    if kind == 'Work-to-Own' and payload.get('status') in {'Approved','Active','Completed'} and payload.get('incomeConsent') != 'Confirmed':
         errors.append('Record explicit agreement to the income-funded purchase plan. No salary deduction is automatic.')
     if payload.get('status') in {'Approved', 'Active', 'Completed'}:
         if not owner:
