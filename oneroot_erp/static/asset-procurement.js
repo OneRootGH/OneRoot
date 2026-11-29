@@ -25,7 +25,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!input) return;
       const relevant = services.includes(service.value);
       const label = input.closest('label');
-      if (label) label.hidden = !relevant;
+      if (label) {
+        label.hidden = !relevant;
+        label.style.display = relevant ? '' : 'none';
+      }
       input.disabled = !relevant;
       input.required = relevant && ['rentalDays','groupSize','sponsorName','sponsorPhone','tradeInDescription'].includes(name);
     });

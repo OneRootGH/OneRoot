@@ -13,4 +13,4 @@
 <p id="asset-service-guidance" class="helper-copy" aria-live="polite"></p>
 <div id="asset-service-action" class="toolbar" hidden><a class="button subtle" id="asset-service-link">Open Transaction Form</a><span>Save this case first. This opens a form only; it does not post a payment.</span></div>
 <script id="asset-service-config" type="application/json">{{ asset_service_fields|tojson }}</script>
-<script src="{{ url_for('static', filename='asset-procurement.js', v=static_asset_version) }}" defer></script>
+<script src="{{ url_for('static', filename='asset-procurement.js', v=static_asset_version ~ '-asset2') }}" defer></script>
