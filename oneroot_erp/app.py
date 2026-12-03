@@ -25659,7 +25659,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 line.unit_price = round(line.total_amount / line.quantity, 4)
             subtotal = round(sum(line.total_amount for line in order.lines), 2)
             if promotion_savings > 0:
-                order.notes = (order.notes or '') + f' | Black Friday saving {promotion_savings:.2f}; no gift stacking.'
+                order.notes = (order.notes or '') + f' | December offer saving {promotion_savings:.2f}; no gift stacking.'
         # Gifts are stock movements and costs, never extra sales revenue.
         if not kitchen_issue_mode and promotion_savings <= 0 and subtotal >= 100 and payment_method in {"Cash", "Mobile Money", "Bank Transfer", "Card"}:
             candidates = g.db.scalars(select(Product).where(

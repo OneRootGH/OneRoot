@@ -233,7 +233,7 @@
     if (kitchenIssueMode || !['Cash','Mobile Money','Bank Transfer','Card'].includes(paymentMethodInput?.value) || today < config.start || today > config.end || getOrderDate() < config.start || getOrderDate() > config.end) return totals;
     state.cart.forEach((x,i) => {
       const price = config.prices?.[x.name];
-      if (price > Number(x.costPrice || 0) && price < x.unitPrice) totals[i] = round(price*x.quantity);
+      if (Number(x.costPrice) > 0 && price >= Number(x.costPrice) && price < x.unitPrice && round(x.unitPrice) === round(config.normalPrices?.[x.name])) totals[i] = round(price*x.quantity);
     });
     (config.bundles || []).forEach(bundle => {
       const names = Object.keys(bundle.items);
@@ -389,7 +389,7 @@
             <input type="number" min="1" step="1" value="${escapeHtml(item.quantity)}">
             <button class="button subtle pos-qty-btn" type="button" data-action="increase">+</button>
           </div>
-          <span class="muted">${quotedTotals[index] < Math.round(item.quantity * item.unitPrice * 100) ? 'Black Friday applied · ' : ''}${formatCurrency(item.unitPrice)} regular unit price</span>
+          <span class="muted">${quotedTotals[index] < Math.round(item.quantity * item.unitPrice * 100) ? 'December offer applied · ' : ''}${formatCurrency(item.unitPrice)} regular unit price</span>
           <button class="text-button danger-text" type="button" data-action="remove">Remove</button>
         </div>
       `;
@@ -599,7 +599,7 @@
 
   async function queueOfflineSale(payload, reason) {
     if (getCartTotal() < state.cart.reduce((sum,x) => sum+x.quantity*x.unitPrice,0)-0.005) {
-      setStatus('Black Friday offers require an online checkout. Reconnect before collecting payment.', 'error');
+      setStatus('Promotional offers require an online checkout. Reconnect before collecting payment.', 'error');
       return false;
     }
     if (String(payload.paymentMethod || "").trim().toLowerCase() === "credit" && !paymentMethodInput?.querySelector('option[value="Credit"]')) {

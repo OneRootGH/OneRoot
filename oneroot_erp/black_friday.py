@@ -1,6 +1,8 @@
 """Dated POS offers. Base inventory prices and component stock stay unchanged."""
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
+import json
+from pathlib import Path
 
 START = '2026-11-28'
 END = '2026-11-30'
@@ -17,6 +19,10 @@ BUNDLES = [
 ]
 CONFIG = dict(start=START,end=END,prices=PRICES,bundles=BUNDLES)
 
+# The approved December snapshot replaces the expired November campaign.
+CONFIG = json.loads(Path(__file__).with_name('december_offers.json').read_text())
+START, END, PRICES, BUNDLES = CONFIG['start'], CONFIG['end'], CONFIG['prices'], CONFIG['bundles']
+
 def cents(value):
     return int((Decimal(str(value))*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
 
@@ -27,7 +33,8 @@ def quote(lines, method, day, today=None):
         return totals
     for i,x in enumerate(lines):
         price = PRICES.get(x['name'])
-        if price is not None and price > x['cost'] and price < x['price']:
+        if (price is not None and x['cost'] > 0 and price >= x['cost'] and price < x['price']
+                and cents(x['price']) == cents(CONFIG['normalPrices'][x['name']])):
             totals[i] = cents(price*x['quantity'])
     for bundle in BUNDLES:
         indices = {name:[i for i,x in enumerate(lines) if x['name']==name] for name in bundle['items']}
