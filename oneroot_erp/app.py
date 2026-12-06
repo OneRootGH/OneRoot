@@ -3359,8 +3359,10 @@ def normalize_product_record(product: Product) -> bool:
     if bool(product.track_inventory) != should_track_inventory:
         product.track_inventory = should_track_inventory
         changed = True
-    if bool(product.quantity_known) != should_track_inventory:
-        product.quantity_known = should_track_inventory
+    # A stock item can legitimately have an unconfirmed quantity. Do not
+    # silently turn that into a confirmed count when rendering inventory.
+    if not should_track_inventory and product.quantity_known:
+        product.quantity_known = False
         changed = True
     if item_type == "service" and parse_amount(product.quantity_on_hand) != 0:
         product.quantity_on_hand = 0
@@ -24703,7 +24705,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
             normalize_product_record(item)
         if expiry_filter:
             products = [item for item in products if product_matches_expiry_filter(item, expiry_filter)]
-        expired_count = sum(1 for item in products if item.active and product_expiry_status(item)["isExpired"])
+        expired_count = sum(
+            1 for item in products
+            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
+            and item.quantity_known and item.quantity_on_hand > 0
+            and product_expiry_status(item)["isExpired"]
+        )
         expiring_soon_count = sum(1 for item in products if item.active and product_expiry_status(item)["isExpiringSoon"])
         low_stock_count = sum(
             1
@@ -24715,11 +24722,23 @@ def create_app(config: AppConfig | None = None) -> Flask:
         )
         active_count = sum(1 for item in products if item.active)
         service_count = sum(1 for item in products if normalized_product_item_type(item.item_type, item.track_inventory) == "service")
+        negative_stock_count = sum(
+            1 for item in products
+            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
+            and item.quantity_known and item.quantity_on_hand < 0
+        )
+        unknown_stock_count = sum(
+            1 for item in products
+            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
+            and item.active and not item.quantity_known
+        )
         stock_value = round(
             sum(
                 item.quantity_on_hand * item.cost_price
                 for item in products
                 if product_tracks_inventory(item) and not product_uses_shared_stock(item)
+                and item.active and item.quantity_known and item.quantity_on_hand > 0
+                and not product_expiry_status(item)["isExpired"]
             ),
             2,
         )
@@ -24729,6 +24748,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 for item in products
                 if product_tracks_inventory(item)
                 and not product_uses_shared_stock(item)
+                and item.quantity_known and item.quantity_on_hand > 0
                 and product_expiry_status(item)["isExpired"]
             ),
             2,
@@ -24792,6 +24812,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             active_count=active_count,
             service_count=service_count,
             stock_value=stock_value,
+            negative_stock_count=negative_stock_count,
+            unknown_stock_count=unknown_stock_count,
             expired_count=expired_count,
             expiring_soon_count=expiring_soon_count,
             discard_value=discard_value,

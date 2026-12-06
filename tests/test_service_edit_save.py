@@ -645,6 +645,45 @@ class ServiceEditSaveTests(unittest.TestCase):
         self.assertIn('value="reseller-supply-packs"', form)
         self.assertIn("test-reseller-supply-packs", {i["id"] for i in catalog["items"]})
 
+    def test_inventory_value_separates_services_and_unusable_stock(self):
+        from flask import template_rendered
+        db = self.sessions()
+        rows = [
+            ("usable", 10, 5, True, True, None, "stock", True, ""),
+            ("negative", -4, 5, True, True, None, "stock", True, ""),
+            ("expired", 3, 5, True, True, date(2000, 1, 1), "stock", True, ""),
+            ("inactive", 8, 5, False, True, None, "stock", True, ""),
+            ("unknown", 7, 5, True, False, None, "stock", True, ""),
+            ("service", 9, 5, True, True, None, "service", False, ""),
+            ("shared", 10, 5, True, True, None, "stock", True, "valuation-usable"),
+        ]
+        for name, qty, cost, active, known, expiry, kind, track, source in rows:
+            db.add(Product(id="valuation-" + name, name=name, business_area_id="groceries",
+                           category="Valuation test", user_created=True, sales_price=10,
+                           cost_price=cost, quantity_on_hand=qty, active=active,
+                           quantity_known=known, expiry_date=expiry, item_type=kind,
+                           track_inventory=track, stock_source_product_id=source))
+        db.commit()
+        captured = []
+        def capture(sender, template, context, **extra):
+            if template.name == "inventory.html":
+                captured.append(context)
+        template_rendered.connect(capture, self.app)
+        try:
+            response = self.client.get("/app/inventory?category=Valuation+test")
+        finally:
+            template_rendered.disconnect(capture, self.app)
+        self.assertEqual(response.status_code, 200)
+        context = captured[0]
+        self.assertEqual(context["stock_value"], 50)
+        self.assertEqual(context["discard_value"], 15)
+        self.assertEqual(context["expired_count"], 1)
+        self.assertEqual(context["negative_stock_count"], 1)
+        self.assertEqual(context["unknown_stock_count"], 1)
+        self.assertEqual(context["service_count"], 1)
+        self.assertIn("Stock Cost Value - Current View", response.get_data(as_text=True))
+        self.assertNotIn("Tracked Stock Value", response.get_data(as_text=True))
+
     def test_seasonal_business_areas_have_categories_counter_and_public_catalog(self):
         from oneroot_erp.app import pos_desk_area_ids, is_orderable_area, reclassify_inventory_product
         from oneroot_erp.registry import BUSINESS_AREA_OPTIONS, INVENTORY_CATEGORY_LIBRARY

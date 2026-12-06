@@ -9,7 +9,7 @@
     <article class="metric-card">
       <span>Items In View</span>
       <strong>{{ products|length }}</strong>
-      <small>Current filtered product list</small>
+      <small>Current filtered list, up to 300 items. All cards below use this view.</small>
     </article>
     <article class="metric-card">
       <span>Active Items</span>
@@ -22,9 +22,9 @@
       <small>Filtered items at or below minimum</small>
     </article>
     <article class="metric-card warning">
-      <span>Expired / Discard</span>
+      <span>Expired Items - Current View</span>
       <strong>{{ expired_count }}</strong>
-      <small>{{ discard_value|currency }} cost value should be removed</small>
+      <small>{{ discard_value|currency }} positive stock cost value; excluded from usable stock value. Review for disposal.</small>
     </article>
     <article class="metric-card">
       <span>Expiring Soon</span>
@@ -32,9 +32,24 @@
       <small>Within {{ 30 }} days of expiry</small>
     </article>
     <article class="metric-card">
-      <span>Tracked Stock Value</span>
+      <span>Stock Cost Value - Current View</span>
       <strong>{{ stock_value|currency }}</strong>
-      <small>{{ service_count }} service item{% if service_count != 1 %}s{% endif %} in view</small>
+      <small>Active, known positive stock at cost. Excludes expired stock, shared sale options and negative balances. Not sales or profit.</small>
+    </article>
+    <article class="metric-card">
+      <span>Service Items - Current View</span>
+      <strong>{{ service_count }}</strong>
+      <small>Service listings, not the stock value above.</small>
+    </article>
+    <article class="metric-card warning">
+      <span>Negative Stock Errors - Current View</span>
+      <strong>{{ negative_stock_count }}</strong>
+      <small>Review stock records; negative quantities do not reduce stock cost value.</small>
+    </article>
+    <article class="metric-card warning">
+      <span>Unknown Stock - Current View</span>
+      <strong>{{ unknown_stock_count }}</strong>
+      <small>Active stock items without a confirmed quantity; excluded from stock cost value.</small>
     </article>
   </section>
 
