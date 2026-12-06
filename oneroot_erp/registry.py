@@ -6,6 +6,10 @@ from .asset_procurement import SERVICES as ASSET_PROCUREMENT_SERVICES
 
 
 BUSINESS_AREAS = [
+    {"id": "christmas-family-packs", "label": "OneRoot Christmas Hampers & Family Food Packs", "short": "Hampers & Family Packs"},
+    {"id": "festive-catering", "label": "OneRoot Festive Catering & Party Trays", "short": "Catering & Party Trays"},
+    {"id": "gift-wrapping-delivery", "label": "OneRoot Gift Wrapping & Gift Delivery", "short": "Gift Wrapping & Delivery"},
+    {"id": "back-to-school-packs", "label": "OneRoot Back-to-School Packs", "short": "Back-to-School Packs"},
     {"id": "construction-worker-meals", "label": "OneRoot Construction Worker Meal Supply", "short": "Construction Worker Meals"},
     {"id": "water-equipment", "label": "OneRoot Water & Equipment Rentals", "short": "Water & Equipment"},
     {"id": "cold-store-groceries", "label": "OneRoot Cold Store & Kitchen", "short": "Cold Store & Kitchen"},
@@ -26,6 +30,10 @@ BUSINESS_AREA_OPTIONS = [(item["id"], item["label"]) for item in BUSINESS_AREAS]
 BUSINESS_AREA_LABELS = {item["id"]: item["label"] for item in BUSINESS_AREAS}
 BUSINESS_AREA_SHORT = {item["id"]: item["short"] for item in BUSINESS_AREAS}
 INVENTORY_CATEGORY_LIBRARY = {
+    "christmas-family-packs": ["Grocery Hampers", "Family Pantry Packs", "Chilled Protein Packs", "Custom Family Packs"],
+    "festive-catering": ["Rice & Stew Trays", "Banku & Okro Trays", "Fried Yam Trays", "Protein Platters", "Catering Service Charges"],
+    "gift-wrapping-delivery": ["Gift Wrapping Service", "Gift Bags & Packaging", "Cards & Ribbons", "Local Gift Delivery"],
+    "back-to-school-packs": ["Stationery Packs", "Exercise Books", "Lunch & Water Containers", "School Essentials", "Custom School Packs"],
     "construction-worker-meals": ["Site Breakfast", "Site Lunch", "Site Supper", "Worker Meal Packs", "Water & Meal Add-ons"],
     "bedding-linen": ["Bedsheets & Pillowcases", "Mattress Protectors", "Towels & Bath Linen", "Duvets & Blankets", "Bedding Sets"],
     "gift-care-packages": ["Grocery Hampers", "New Baby Essentials", "Birthday Packages", "Household Care Packages", "Custom Gift Packages"],
@@ -840,6 +848,7 @@ STAFF_MEAL_STATUSES = [
 STAFF_WORK_ROLES = [
     ("Manager", "Manager"),
     ("Operations Manager", "Operations Manager"),
+    ("Evening Operations Supervisor", "Evening Operations Supervisor"),
     ("Business Manager & Operations Lead", "Business Manager & Operations Lead"),
     ("POS Cashier", "POS Cashier"),
     ("General Counter Operator", "General Counter Operator"),
@@ -869,6 +878,7 @@ STAFF_WORK_ROLES = [
 ]
 STAFF_WORK_ROLE_LABELS = dict(STAFF_WORK_ROLES)
 STAFF_ROLE_DESCRIPTIONS = {
+    "Evening Operations Supervisor": "Supervises evening operations across OneRoot, checks staff and customer service, verifies handovers and closing evidence, and reports directly to the Owner. Financial approvals remain with the Owner.",
     "Manager": "Senior owner or lead with broad day-to-day oversight.",
     "Operations Manager": "Supervises counter, services, dispatch, inventory, and daily controls.",
     "Business Manager & Operations Lead": "Leads the business and supervises daily operations across all business areas.",

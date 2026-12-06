@@ -83,8 +83,11 @@ KITCHEN_INGREDIENT_ITEMS_KEY = "ingredientItems"
 KITCHEN_MEAL_ITEMS_KEY = "mealItems"
 # Cold Store & Kitchen handles its food range and the fast-moving construction
 # consumables counter. Groceries & More remains the retail home for phone stock.
-POS_FOOD_SALES_AREA_IDS = {"cold-store-groceries", "construction-consumables", "construction-worker-meals"}
+POS_FOOD_SALES_AREA_IDS = {"cold-store-groceries", "construction-consumables", "construction-worker-meals", "festive-catering"}
 POS_GROCERIES_MORE_AREA_IDS = {
+    "christmas-family-packs",
+    "gift-wrapping-delivery",
+    "back-to-school-packs",
     "plumbing-electrical",
     "bedding-linen",
     "gift-care-packages",
@@ -1918,7 +1921,7 @@ def reclassify_inventory_product(product: Product) -> bool:
     category_key = normalize_text(product.category).lower()
     name_key = normalize_text(product.name).lower()
     source_key = normalize_text(product.source_category).lower()
-    if area_id in {"bedding-linen", "gift-care-packages", "reseller-supply-packs"}:
+    if area_id in {"bedding-linen", "gift-care-packages", "reseller-supply-packs", "christmas-family-packs", "festive-catering", "gift-wrapping-delivery", "back-to-school-packs"}:
         return False
     text_blob = product_text_blob(product)
 
@@ -14477,6 +14480,10 @@ def build_sidebar(user: User | None = None):
 
 def is_orderable_area(area_id: str) -> bool:
     return area_id in {
+        "christmas-family-packs",
+        "festive-catering",
+        "gift-wrapping-delivery",
+        "back-to-school-packs",
         "bedding-linen",
         "gift-care-packages",
         "reseller-supply-packs",

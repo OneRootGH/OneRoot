@@ -645,6 +645,32 @@ class ServiceEditSaveTests(unittest.TestCase):
         self.assertIn('value="reseller-supply-packs"', form)
         self.assertIn("test-reseller-supply-packs", {i["id"] for i in catalog["items"]})
 
+    def test_seasonal_business_areas_have_categories_counter_and_public_catalog(self):
+        from oneroot_erp.app import pos_desk_area_ids, is_orderable_area, reclassify_inventory_product
+        from oneroot_erp.registry import BUSINESS_AREA_OPTIONS, INVENTORY_CATEGORY_LIBRARY
+        db = self.sessions()
+        areas = {"christmas-family-packs": "groceries", "festive-catering": "food",
+                 "gift-wrapping-delivery": "groceries", "back-to-school-packs": "groceries"}
+        for area, desk in areas.items():
+            self.assertIn(area, dict(BUSINESS_AREA_OPTIONS))
+            self.assertIn(area, pos_desk_area_ids(desk))
+            self.assertNotIn(area, pos_desk_area_ids("food" if desk == "groceries" else "groceries"))
+            self.assertTrue(is_orderable_area(area))
+            product = Product(id="seasonal-" + area, name="Test " + area,
+                              business_area_id=area, category=INVENTORY_CATEGORY_LIBRARY[area][0],
+                              user_created=False, sales_price=10, cost_price=6,
+                              quantity_on_hand=2, active=True)
+            self.assertFalse(reclassify_inventory_product(product))
+            self.assertEqual(product.business_area_id, area)
+            db.add(product)
+        db.commit()
+        catalog = self.client.get("/api/public/catalog").get_json()
+        self.assertTrue(catalog["ok"])
+        self.assertTrue({"seasonal-" + area for area in areas}.issubset({i["id"] for i in catalog["items"]}))
+        form = self.client.get("/app/modules/expenses/new").get_data(as_text=True)
+        for area in areas:
+            self.assertIn('value="' + area + '"', form)
+
     def test_attention_credit_groups_payments_and_excludes_internal_kitchen(self):
         db = self.sessions()
         for identity, name, phone, kind, amount in [
