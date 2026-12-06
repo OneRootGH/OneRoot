@@ -777,6 +777,18 @@ class ServiceEditSaveTests(unittest.TestCase):
             loyalty.assert_not_called()
         self.assertIn("Weekend Offer", self.client.get("/app/modules/promotions").get_data(as_text=True))
 
+    def test_growth_lists_do_not_rebuild_history_on_get(self):
+        with patch("oneroot_erp.app.sync_customer_crm_automation", side_effect=AssertionError("History rebuild on GET")), \
+             patch("oneroot_erp.app.sync_marketing_campaign_automation", side_effect=AssertionError("History rebuild on GET")):
+            for module in ["customer_crm", "whatsapp_campaigns", "campaign_roi"]:
+                with self.subTest(module=module):
+                    self.assertEqual(self.client.get("/app/modules/" + module).status_code, 200)
+
+    def test_inventory_get_does_not_run_catalogue_migrations(self):
+        with patch("oneroot_erp.app.reclassify_inventory_catalog", side_effect=AssertionError("Migration on GET")), \
+             patch("oneroot_erp.app.restructure_voltic_shared_stock", side_effect=AssertionError("Migration on GET")):
+            self.assertEqual(self.client.get("/app/inventory").status_code, 200)
+
     def test_revised_calendar_reminders_and_flexible_tasks(self):
         self.client.get("/app/modules/business_calendar")
         db = self.sessions()

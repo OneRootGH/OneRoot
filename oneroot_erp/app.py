@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, flash, g, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from sqlalchemy import and_, create_engine, desc, func, inspect, or_, select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
-from sqlalchemy.orm import scoped_session, selectinload, sessionmaker
+from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 
 from .config import AppConfig, load_config
 from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, quote as black_friday_quote
@@ -3214,7 +3214,9 @@ def build_inventory_demand_rows(
     # Voltic bags consume sachet-water stock). Attribute movement to the item
     # that physically needs replenishing, not to the sellable pack option.
     sale_lines = db_session.execute(
-        select(PosOrderLine, PosOrder.order_date)
+        select(PosOrderLine.product_id, PosOrderLine.stock_source_product_id,
+               PosOrderLine.quantity, PosOrderLine.stock_units_per_sale,
+               PosOrderLine.total_amount, PosOrderLine.order_id, PosOrder.order_date)
         .join(PosOrder, PosOrderLine.order_id == PosOrder.id)
         .where(
             PosOrder.order_date <= today_key,
@@ -3222,9 +3224,10 @@ def build_inventory_demand_rows(
                 PosOrderLine.product_id.in_(list(stats)),
                 PosOrderLine.stock_source_product_id.in_(list(stats)),
             ),
-        )
-    ).all()
-    for line, sale_date in sale_lines:
+        ).execution_options(yield_per=500)
+    )
+    for line in sale_lines:
+        sale_date = line.order_date
         source_id = normalize_text(line.stock_source_product_id) or normalize_text(line.product_id)
         if source_id not in stats or not sale_date:
             continue
@@ -21489,17 +21492,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
             ensure_default_staff_meal_schedule(g.db)
             g.db.commit()
         growth_context: dict[str, Any] | None = None
-        if module_key in {"customer_credit_accounts", "cashbook_entries"}:
-            # Repair historical repayments and backfill their linked cashbook movements.
-            repair_customer_credit_balances(g.db)
-            sync_all_customer_credit_payments_to_cashbook(g.db)
-            g.db.commit()
-        # Browsing saved offers must not rebuild all customer/loyalty history.
-        # That write-heavy work belongs to the CRM/campaign workflows, not Promotions GET.
-        if module_key in {"customer_crm", "whatsapp_campaigns", "campaign_roi"}:
-            sync_customer_crm_automation(g.db)
-            sync_marketing_campaign_automation(g.db)
-            g.db.commit()
+        # List pages read saved records. Full-history repairs and CRM/loyalty
+        # rebuilds here can exceed the proxy timeout and block other users.
+        # Transaction save workflows remain responsible for their linked entries.
         search = normalize_text(request.args.get("q"))
         if module_key == "apartments":
             month_filter = parse_month(request.args.get("month"))
@@ -22087,7 +22082,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 )
         if module_key == "recurring_controls":
             full_tenant_reminder_queue = build_tenant_reminder_queue(
-                latest_apartment_suite_profiles(g.db.scalars(select(ModuleRecord)).all(), support_phone=app_config.support_phone)
+                latest_apartment_suite_profiles(g.db.scalars(
+                    select(ModuleRecord).where(ModuleRecord.module_key == "apartments")
+                ).all(), support_phone=app_config.support_phone)
             )
             automated_tenant_reminders = full_tenant_reminder_queue[:12]
             automated_tenant_counts = {
@@ -24518,14 +24515,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
     @app.route("/app/inventory", methods=["GET", "POST"])
     @access_required("inventory")
     def inventory():
-        inventory_repaired = reclassify_legacy_inventory_products(g.db)
-        inventory_repaired = reclassify_cold_store_and_grocery_inventory(g.db) or inventory_repaired
-        inventory_repaired = reclassify_inventory_catalog(g.db) or inventory_repaired
-        inventory_repaired = restructure_voltic_shared_stock(g.db) or inventory_repaired
-        inventory_repaired = link_bread_stock_to_food_pos(g.db) or inventory_repaired
-        inventory_repaired = assign_default_warehouse_locations(g.db) or inventory_repaired
-        if inventory_repaired:
-            g.db.commit()
+        # Catalogue migrations run at initialisation/explicit maintenance, not
+        # on each inventory page load (which must not reclassify saved stock).
         editing_id = normalize_text(request.args.get("edit"))
         duplicate_id = normalize_text(request.args.get("duplicate"))
         editing_product = find_inventory_product(g.db, editing_id) if editing_id else None
@@ -24568,9 +24559,11 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 )
             else:
                 flash("That source inventory item could not be found for duplication.", "error")
-        all_products = g.db.scalars(select(Product).order_by(Product.business_area_id.asc(), Product.category.asc(), Product.name.asc())).all()
-        for product in all_products:
-            normalize_product_record(product)
+        # Categories and ordering guidance do not need every embedded image.
+        # The displayed product query below loads images for the current view.
+        all_products = g.db.scalars(select(Product).options(defer(Product.image_url)).order_by(
+            Product.business_area_id.asc(), Product.category.asc(), Product.name.asc()
+        )).all()
         if editing_product:
             normalize_product_record(editing_product)
         category_map = inventory_category_map(all_products)
