@@ -17310,7 +17310,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     "itemCount": gross_order_items,
                     "totalAmount": gross_order_total,
                     "itemNames": item_names,
-                    "itemSummary": ", ".join(item_names[:3]) + (f" + {len(item_names) - 3} more" if len(item_names) > 3 else ""),
+                    "itemSummary": ", ".join(item_names),
                     "businessAreaIds": sorted(order_area_ids),
                     "receiptUrl": url_for("pos_receipt", order_id=order.id),
                 }
@@ -17536,7 +17536,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "mobileMoneyUsesReconciliationFallback": False,
             "mobileMoneySourceLabel": "Mobile Money",
             "mobileMoneySummaryNote": "Customer service fees are automatically included once in Groceries & More desk sales and cash expected. MoMo handled value stays separate. MTN commission is separate income recorded when MTN pays it.",
-            "orders": order_rows[:20],
+            "orders": order_rows,
             "businessAreaIds": sorted(business_areas),
             "lastCloseout": closeout_payload,
         }
@@ -25178,23 +25178,19 @@ def create_app(config: AppConfig | None = None) -> Flask:
             desk=pos_desk,
             include_sensitive=user_is_owner(g.current_user),
         )
-        recent_orders_raw = g.db.scalars(
-            select(PosOrder).options(selectinload(PosOrder.lines)).order_by(desc(PosOrder.order_date), desc(PosOrder.updated_at)).limit(20)
-        ).all()
         recent_orders = [
             {
-                "id": order.id,
-                "order_number": order.order_number,
-                "order_date": order.order_date.isoformat(),
-                "customer_name": normalize_text(order.customer_name),
-                "payment_method": normalize_text(order.payment_method) or "Unspecified",
-                "item_count": round(parse_amount(order.item_count), 2),
-                "total_amount": round(parse_amount(order.total_amount), 2),
-                "item_summary": pos_order_item_summary(order.lines),
-                "item_names": pos_order_line_names(order.lines),
+                "id": order["id"],
+                "order_number": order["orderNumber"],
+                "order_date": order["orderDate"],
+                "customer_name": order["customerName"],
+                "payment_method": order["paymentMethod"],
+                "item_count": order["itemCount"],
+                "total_amount": order["totalAmount"],
+                "item_summary": order["itemSummary"],
+                "item_names": order["itemNames"],
             }
-            for order in recent_orders_raw
-            if normalize_text(order.payment_method).lower() != "credit" and not is_kitchen_stock_issue(order)
+            for order in summary["orders"]
         ]
         if kitchen_issue_mode:
             active_products = [
