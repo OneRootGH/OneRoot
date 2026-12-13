@@ -86,7 +86,7 @@
         ['Seven-day paid sales', money(sum)],
         ['Average per displayed day', values.length ? money(sum / values.length) : 'No data'],
         ['Best displayed day', peak ? `${peak.chartLabel}: ${money(peak.chartValue)}` : 'No data'],
-        ['Latest day versus previous day', values.length < 2 ? 'Insufficient data' : `${money(latest - previous)}${previous > 0 ? ` (${((latest - previous) / previous * 100).toFixed(1)}%)` : ' (percentage unavailable)'}'],
+        ['Latest day versus previous day', values.length < 2 ? 'Insufficient data' : `${money(latest - previous)}${previous > 0 ? ` (${((latest - previous) / previous * 100).toFixed(1)}%)` : ' (percentage unavailable)'}`],
       ];
       insights.forEach(([label,value]) => {
         const p = document.createElement('p'); p.textContent = `${label}: ${value}`;
