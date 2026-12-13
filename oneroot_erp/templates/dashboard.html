@@ -24,6 +24,12 @@
     <article class="card"><div class="card-header"><div><p class="eyebrow">Trading Trend</p><h3>Last Seven Days</h3></div><a href="{{ url_for('analytics_page') }}">Explore analytics</a></div><div data-analytics-chart="days"></div></article>
     <article class="card"><p class="eyebrow">Explore Business Performance</p><h3>Monthly Business Areas</h3><div class="toolbar"><label>Measure <select id="dashboard-chart-measure"><option value="sales">Paid sales</option><option value="profit">Gross profit</option></select></label><label>Business area <select id="dashboard-chart-area"><option value="">All areas</option></select></label></div><p id="dashboard-chart-total" aria-live="polite"></p><div id="dashboard-area-bars"></div><p class="muted">Select an area or click a bar to focus. Gross profit is before operating expenses; negative values are shown as losses.</p></article>
   </section>
+  <section class="split-grid">
+    <article class="card"><p class="eyebrow">Seven-Day Performance</p><h3>Trading Snapshot</h3><div id="dashboard-week-insights" aria-live="polite"></div><p class="muted">Latest day may still be trading. Day-to-day change is not a full-day forecast.</p></article>
+    <article class="card"><p class="eyebrow">Monthly Ranking</p><h3>Top Sales Areas</h3><div id="dashboard-sales-ranking"></div></article>
+    {% if latest_cash_position %}<article class="card"><p class="eyebrow">Saved Count · {{ latest_cash_position.record_date }}</p><h3>Where Recorded Money Is Held</h3><div data-analytics-chart="cash"></div><p class="muted">Physical cash includes petty cash once. E-cash groups agent, Merchant, MoMo Pay and paid commission balances. Not live cash, sales or proof of reconciliation.</p><a href="{{ url_for('daily_cash_page', date=latest_cash_position.record_date, entryType=latest_cash_position.payload.get('entryType','Closing')) }}">Review account breakdown</a></article>{% endif %}
+    <article class="card"><p class="eyebrow">Action Queue</p><h3>What Needs Follow-Up</h3><div id="dashboard-action-chart"></div><p class="muted">Separate workload counts, not unique incidents. An issue can appear in more than one queue.</p></article>
+  </section>
   <section class="dashboard-chart-grid">
     {% if family_support %}<article class="card"><div class="card-header"><h3>Private Property Projects</h3><a href="{{ url_for('family_support_page') }}">Open Projects</a></div>
       {% if family_support.first %}<p>{{ family_support.due_count }} due / overdue savings cycle(s) · <strong>{{ family_support.outstanding|currency }}</strong> still to save.</p>{% else %}<p>Set the first contribution date to start the schedule.</p>{% endif %}
@@ -168,4 +174,5 @@
 {% block scripts %}
 <script id="dashboard-chart-data" type="application/json">{{ {'sales': monthly_sales_chart, 'profit': monthly_profit_chart, 'week': weekly_sales_chart}|tojson }}</script>
 <script src="{{ url_for('static', filename='analytics-charts.js', v=static_asset_version) }}" defer></script>
+<script id="dashboard-extra-data" type="application/json">{{ {'cash': latest_cash_position.payload if latest_cash_position else none, 'actions': [{'label': 'Orders needing action', 'value': online_order_follow_up, 'href': url_for('online_orders_desk')}, {'label': 'Due reminders', 'value': recurring_due_count, 'href': url_for('module_list', module_key='recurring_controls')}, {'label': 'Low stock items', 'value': low_stock_count, 'href': url_for('inventory')}, {'label': 'Open work orders', 'value': maintenance_open_count, 'href': url_for('module_list', module_key='maintenance_records') }]}|tojson }}</script>
 {% endblock %}

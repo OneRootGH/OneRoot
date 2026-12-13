@@ -19285,7 +19285,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                         "amount": round(profit_by_area_map.get(area["id"], 0), 2),
                     }
                     for area in BUSINESS_AREAS
-                    if round(profit_by_area_map.get(area["id"], 0), 2) > 0
+                    if round(profit_by_area_map.get(area["id"], 0), 2) != 0
                 ],
                 label_key="label",
                 value_key="amount",

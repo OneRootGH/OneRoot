@@ -75,6 +75,44 @@
   }
   if (dashboardSource) {
     const dashboard = JSON.parse(dashboardSource.textContent);
+    const extraSource = document.getElementById('dashboard-extra-data');
+    if (extraSource) {
+      const extra = JSON.parse(extraSource.textContent);
+      const values = dashboard.week.map(r => Number(r.chartValue));
+      const sum = values.reduce((a,b) => a+b,0);
+      const peak = dashboard.week.reduce((best,r) => !best || Number(r.chartValue) > Number(best.chartValue) ? r : best, null);
+      const latest = values.at(-1) || 0, previous = values.at(-2) || 0;
+      const insights = [
+        ['Seven-day paid sales', money(sum)],
+        ['Average per displayed day', values.length ? money(sum / values.length) : 'No data'],
+        ['Best displayed day', peak ? `${peak.chartLabel}: ${money(peak.chartValue)}` : 'No data'],
+        ['Latest day versus previous day', values.length < 2 ? 'Insufficient data' : `${money(latest - previous)}${previous > 0 ? ` (${((latest - previous) / previous * 100).toFixed(1)}%)` : ' (percentage unavailable)'}'],
+      ];
+      insights.forEach(([label,value]) => {
+        const p = document.createElement('p'); p.textContent = `${label}: ${value}`;
+        document.getElementById('dashboard-week-insights').append(p);
+      });
+      function ranking(id, rows, currency) {
+        const host = document.getElementById(id);
+        const max = Math.max(1,...rows.map(r => Number(r.value)));
+        if (!rows.length) host.textContent = 'No recorded data yet.';
+        rows.forEach(row => {
+          const item = document.createElement(row.href ? 'a' : 'div');
+          if (row.href) item.href = row.href;
+          item.style.cssText = 'display:block;margin:12px 0;color:inherit';
+          item.textContent = `${row.label}: ${currency ? money(row.value) : row.value}`;
+          const bar = document.createElement('span');
+          bar.style.cssText = `display:block;margin-top:6px;height:12px;border-radius:6px;background:#bf7b22;width:${Math.max(0,Number(row.value)) / max * 100}%`;
+          item.append(bar); host.append(item);
+        });
+      }
+      ranking('dashboard-sales-ranking', [...dashboard.sales].sort((a,b) => b.chartValue-a.chartValue).slice(0,5).map(r => ({label:r.chartLabel,value:r.chartValue})), true);
+      ranking('dashboard-action-chart', extra.actions, false);
+      if (extra.cash) {
+        const c = extra.cash, n = key => Number(c[key]) || 0;
+        chart('cash', [{label:'Shops incl. petty',value:n('groceriesCash')+n('foodCash')}, {label:'Agent physical cash',value:n('momoCash')}, {label:'All phone e-cash',value:n('momoECash')+n('merchantECash')+n('momoPay')+n('commissionBalance')}], 'donut');
+      }
+    }
     chart('days', dashboard.week.map(r => ({label: r.chartLabel, value: r.chartValue})), 'line');
     const measure = document.getElementById('dashboard-chart-measure');
     const area = document.getElementById('dashboard-chart-area');
