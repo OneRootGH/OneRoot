@@ -137,6 +137,7 @@ INVENTORY_CATEGORY_LIBRARY = {
 }
 
 USER_ROLE_OPTIONS = [
+    ("evening-supervisor", "Evening Supervisor - Sales, Stock, Finance & Growth"),
     ("owner", "Owner"),
     ("admin", "Platform Admin"),
     ("finance", "Finance & Controls"),
@@ -162,6 +163,7 @@ USER_ROLE_OPTIONS = [
 ]
 USER_ROLE_LABELS = dict(USER_ROLE_OPTIONS)
 ROLE_DESCRIPTIONS = {
+    "evening-supervisor": "Restricted to Sales & Services, Stock & Suppliers, Finance and Growth. No owner approvals, payroll, apartments or user administration.",
     "owner": "Owner and Business Manager with full access, including apartment rentals, tenants, rent and bills approvals, agreements, deposits, maintenance oversight, reporting, exports, and user accounts.",
     "admin": "Full day-to-day operating access including user account management, growth, dispatch, and controls.",
     "finance": "Finance controls, profits, salaries, suppliers, petty cash, cashbook, and reconciliations.",
@@ -2647,3 +2649,10 @@ MENU_GROUPS = [
         ],
     ),
 ]
+
+# Explicit menu-scoped access, without inheriting management or owner permissions.
+ROLE_ACCESS_KEYS["evening-supervisor"] = {
+    key for group, sections in MENU_GROUPS
+    if group in {"Sales & Services", "Stock & Suppliers", "Finance", "Growth"}
+    for _, keys in sections for key in keys
+} - {"ai_growth_assistant"}

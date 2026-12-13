@@ -6309,6 +6309,7 @@ def sync_tenant_portal_account(db_session, payload: dict[str, Any]) -> TenantPor
 def normalize_role_key(value: Any) -> str:
     raw = normalize_text(value).strip().lower().replace("_", "-")
     role_aliases = {
+        "evening-supervisor": "evening-supervisor",
         "owner": "owner",
         "admin": "admin",
         "platform admin": "admin",
