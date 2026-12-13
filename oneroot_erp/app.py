@@ -14898,6 +14898,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             fallback_role=getattr(user, "role", "viewer"),
         )
         preferred_keys = {
+            "evening-supervisor": ["pos", "inventory", "sales"],
             "mobile-money-agent": ["mobile_money_transactions", "mobile_money_reconciliations", "workforce_attendance"],
             "laundry-desk": ["laundry_tickets", "workforce_attendance"],
             "equipment-desk": ["equipment_rental_bookings", "workforce_attendance"],
