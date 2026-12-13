@@ -1,0 +1,79 @@
+(() => {
+  const source = document.getElementById('analytics-chart-data');
+  if (!source) return;
+  const data = JSON.parse(source.textContent);
+  const colors = ['#205b48', '#bf7b22', '#357caa'];
+  const money = value => `GH₵${Number(value).toLocaleString(undefined, {maximumFractionDigits: 2})}`;
+  const ns = 'http://www.w3.org/2000/svg';
+  function element(tag, attrs = {}, text = '') {
+    const node = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+    if (text) node.textContent = text;
+    return node;
+  }
+  function chart(key, rows, kind, currency = true) {
+    const host = document.querySelector(`[data-analytics-chart="${key}"]`);
+    if (!host) return;
+    const values = rows.map(row => Math.max(Number(row.value) || 0, 0));
+    if (!values.some(value => value > 0)) {
+      host.textContent = 'No recorded data to chart yet.';
+      return;
+    }
+    const svg = element('svg', {viewBox: '0 0 600 260', role: 'img', 'aria-label': host.parentElement.querySelector('h3').textContent});
+    svg.style.cssText = 'display:block;width:100%;height:auto;max-height:320px';
+    const format = value => currency ? money(value) : String(value);
+    if (kind === 'donut') {
+      const total = values.reduce((a, b) => a + b, 0);
+      let offset = 0;
+      rows.forEach((row, i) => {
+        const share = values[i] / total * 100;
+        const ring = element('circle', {cx: 135, cy: 125, r: 83, fill: 'none', stroke: colors[i % colors.length], 'stroke-width': 32, pathLength: 100, 'stroke-dasharray': `${share} ${100 - share}`, 'stroke-dashoffset': -offset, transform: 'rotate(-90 135 125)'});
+        ring.append(element('title', {}, `${row.label}: ${format(values[i])}`));
+        svg.append(ring);
+        svg.append(element('rect', {x: 260, y: 62 + i * 58, width: 14, height: 14, fill: colors[i % colors.length]}));
+        svg.append(element('text', {x: 285, y: 75 + i * 58, fill: '#20362e', 'font-size': 16}, row.label));
+        svg.append(element('text', {x: 285, y: 97 + i * 58, fill: '#20362e', 'font-size': 18, 'font-weight': 'bold'}, format(values[i])));
+        offset += share;
+      });
+      svg.append(element('text', {x: 135, y: 133, 'text-anchor': 'middle', fill: '#20362e', 'font-size': 17, 'font-weight': 'bold'}, currency ? 'Paid sales' : `${total} suites`));
+    } else {
+      const max = Math.max(...values);
+      for (let i = 0; i <= 4; i++) {
+        const y = 215 - i * 47;
+        svg.append(element('line', {x1: 90, x2: 580, y1: y, y2: y, stroke: '#dce4de'}));
+        svg.append(element('text', {x: 82, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#41584c'}, format(max * i / 4)));
+      }
+      const step = 480 / rows.length;
+      const points = [];
+      rows.forEach((row, i) => {
+        const x = 95 + step * (i + .5), y = 215 - values[i] / max * 188;
+        points.push(`${x},${y}`);
+        const mark = kind === 'line'
+          ? element('circle', {cx: x, cy: y, r: 4, fill: colors[0]})
+          : element('rect', {x: x - step * .32, y, width: step * .64, height: 215 - y, rx: 2, fill: colors[0]});
+        mark.append(element('title', {}, `${row.label}: ${format(values[i])}`));
+        svg.append(mark);
+        if (i % Math.max(1, Math.ceil(rows.length / 7)) === 0 || i === rows.length - 1) {
+          svg.append(element('text', {x, y: 242, 'text-anchor': 'middle', 'font-size': 11, fill: '#41584c'}, row.label));
+        }
+      });
+      if (kind === 'line') svg.prepend(element('polyline', {points: points.join(' '), fill: 'none', stroke: colors[0], 'stroke-width': 3}));
+    }
+    host.append(svg);
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'View chart values';
+    details.append(summary);
+    const list = document.createElement('ul');
+    rows.forEach((row, i) => {
+      const item = document.createElement('li');
+      item.textContent = `${row.label}: ${format(values[i])}`;
+      list.append(item);
+    });
+    details.append(list); host.append(details);
+  }
+  chart('days', data.sales.dayChart.map(r => ({label: r.chartLabel, value: r.chartValue})), 'line');
+  chart('hours', data.sales.hourChart.map(r => ({label: r.chartLabel, value: r.chartValue})), 'bar');
+  chart('mix', [{label: 'Paid POS', value: data.sales.posSales}, {label: 'Other paid sales', value: data.sales.otherSales}], 'donut');
+  chart('occupancy', [{label: 'Occupied', value: data.apartments.occupied}, {label: 'Reserved', value: data.apartments.reserved}, {label: 'Other / available', value: Math.max(0, data.apartments.totalSuites - data.apartments.occupied - data.apartments.reserved)}], 'donut', false);
+})();

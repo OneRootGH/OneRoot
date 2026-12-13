@@ -8,6 +8,12 @@
     <form class="form-grid"><label><span>Month</span><input type="month" name="month" value="{{ month_filter }}"></label><div class="form-actions"><button class="button primary" type="submit">Apply Month</button><a class="button subtle" href="{{ url_for('analytics_page') }}">Current Month</a></div></form>
   </section>
 
+  <section class="split-grid analytics-visuals" aria-label="Visual business overview">
+    <article class="card"><p class="eyebrow">Daily Trend</p><h3>Paid Sales Through The Month</h3><div data-analytics-chart="days"></div></article>
+    <article class="card"><p class="eyebrow">Trading Hours</p><h3>When Customers Buy</h3><div data-analytics-chart="hours"></div></article>
+    <article class="card"><p class="eyebrow">Sales Mix</p><h3>POS And Other Paid Sales</h3><div data-analytics-chart="mix"></div></article>
+    <article class="card"><p class="eyebrow">Property</p><h3>Apartment Occupancy</h3><div data-analytics-chart="occupancy"></div><p class="muted">Current suite status, not monthly rental income.</p></article>
+  </section>
   <section class="card-grid four">
     <article class="metric-card"><span>Paid Sales</span><strong>{{ analytics.sales.paidTotal|currency }}</strong><small>{{ analytics.sales.paidProfit|currency }} direct gross profit before operating expenses</small></article>
     <article class="metric-card warning"><span>Customer Credit Owed</span><strong>{{ analytics.credit.outstanding|currency }}</strong><small>{{ analytics.credit.openCustomers }} customer account{{ '' if analytics.credit.openCustomers == 1 else 's' }} still open</small></article>
@@ -74,4 +80,8 @@
     </section>
     <div class="table-wrap tall"><table><thead><tr><th>Suite</th><th>Tenant</th><th>Status</th><th>Rent Owed</th><th>Bills Owed</th><th>Total Owed</th><th>Next Due</th></tr></thead><tbody>{% for row in analytics.apartments.rows %}<tr><td>{{ row.suite }}</td><td>{{ row.tenant }}</td><td>{{ row.status }}</td><td>{{ row.rentBalance|currency }}</td><td>{{ row.billsBalance|currency }}</td><td class="{% if row.isOverdue %}negative-text{% endif %}">{{ row.outstanding|currency }}</td><td>{% if row.isOverdue %}Overdue · {% endif %}{{ row.nextDue }}</td></tr>{% else %}<tr><td colspan="7">No apartment records are available yet.</td></tr>{% endfor %}</tbody></table></div>
   </section>
+{% endblock %}
+{% block scripts %}
+  <script id="analytics-chart-data" type="application/json">{{ analytics|tojson }}</script>
+  <script src="{{ url_for('static', filename='analytics-charts.js', v=static_asset_version) }}" defer></script>
 {% endblock %}
