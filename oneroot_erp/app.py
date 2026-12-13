@@ -6522,6 +6522,7 @@ def user_can_override_pos_price(user: User | None) -> bool:
 
 def user_can_adjust_stock_downward(user: User | None) -> bool:
     return normalize_role_key(getattr(user, "role", "viewer")) in {
+        "evening-supervisor",
         "owner",
         "admin",
         "operations",
