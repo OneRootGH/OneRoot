@@ -20,6 +20,10 @@
     <article class="metric-card {% if apartment_due > 0 %}warning{% endif %}"><span>Open Customer & Tenant Balances</span><strong>{{ apartment_due|currency }}</strong><small>Apartment balances needing follow-up</small></article>
   </section>
 
+  <section class="split-grid" aria-label="Interactive dashboard overview">
+    <article class="card"><div class="card-header"><div><p class="eyebrow">Trading Trend</p><h3>Last Seven Days</h3></div><a href="{{ url_for('analytics_page') }}">Explore analytics</a></div><div data-analytics-chart="days"></div></article>
+    <article class="card"><p class="eyebrow">Explore Business Performance</p><h3>Monthly Business Areas</h3><div class="toolbar"><label>Measure <select id="dashboard-chart-measure"><option value="sales">Paid sales</option><option value="profit">Gross profit</option></select></label><label>Business area <select id="dashboard-chart-area"><option value="">All areas</option></select></label></div><p id="dashboard-chart-total" aria-live="polite"></p><div id="dashboard-area-bars"></div><p class="muted">Select an area or click a bar to focus. Gross profit is before operating expenses; negative values are shown as losses.</p></article>
+  </section>
   <section class="dashboard-chart-grid">
     {% if family_support %}<article class="card"><div class="card-header"><h3>Private Property Projects</h3><a href="{{ url_for('family_support_page') }}">Open Projects</a></div>
       {% if family_support.first %}<p>{{ family_support.due_count }} due / overdue savings cycle(s) · <strong>{{ family_support.outstanding|currency }}</strong> still to save.</p>{% else %}<p>Set the first contribution date to start the schedule.</p>{% endif %}
@@ -160,4 +164,8 @@
       <ul class="stack-list compact">{% for entry in latest_audit[:6] %}<li><strong>{{ entry.title }}</strong><span>{{ entry.module_label }} · {{ entry.action }} · {{ entry.created_at }}</span></li>{% else %}<li><span>No recorded activity yet.</span></li>{% endfor %}</ul>
     </article>
   </section>
+{% endblock %}
+{% block scripts %}
+<script id="dashboard-chart-data" type="application/json">{{ {'sales': monthly_sales_chart, 'profit': monthly_profit_chart, 'week': weekly_sales_chart}|tojson }}</script>
+<script src="{{ url_for('static', filename='analytics-charts.js', v=static_asset_version) }}" defer></script>
 {% endblock %}

@@ -1,7 +1,8 @@
 (() => {
   const source = document.getElementById('analytics-chart-data');
-  if (!source) return;
-  const data = JSON.parse(source.textContent);
+  const dashboardSource = document.getElementById('dashboard-chart-data');
+  if (!source && !dashboardSource) return;
+  const data = source ? JSON.parse(source.textContent) : null;
   const colors = ['#205b48', '#bf7b22', '#357caa'];
   const money = value => `GH₵${Number(value).toLocaleString(undefined, {maximumFractionDigits: 2})}`;
   const ns = 'http://www.w3.org/2000/svg';
@@ -71,6 +72,40 @@
       list.append(item);
     });
     details.append(list); host.append(details);
+  }
+  if (dashboardSource) {
+    const dashboard = JSON.parse(dashboardSource.textContent);
+    chart('days', dashboard.week.map(r => ({label: r.chartLabel, value: r.chartValue})), 'line');
+    const measure = document.getElementById('dashboard-chart-measure');
+    const area = document.getElementById('dashboard-chart-area');
+    const bars = document.getElementById('dashboard-area-bars');
+    [...new Set([...dashboard.sales, ...dashboard.profit].map(r => r.chartLabel))].sort().forEach(label => {
+      const option = document.createElement('option');
+      option.value = label; option.textContent = label; area.append(option);
+    });
+    function update() {
+      bars.replaceChildren();
+      const rows = dashboard[measure.value].filter(r => !area.value || r.chartLabel === area.value);
+      const max = Math.max(1, ...rows.map(r => Math.abs(Number(r.chartValue))));
+      document.getElementById('dashboard-chart-total').textContent = `${measure.value === 'sales' ? 'Paid sales' : 'Gross profit'}: ${money(rows.reduce((sum, r) => sum + Number(r.chartValue), 0))}`;
+      if (!rows.length) bars.textContent = 'No recorded data for this selection.';
+      rows.forEach(row => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.style.cssText = 'display:block;width:100%;text-align:left;background:transparent;color:inherit;border:1px solid #dce4de;border-radius:12px;padding:12px;margin:8px 0;cursor:pointer';
+        const label = document.createElement('span');
+        label.textContent = `${row.chartLabel} · ${money(row.chartValue)}`;
+        const track = document.createElement('span');
+        track.style.cssText = 'display:block;height:14px;background:#e7ece8;border-radius:7px;margin-top:8px;overflow:hidden';
+        const fill = document.createElement('span');
+        fill.style.cssText = `display:block;height:100%;width:${Math.abs(Number(row.chartValue)) / max * 100}%;background:${Number(row.chartValue) < 0 ? '#af3d32' : '#205b48'}`;
+        track.append(fill); button.append(label, track);
+        button.addEventListener('click', () => { area.value = row.chartLabel; update(); });
+        bars.append(button);
+      });
+    }
+    measure.addEventListener('change', update); area.addEventListener('change', update); update();
+    return;
   }
   chart('days', data.sales.dayChart.map(r => ({label: r.chartLabel, value: r.chartValue})), 'line');
   chart('hours', data.sales.hourChart.map(r => ({label: r.chartLabel, value: r.chartValue})), 'bar');
