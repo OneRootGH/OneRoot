@@ -1607,6 +1607,8 @@
         return "Cold-store food, prepared meals, cold drinks, bread, and kitchen-ready essentials.";
       case "groceries":
         return "Pantry goods, household essentials, personal care, baby care, and everyday retail stock.";
+      case "clothing-cosmetics":
+        return "Clothing, fashion accessories, makeup, skincare, and beauty essentials.";
       case "phone-accessories-charging":
         return "Chargers, cables, earphones, screen protection, power banks, and convenient phone charging.";
       case "bedding-linen":
@@ -1680,6 +1682,8 @@
         return "#2459a6";
       case "bedding-linen":
         return "#286b78";
+      case "clothing-cosmetics":
+        return "#8a4656";
       case "gift-care-packages":
         return "#a85f35";
       case "reseller-supply-packs":

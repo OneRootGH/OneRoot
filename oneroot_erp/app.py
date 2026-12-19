@@ -85,6 +85,7 @@ KITCHEN_MEAL_ITEMS_KEY = "mealItems"
 # consumables counter. Groceries & More remains the retail home for phone stock.
 POS_FOOD_SALES_AREA_IDS = {"cold-store-groceries", "construction-consumables", "construction-worker-meals", "festive-catering"}
 POS_GROCERIES_MORE_AREA_IDS = {
+    "clothing-cosmetics",
     "christmas-family-packs",
     "gift-wrapping-delivery",
     "back-to-school-packs",
@@ -2221,7 +2222,7 @@ def default_warehouse_location(product: Product) -> str:
         return "groceries-shelves"
     if area_id == "phone-accessories-charging":
         return "groceries-counter"
-    if area_id == "bedding-linen":
+    if area_id in {"bedding-linen", "clothing-cosmetics"}:
         return "groceries-shelves"
     if area_id in {"gift-care-packages", "reseller-supply-packs"}:
         return "warehouse-back-store"
@@ -14487,6 +14488,7 @@ def build_sidebar(user: User | None = None):
 
 def is_orderable_area(area_id: str) -> bool:
     return area_id in {
+        "clothing-cosmetics",
         "christmas-family-packs",
         "festive-catering",
         "gift-wrapping-delivery",

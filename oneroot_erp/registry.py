@@ -14,6 +14,7 @@ BUSINESS_AREAS = [
     {"id": "water-equipment", "label": "OneRoot Water & Equipment Rentals", "short": "Water & Equipment"},
     {"id": "cold-store-groceries", "label": "OneRoot Cold Store & Kitchen", "short": "Cold Store & Kitchen"},
     {"id": "groceries", "label": "OneRoot Groceries & More", "short": "Groceries & More"},
+    {"id": "clothing-cosmetics", "label": "OneRoot Clothing & Cosmetics", "short": "Clothing & Cosmetics"},
     {"id": "bedding-linen", "label": "OneRoot Bedding & Linen Service", "short": "Bedding & Linen"},
     {"id": "gift-care-packages", "label": "OneRoot Gift & Care Packages", "short": "Gift & Care Packages"},
     {"id": "reseller-supply-packs", "label": "OneRoot Reseller Supply Packs", "short": "Reseller Supply Packs"},
@@ -30,6 +31,11 @@ BUSINESS_AREA_OPTIONS = [(item["id"], item["label"]) for item in BUSINESS_AREAS]
 BUSINESS_AREA_LABELS = {item["id"]: item["label"] for item in BUSINESS_AREAS}
 BUSINESS_AREA_SHORT = {item["id"]: item["short"] for item in BUSINESS_AREAS}
 INVENTORY_CATEGORY_LIBRARY = {
+    "clothing-cosmetics": [
+        "Women's Clothing", "Men's Clothing", "Children's Clothing",
+        "Footwear", "Fashion Accessories", "Makeup", "Skincare",
+        "Hair Care", "Fragrances", "Beauty Accessories",
+    ],
     "christmas-family-packs": ["Grocery Hampers", "Family Pantry Packs", "Chilled Protein Packs", "Custom Family Packs"],
     "festive-catering": ["Rice & Stew Trays", "Banku & Okro Trays", "Fried Yam Trays", "Protein Platters", "Catering Service Charges"],
     "gift-wrapping-delivery": ["Gift Wrapping Service", "Gift Bags & Packaging", "Cards & Ribbons", "Local Gift Delivery"],
