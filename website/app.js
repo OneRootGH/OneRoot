@@ -1818,6 +1818,10 @@
 
     if (elements.catalogResultsMeta) {
       elements.catalogResultsMeta.innerHTML = `
+        ${filteredItems.some(item => Number(item.regularPrice) > Number(item.salesPrice))
+          ? `<p class="results-meta-copy"><strong>Christmas Clearance | 22–31 December 2026</strong>
+              <br>Shop selected Groceries &amp; More items at the marked offer prices, while stocks last.</p>`
+          : ""}
         <div class="results-badge-row">
           <span class="results-badge">${escapeHtml(activeAreaLabel)}</span>
           <span class="results-badge">${escapeHtml(
@@ -1920,6 +1924,10 @@
   }
 
   function getItemPriceMarkup(item) {
+    if (Number(item.regularPrice) > Number(item.salesPrice) && Number(item.salesPrice) > 0) {
+      return `<small><del>${escapeHtml(formatCurrency(item.regularPrice))}</del></small><br>
+        <strong>Offer ${escapeHtml(formatCurrency(item.salesPrice))}</strong>`;
+    }
     if (Number(item.salesPrice || 0) > 0) {
       return escapeHtml(formatCurrency(item.salesPrice));
     }

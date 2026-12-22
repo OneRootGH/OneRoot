@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 
 from .config import AppConfig, load_config
-from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, quote as black_friday_quote
+from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, quote as black_friday_quote
 from .asset_procurement import calculate_case
 from .asset_procurement import SERVICE_FIELDS as ASSET_SERVICE_FIELDS
 from .ai_closing import prepare_due_closings
@@ -15146,6 +15146,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
 
     def build_public_catalog() -> list[dict[str, Any]]:
         items: list[dict[str, Any]] = []
+        today = current_local_datetime().date()
         seen_catalog_ids: set[str] = set()
         seen_source_catalog_ids: set[str] = set()
         products = g.db.scalars(
@@ -15157,6 +15158,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
         for product in products:
             if not is_orderable_area(product.business_area_id):
                 continue
+            offer_price = clearance_price(product.sku, product.business_area_id,
+                                          parse_amount(product.sales_price),
+                                          parse_amount(product.cost_price), today)
             items.append(
                 {
                     "id": product.id,
@@ -15167,7 +15171,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     "businessAreaLabel": BUSINESS_AREA_SHORT.get(product.business_area_id, product.business_area_id),
                     "category": product.category,
                     "sourceCategory": product.source_category,
-                    "salesPrice": product.sales_price,
+                    "salesPrice": offer_price if offer_price is not None else product.sales_price,
+                    "regularPrice": product.sales_price if offer_price is not None else None,
                     "costPrice": product.cost_price,
                     "quantityOnHand": product.quantity_on_hand,
                     "quantityKnown": product.quantity_known,
@@ -16925,6 +16930,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if unit_price <= 0:
                 unit_price = parse_amount(catalog_item.get("salesPrice"))
             pricing_multiplier = max(parse_amount(raw_item.get("pricingMultiplier") or 1), 1.0)
+            if (catalog_item.get("businessAreaId") == "groceries"
+                    and catalog_item.get("sku") in BLACK_FRIDAY_CONFIG["clearance"]["offers"]):
+                unit_price = parse_amount(catalog_item["salesPrice"])
+                pricing_multiplier = 1.0
             line_total = round(quantity * unit_price * pricing_multiplier, 2)
             inventory_product = g.db.get(Product, catalog_item["id"])
             source_product = stock_source_product(g.db, inventory_product)

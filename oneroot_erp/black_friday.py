@@ -30,6 +30,17 @@ CONFIG['clearance'] = dict(
 def cents(value):
     return int((Decimal(str(value))*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
 
+def clearance_price(sku, area, regular_price, cost, day):
+    campaign = CONFIG['clearance']
+    if area != 'groceries' or not campaign['start'] <= str(day) <= campaign['end']:
+        return None
+    offer = campaign['offers'].get(sku)
+    if offer:
+        regular, price = offer
+        if 0 < cost <= price < regular_price and cents(regular_price) == cents(regular):
+            return price
+    return None
+
 def quote(lines, method, day, today=None):
     totals = [cents(x['price']*x['quantity']) for x in lines]
     today = today or date.today()
@@ -41,8 +52,8 @@ def quote(lines, method, day, today=None):
                 and clearance['start'] <= str(today) <= clearance['end']):
             offer = clearance['offers'].get(x.get('sku'))
             if offer is not None:
-                regular, price = offer
-                if 0 < x['cost'] <= price < x['price'] and cents(x['price']) == cents(regular):
+                price = clearance_price(x.get('sku'), x.get('area'), x['price'], x['cost'], day)
+                if price is not None:
                     totals[i] = cents(price*x['quantity'])
                 continue
         price = PRICES.get(x['name'])
