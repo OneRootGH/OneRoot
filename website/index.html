@@ -29,7 +29,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/website/styles.css?v=20261011-home" />
+    <link rel="stylesheet" href="/website/styles.css?v=home-redesign-1" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -72,43 +72,43 @@
         </a>
 
         <nav class="site-nav" aria-label="Primary">
-          <a class="is-current" href="/">Home</a>
           <a href="/shop#shop">Shop</a>
           <a href="/food#shop">Food</a>
           <a href="/laundry#book">Laundry</a>
           <a href="/equipment#book">Equipment</a>
           <a href="/track-order">Track Order</a>
           <details class="site-nav-menu">
-            <summary class="site-nav-summary">More</summary>
+            <summary class="site-nav-summary">Help</summary>
             <div class="site-nav-dropdown">
-              <a href="/vacancies">Vacancies</a>
               <a href="/tenant/login">Tenant Portal</a>
               <a href="/contact">Contact</a>
-              <a href="/operations/">Staff App</a>
             </div>
           </details>
         </nav>
       </header>
 
       <main class="page-main">
-        <section class="hero-section hero-section-home">
+        <section class="home-market-hero" aria-labelledby="home-title">
           <div class="hero-copy">
             <div class="home-introduction">
-              <p class="eyebrow">OneRoot Essentials</p>
-              <h1>Your everyday essentials, nearby.</h1>
+              <p class="eyebrow">Amasaman, Medie</p>
+              <h1 id="home-title">Your neighbourhood shop.</h1>
               <p class="hero-text">
-                Shop, order food, or book a service in Amasaman, Medie.
+                Find groceries, everyday essentials, and local services in one place.
               </p>
             </div>
             <div class="hero-actions">
-              <a class="button button-primary" href="/shop#shop">Shop Now</a>
-              <a class="button button-secondary" href="/food#shop">Order Food</a>
-              <a class="button button-secondary" href="/laundry#book">Laundry</a>
-              <a class="button button-secondary" href="/equipment#book">Equipment</a>
+              <a class="button button-primary" href="/shop#shop">Browse the shop</a>
             </div>
             <div class="hero-tags" id="heroContactLine"></div>
           </div>
 
+        </section>
+
+        <section class="home-service-links" aria-label="Order food and book services">
+          <a href="/food#shop"><span class="eyebrow">Cold Store &amp; Kitchen</span><strong>Order food</strong><span>Browse meals and frozen foods</span></a>
+          <a href="/laundry#book"><span class="eyebrow">Laundry services</span><strong>Book laundry</strong><span>Request washing or ironing</span></a>
+          <a href="/equipment#book"><span class="eyebrow">Tools for your next job</span><strong>Rent equipment</strong><span>Check tools, rates, and availability</span></a>
         </section>
 
         <details class="customer-help">
@@ -231,6 +231,8 @@
           <p id="footerContactLine">Loading contact details...</p>
         </div>
         <div class="footer-links">
+          <a href="/vacancies">Careers</a>
+          <a href="/operations/">Staff App</a>
           <a href="/shop#shop">Shop</a>
           <a href="/food#shop">Food</a>
           <a href="/laundry#book">Laundry</a>
