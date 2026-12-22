@@ -467,6 +467,8 @@
             <a href="/equipment#book">Equipment</a>
             <a href="/track-order">Track Order</a>
             <a href="/contact">Contact</a>
+            <a href="/vacancies">Careers</a>
+            <a href="/operations/">Staff App</a>
           </div>
           <a class="footer-facebook-link" href="${escapeHtml(facebookLink)}" target="_blank" rel="noopener">Follow us on Facebook</a>
         </nav>
