@@ -25675,7 +25675,11 @@ def create_app(config: AppConfig | None = None) -> Flask:
 
         promotion_savings = 0.0
         if not kitchen_issue_mode:
-            quoted = black_friday_quote([dict(name=line.name, quantity=line.quantity, price=line.unit_price, cost=line.unit_cost) for line in order.lines], payment_method, order_date, current_local_datetime().date())
+            quoted = black_friday_quote([
+                dict(name=line.name, sku=line.sku, area=line.business_area_id,
+                     quantity=line.quantity, price=line.unit_price, cost=line.unit_cost)
+                for line in order.lines
+            ], payment_method, order_date, current_local_datetime().date())
             for line, total_cents in zip(order.lines, quoted):
                 promotion_savings += round(line.total_amount - total_cents / 100, 2)
                 line.total_amount = total_cents / 100

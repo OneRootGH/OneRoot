@@ -22,6 +22,10 @@ CONFIG = dict(start=START,end=END,prices=PRICES,bundles=BUNDLES)
 # The approved December snapshot replaces the expired November campaign.
 CONFIG = json.loads(Path(__file__).with_name('december_offers.json').read_text())
 START, END, PRICES, BUNDLES = CONFIG['start'], CONFIG['end'], CONFIG['prices'], CONFIG['bundles']
+CONFIG['clearance'] = dict(
+    start='2026-12-22', end='2026-12-31',
+    offers=json.loads(Path(__file__).with_name('christmas_clearance.json').read_text()),
+)
 
 def cents(value):
     return int((Decimal(str(value))*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
@@ -32,6 +36,15 @@ def quote(lines, method, day, today=None):
     if method not in {'Cash','Mobile Money','Bank Transfer','Card'} or not (START <= str(day) <= END and START <= str(today) <= END):
         return totals
     for i,x in enumerate(lines):
+        clearance = CONFIG['clearance']
+        if (x.get('area') == 'groceries' and clearance['start'] <= str(day) <= clearance['end']
+                and clearance['start'] <= str(today) <= clearance['end']):
+            offer = clearance['offers'].get(x.get('sku'))
+            if offer is not None:
+                regular, price = offer
+                if 0 < x['cost'] <= price < x['price'] and cents(x['price']) == cents(regular):
+                    totals[i] = cents(price*x['quantity'])
+                continue
         price = PRICES.get(x['name'])
         if (price is not None and x['cost'] > 0 and price >= x['cost'] and price < x['price']
                 and cents(x['price']) == cents(CONFIG['normalPrices'][x['name']])):

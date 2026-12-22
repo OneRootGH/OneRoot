@@ -8,6 +8,24 @@ spec.loader.exec_module(module)
 CONFIG, quote, cents = module.CONFIG, module.quote, module.cents
 
 class DecemberOfferTests(unittest.TestCase):
+    def test_christmas_clearance_uses_sku_and_current_prices(self):
+        offers = CONFIG['clearance']['offers']
+        self.assertEqual(len(offers), 254)
+        for sku, (regular, promo) in offers.items():
+            line = dict(name='SKU match only', sku=sku, area='groceries',
+                        cost=0.01, quantity=2, price=regular)
+            for day in ['2026-12-22', '2026-12-31']:
+                self.assertEqual(quote([line], 'Cash', day, day), [cents(promo * 2)])
+            for day in ['2026-12-21', '2027-01-01']:
+                self.assertEqual(quote([line], 'Cash', day, day), [cents(regular * 2)])
+            for override in [dict(area='phone-accessories-charging'),
+                             dict(cost=regular), dict(price=regular + 1)]:
+                changed = {**line, **override}
+                self.assertEqual(quote([changed], 'Cash', '2026-12-22', '2026-12-22'),
+                                 [cents(changed['price'] * 2)])
+            self.assertEqual(quote([line], 'Credit', '2026-12-22', '2026-12-22'),
+                             [cents(regular * 2)])
+
     def line(self, name, cost=0.01, quantity=1):
         return dict(name=name,cost=cost,quantity=quantity,price=CONFIG['normalPrices'][name])
 

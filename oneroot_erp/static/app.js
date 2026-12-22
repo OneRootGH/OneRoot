@@ -232,6 +232,17 @@
     const today = new Date().toLocaleDateString('en-CA', {timeZone:'Africa/Accra'});
     if (kitchenIssueMode || !['Cash','Mobile Money','Bank Transfer','Card'].includes(paymentMethodInput?.value) || today < config.start || today > config.end || getOrderDate() < config.start || getOrderDate() > config.end) return totals;
     state.cart.forEach((x,i) => {
+      const clearance = config.clearance;
+      const day = getOrderDate();
+      const offer = x.businessAreaId === 'groceries' && clearance &&
+        today >= clearance.start && today <= clearance.end &&
+        day >= clearance.start && day <= clearance.end &&
+        Object.hasOwn(clearance.offers, x.sku) && clearance.offers[x.sku];
+      if (offer) {
+        const [regular, price] = offer;
+        if (Number(x.costPrice) > 0 && price >= Number(x.costPrice) && price < x.unitPrice && round(x.unitPrice) === round(regular)) totals[i] = round(price*x.quantity);
+        return;
+      }
       const price = config.prices?.[x.name];
       if (Number(x.costPrice) > 0 && price >= Number(x.costPrice) && price < x.unitPrice && round(x.unitPrice) === round(config.normalPrices?.[x.name])) totals[i] = round(price*x.quantity);
     });
@@ -431,6 +442,8 @@
     } else {
       state.cart.push({
         productId: product.id,
+        sku: product.sku,
+        businessAreaId: product.businessAreaId,
         name: product.name,
         category: product.category,
         businessAreaLabel: product.businessAreaLabel,
