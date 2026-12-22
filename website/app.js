@@ -34,7 +34,7 @@
     applyInitialFiltersFromLocation();
     bindEvents();
     resetVisibleCatalogCount();
-    state.isCartOpen = !isCompactViewport();
+    state.isCartOpen = !isCompactViewport() && !isShopStorefront();
     syncCartPanelLayout();
     maybeSnapToActiveAnchor();
 
@@ -1747,7 +1747,7 @@
     const filtered = state.catalog.filter((item) => {
       if (isShopStorefront() && ['cold-store-groceries', 'laundry-services', 'water-equipment', 'mobile-money', 'rentals-apartments', 'festive-catering', 'construction-worker-meals'].includes(item.businessAreaId)
           && (item.itemType === 'service' || ['laundry-services', 'mobile-money', 'rentals-apartments'].includes(item.businessAreaId))) return false;
-      if (isShopStorefront() && document.getElementById('shop')?.dataset.offersOnly === 'true' && !hasOffer(item)) return false;
+      if (state.filters.offersOnly && !hasOffer(item)) return false;
       const matchesArea = areaValue === "" || item.businessAreaId === areaValue;
       const haystack = [
         item.name,
@@ -1824,7 +1824,7 @@
         ${state.catalog.some(hasOffer)
           ? `<div class="clearance-banner"><div><strong>Christmas Clearance | 22–31 December 2026</strong>
               <br>Selected Groceries &amp; More items, while stocks last.</div>
-              ${isShopStorefront() ? `<button type="button" class="button button-primary" data-shop-offers>${document.getElementById('shop').dataset.offersOnly === 'true' ? 'Show all products' : 'Shop Clearance'}</button>` : ''}</div>`
+              ${isShopStorefront() ? `<button type="button" class="button button-primary" data-shop-offers>${state.filters.offersOnly ? 'Show all products' : 'Shop Clearance'}</button>` : ''}</div>`
           : ""}
         <div class="results-badge-row">
           <span class="results-badge">${escapeHtml(activeAreaLabel)}</span>
@@ -1851,6 +1851,12 @@
         </p>
       `;
     }
+
+    elements.catalogResultsMeta?.querySelector('[data-shop-offers]')?.addEventListener('click', () => {
+      const offersOnly = !state.filters.offersOnly;
+      clearCatalogFilters(offersOnly);
+      elements.catalogResultsMeta?.querySelector('[data-shop-offers]')?.focus();
+    });
 
     if (filteredItems.length === 0) {
       elements.catalogGrid.innerHTML = `
@@ -2093,21 +2099,8 @@
     }
 
     const areaFilterButton = event.target.closest("button[data-filter-area]");
-    if (event.target.closest('[data-shop-offers]')) {
-      const shop = document.getElementById('shop');
-      shop.dataset.offersOnly = String(shop.dataset.offersOnly !== 'true');
-      state.filters.area = '';
-      state.filters.search = '';
-      if (elements.catalogAreaFilter) elements.catalogAreaFilter.value = '';
-      if (elements.catalogSearchInput) elements.catalogSearchInput.value = '';
-      resetVisibleCatalogCount();
-      renderCatalog();
-      elements.catalogResultsMeta?.querySelector('[data-shop-offers]')?.focus();
-      return;
-    }
-
     if (areaFilterButton) {
-      if (isShopStorefront()) document.getElementById('shop').dataset.offersOnly = 'false';
+      state.filters.offersOnly = false;
       state.filters.area = normalizeText(areaFilterButton.dataset.filterArea);
       resetVisibleCatalogCount();
 
@@ -2180,6 +2173,7 @@
 
     if (existing) {
       existing.quantity += quantity;
+      existing.unitPrice = Number(item.salesPrice || 0);
     } else {
       state.cart.push({
         id: item.id,
@@ -2969,7 +2963,8 @@
     );
   }
 
-  function clearCatalogFilters() {
+  function clearCatalogFilters(offersOnly = false) {
+    state.filters.offersOnly = offersOnly === true;
     state.filters.search = "";
     state.filters.area = "";
     state.filters.sort = "featured";
