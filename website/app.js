@@ -469,6 +469,7 @@
             <a href="/contact">Contact</a>
             <a href="/vacancies">Careers</a>
             <a href="/operations/">Staff App</a>
+            <a href="/tenant/login">Tenant Portal</a>
           </div>
           <a class="footer-facebook-link" href="${escapeHtml(facebookLink)}" target="_blank" rel="noopener">Follow us on Facebook</a>
         </nav>
