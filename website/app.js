@@ -1745,6 +1745,9 @@
     const areaValue = state.filters.area;
 
     const filtered = state.catalog.filter((item) => {
+      if (isShopStorefront() && ['cold-store-groceries', 'laundry-services', 'water-equipment', 'mobile-money', 'rentals-apartments', 'festive-catering', 'construction-worker-meals'].includes(item.businessAreaId)
+          && (item.itemType === 'service' || ['laundry-services', 'mobile-money', 'rentals-apartments'].includes(item.businessAreaId))) return false;
+      if (isShopStorefront() && document.getElementById('shop')?.dataset.offersOnly === 'true' && !hasOffer(item)) return false;
       const matchesArea = areaValue === "" || item.businessAreaId === areaValue;
       const haystack = [
         item.name,
@@ -1818,9 +1821,10 @@
 
     if (elements.catalogResultsMeta) {
       elements.catalogResultsMeta.innerHTML = `
-        ${filteredItems.some(item => Number(item.regularPrice) > Number(item.salesPrice))
-          ? `<p class="results-meta-copy"><strong>Christmas Clearance | 22–31 December 2026</strong>
-              <br>Shop selected Groceries &amp; More items at the marked offer prices, while stocks last.</p>`
+        ${state.catalog.some(hasOffer)
+          ? `<div class="clearance-banner"><div><strong>Christmas Clearance | 22–31 December 2026</strong>
+              <br>Selected Groceries &amp; More items, while stocks last.</div>
+              ${isShopStorefront() ? `<button type="button" class="button button-primary" data-shop-offers>${document.getElementById('shop').dataset.offersOnly === 'true' ? 'Show all products' : 'Shop Clearance'}</button>` : ''}</div>`
           : ""}
         <div class="results-badge-row">
           <span class="results-badge">${escapeHtml(activeAreaLabel)}</span>
@@ -1901,6 +1905,7 @@
 
         <div class="catalog-card-footer">
           <small class="catalog-stock-status">${escapeHtml(item.availabilityLabel || "Availability confirmed on request")}</small>
+          ${item.stockUnitLabel ? `<small class="catalog-stock-status">Pack/unit: ${escapeHtml(item.stockUnitLabel)}</small>` : ''}
           <label class="quantity-field">
             <span>Qty</span>
             <input
@@ -1916,17 +1921,22 @@
           <button class="button button-primary" data-shop-action="add-to-cart" data-item-id="${escapeHtml(
             item.id
           )}" type="button">
-            ${isQuoteItem ? "Request" : "Add"}
+            ${isQuoteItem ? "Request quote" : "Add"}
           </button>
         </div>
       </article>
     `;
   }
 
+  function hasOffer(item) {
+    return Number(item.regularPrice) > Number(item.salesPrice) && Number(item.salesPrice) > 0;
+  }
+
   function getItemPriceMarkup(item) {
-    if (Number(item.regularPrice) > Number(item.salesPrice) && Number(item.salesPrice) > 0) {
+    if (hasOffer(item)) {
       return `<small><del>${escapeHtml(formatCurrency(item.regularPrice))}</del></small><br>
-        <strong>Offer ${escapeHtml(formatCurrency(item.salesPrice))}</strong>`;
+        <strong>Offer ${escapeHtml(formatCurrency(item.salesPrice))}</strong><br>
+        <small>Save ${escapeHtml(formatCurrency(item.regularPrice - item.salesPrice))}</small>`;
     }
     if (Number(item.salesPrice || 0) > 0) {
       return escapeHtml(formatCurrency(item.salesPrice));
@@ -2083,8 +2093,21 @@
     }
 
     const areaFilterButton = event.target.closest("button[data-filter-area]");
+    if (event.target.closest('[data-shop-offers]')) {
+      const shop = document.getElementById('shop');
+      shop.dataset.offersOnly = String(shop.dataset.offersOnly !== 'true');
+      state.filters.area = '';
+      state.filters.search = '';
+      if (elements.catalogAreaFilter) elements.catalogAreaFilter.value = '';
+      if (elements.catalogSearchInput) elements.catalogSearchInput.value = '';
+      resetVisibleCatalogCount();
+      renderCatalog();
+      elements.catalogResultsMeta?.querySelector('[data-shop-offers]')?.focus();
+      return;
+    }
 
     if (areaFilterButton) {
+      if (isShopStorefront()) document.getElementById('shop').dataset.offersOnly = 'false';
       state.filters.area = normalizeText(areaFilterButton.dataset.filterArea);
       resetVisibleCatalogCount();
 
@@ -2893,8 +2916,12 @@
     setInputValue(elements.leadCustomerEmail, state.customerDraft.customerEmail);
   }
 
+  function isShopStorefront() {
+    return Boolean(document.querySelector('.shop-storefront'));
+  }
+
   function toggleCartPanel() {
-    if (!isCompactViewport()) {
+    if (!isCompactViewport() && !isShopStorefront()) {
       elements.cartPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
@@ -2909,7 +2936,7 @@
   }
 
   function closeCartPanel() {
-    if (!isCompactViewport()) {
+    if (!isCompactViewport() && !isShopStorefront()) {
       return;
     }
 
@@ -2998,20 +3025,21 @@
 
   function syncCartPanelLayout() {
     const compact = isCompactViewport();
-    const shouldShowCart = !compact || state.isCartOpen;
+    const drawer = compact || isShopStorefront();
+    const shouldShowCart = !drawer || state.isCartOpen;
     const cartMetrics = getCartMetrics();
 
     if (elements.cartPanel) {
       elements.cartPanel.classList.toggle("hidden", !shouldShowCart);
-      elements.cartPanel.classList.toggle("cart-panel-drawer", compact);
+      elements.cartPanel.classList.toggle("cart-panel-drawer", drawer);
     }
 
     if (elements.cartScrim) {
-      elements.cartScrim.classList.toggle("hidden", !compact || !state.isCartOpen);
+      elements.cartScrim.classList.toggle("hidden", !drawer || !state.isCartOpen);
     }
 
     if (elements.closeCartBtn) {
-      elements.closeCartBtn.classList.toggle("hidden", !compact);
+      elements.closeCartBtn.classList.toggle("hidden", !drawer);
     }
 
     if (elements.mobileCartBar) {
@@ -3021,7 +3049,7 @@
       );
     }
 
-    document.body.classList.toggle("cart-drawer-open", compact && state.isCartOpen);
+    document.body.classList.toggle("cart-drawer-open", drawer && state.isCartOpen);
   }
 
   async function submitPublicOrder(payload) {
