@@ -34,7 +34,7 @@
         {% elif cycle_months == 6 %}
           6 Months
         {% elif cycle_months > 0 %}
-          {{ cycle_months }} Months
+          {{ '%g'|format(cycle_months) }} Months
         {% else %}
           Custom Term
         {% endif %}

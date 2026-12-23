@@ -1297,7 +1297,7 @@ MODULES: dict[str, ModuleDefinition] = {
             FieldDefinition("leaseStartDate", "Lease Start Date", "date"),
             FieldDefinition("leaseEndDate", "Lease End Date", "date"),
             FieldDefinition("rentCycleType", "Rent Cycle", "select", True, RENT_CYCLES),
-            FieldDefinition("rentCycleMonths", "Custom Cycle Months", "number", False, step="1"),
+            FieldDefinition("rentCycleMonths", "Custom Cycle Months", "number", False, step="0.5"),
             FieldDefinition("rentCycleAmount", "Rent Cycle Amount", "number"),
             FieldDefinition("rentDue", "Rent Due", "number"),
             FieldDefinition("rentPaid", "Rent Paid", "number"),

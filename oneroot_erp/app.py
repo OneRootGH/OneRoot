@@ -10334,12 +10334,12 @@ def business_area_for_payload(payload: dict[str, Any]) -> str:
 
 def apartment_cycle_label(payload: dict[str, Any]) -> str:
     cycle_type = normalize_text(payload.get("rentCycleType"))
-    custom_months = int(parse_amount(payload.get("rentCycleMonths")))
+    custom_months = parse_amount(payload.get("rentCycleMonths"))
     cycle_map = {
         "6-month": "6 Months",
         "12-month": "12 Months",
         "24-month": "24 Months",
-        "custom": f"{custom_months} Months" if custom_months > 0 else "Custom Cycle",
+        "custom": f"{custom_months:g} Months" if custom_months > 0 else "Custom Cycle",
     }
     return cycle_map.get(cycle_type, cycle_type or "Not set")
 
@@ -10893,9 +10893,9 @@ def safe_filename_segment(value: Any, fallback: str) -> str:
     return cleaned or fallback
 
 
-def apartment_cycle_months(payload: dict[str, Any]) -> int:
+def apartment_cycle_months(payload: dict[str, Any]) -> float:
     cycle_type = normalize_text(payload.get("rentCycleType"))
-    custom_months = int(parse_amount(payload.get("rentCycleMonths")))
+    custom_months = parse_amount(payload.get("rentCycleMonths"))
     return {
         "6-month": 6,
         "12-month": 12,
@@ -11246,7 +11246,7 @@ def apartment_document_source_payload(reference_record: ModuleRecord, suite_reco
     rent_cycle_months = apartment_cycle_months(
         {
             "rentCycleType": rent_cycle_type,
-            "rentCycleMonths": pick_latest_integer(source_payloads, "rentCycleMonths"),
+            "rentCycleMonths": pick_latest_amount(source_payloads, "rentCycleMonths"),
         }
     )
     rent_cycle_amount = (
@@ -11372,7 +11372,11 @@ def apartment_agreement_expiry_date(payload: dict[str, Any]) -> str:
     commencement = apartment_agreement_commencement_date(payload)
     cycle_months = apartment_cycle_months(payload)
     if commencement and cycle_months > 0:
-        return shift_date_by_months(commencement, cycle_months, day_offset=-1)
+        whole_months = int(cycle_months)
+        extra_days = round((cycle_months - whole_months) * 30)
+        if whole_months:
+            return shift_date_by_months(commencement, whole_months, day_offset=extra_days - 1)
+        return (parse_date(commencement) + timedelta(days=extra_days - 1)).isoformat()
     return ""
 
 
@@ -11382,17 +11386,17 @@ def format_agreement_currency(value: Any) -> str:
     return f"GHS {amount:,.{decimals}f}"
 
 
-def agreement_interval_label(months: int) -> str:
+def agreement_interval_label(months: float) -> str:
     if months == 12:
         return "one (1) year"
     if months == 6:
         return "six (6) months"
     if months == 1:
         return "one (1) month"
-    return f"{months} months" if months > 0 else "the agreed lease period"
+    return f"{months:g} months" if months > 0 else "the agreed lease period"
 
 
-def agreement_advance_label(months: int) -> str:
+def agreement_advance_label(months: float) -> str:
     # Rent Act 1963 (Act 220), as amended, caps advance rent for a tenancy
     # exceeding six months at six months. A longer lease may still run for its
     # agreed term, but rent must be scheduled in lawful instalments.
