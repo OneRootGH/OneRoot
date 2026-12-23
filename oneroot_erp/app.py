@@ -11491,6 +11491,7 @@ def tenant_facing_agreement_xml(document_xml: str) -> str:
     root = ET.fromstring(document_xml)
     body = root.find(f"{{{ns}}}body")
     replacements = {
+        "Approved service providers are as follows:": "Approved service providers: Call Emmanuel (Emma), the electrician, on 0541589956 for all electrical work and Samuel (Sammy), the plumber, on 0249577103 for all plumbing work. Notify the Landlord before arranging work and obtain approval for the scope and costs. Do not engage another electrician or plumber without the Landlord's prior approval. Do not attempt unsafe repairs yourself; for an immediate safety risk, protect yourself and others and notify the Landlord as soon as possible.",
         "Prepared from the saved apartment record": "This agreement records your tenancy, rent payment, monthly bills and responsibilities for the suite.",
         "This Tenancy Agreement is intended for execution": "Read the payment details, bill schedule and house rules before signing. Complete the tenant identification and handover details and retain a signed copy.",
         "Throughout the tenancy period, the Tenant shall also pay": "In addition to rent, the Tenant must pay [[MONTHLY_SERVICE_TOTAL]] per month in utility and service charges through [[PAYMENT_CHANNEL]].[[CUSTOM_BILL_ITEMS_NOTE]] Advance rent does not settle these bills. Pay by the date on the itemised bill notice; if no date is shown, obtain written confirmation from the Landlord.",

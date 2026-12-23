@@ -23,3 +23,6 @@ class TenantAgreementCopyTests(unittest.TestCase):
         self.assertIn('Benedicta Adobea', text)
         self.assertIn('return all keys', text)
         self.assertIn('Signatures', text)
+        self.assertIn('Emmanuel (Emma), the electrician, on 0541589956', text)
+        self.assertIn('Samuel (Sammy), the plumber, on 0249577103', text)
+        self.assertNotIn('Electrician - Emmanuel', text)
