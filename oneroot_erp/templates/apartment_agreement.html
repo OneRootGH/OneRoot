@@ -1,7 +1,7 @@
 {% extends "document_base.html" %}
 {% set document_label = "Tenancy Agreement" %}
 {% set document_title = "OneRoot Tenancy Agreement" %}
-{% set document_subtitle = source.get('suite') ~ " · " ~ (source.get('tenantName') or "Tenant not yet saved") %}
+{% set document_subtitle = source.get('suite') ~ " · " ~ (source.get('tenantName') or "Tenant") %}
 {% block extra_actions %}
   {% if agreement_ready and template_ready %}
     <a class="button subtle" href="{{ docx_url }}">Download DOCX</a>
@@ -23,8 +23,8 @@
     </article>
     <article class="mini-card">
       <span>Tenant</span>
-      <strong>{{ source.get('tenantName') or 'Not saved yet' }}</strong>
-      <small>{{ source.get('tenantPhone') or 'No phone saved' }}</small>
+      <strong>{{ source.get('tenantName') or '_______________________________' }}</strong>
+      {% if source.get('tenantPhone') %}<small>{{ source.get('tenantPhone') }}</small>{% endif %}
     </article>
     <article class="mini-card">
       <span>Lease Term</span>
@@ -39,12 +39,12 @@
           Custom Term
         {% endif %}
       </strong>
-      <small>{{ commencement_date|pretty_date(True) or 'Commencement not saved' }} to {{ expiry_date|pretty_date(True) or 'Expiry not saved' }}</small>
+      <small>{{ commencement_date|pretty_date(True) or '_______________' }} to {{ expiry_date|pretty_date(True) or '_______________' }}</small>
     </article>
     <article class="mini-card">
       <span>Rent Plan</span>
       <strong>{{ source.get('rentCycleAmount')|currency }}</strong>
-      <small>Received {{ source.get('rentPaid')|currency }} via {{ source.get('rentPaymentMethod') or 'Not saved' }}</small>
+      <small>Received {{ source.get('rentPaid')|currency }}{% if source.get('rentPaymentMethod') %} via {{ source.get('rentPaymentMethod') }}{% endif %}</small>
     </article>
   </section>
 
@@ -62,8 +62,8 @@
       The Landlord lets the Premises to the Tenant for residential use only for a fixed term beginning on
       <strong>{{ commencement_date|pretty_date(True) or '_______________________________' }}</strong>
       to <strong>{{ expiry_date|pretty_date(True) or '_______________________________' }}</strong>.
-      Contact the Landlord before the end date if you wish to renew. Any extension must be confirmed in writing. The next renewal review date is
-      <strong>{{ source.get('renewalDate')|pretty_date(True) or 'not yet saved' }}</strong>.
+      Contact the Landlord before the end date if you wish to renew. Any extension must be confirmed in writing.
+      {% if source.get('renewalDate') %}The renewal review date is <strong>{{ source.get('renewalDate')|pretty_date(True) }}</strong>.{% endif %}
     </p>
 
     <h3>3. Rent, Advance Payment, And Receipts</h3>
@@ -118,10 +118,10 @@
     <p>
       Tenant address: <strong>{{ source.get('tenantAddress') or '_______________________________' }}</strong>.
       Ghana Card / ID: <strong>{{ source.get('tenantIdNumber') or '_______________________________' }}</strong>.
-      Emergency contact: <strong>{{ source.get('emergencyContactName') or 'Not saved' }}</strong>
+      Emergency contact: <strong>{{ source.get('emergencyContactName') or '_______________________________' }}</strong>
       {% if source.get('emergencyContactPhone') %}({{ source.get('emergencyContactPhone') }}){% endif %}.
-      Guarantor: <strong>{{ source.get('guarantorName') or 'Not saved' }}</strong>
-      {% if source.get('guarantorPhone') %}({{ source.get('guarantorPhone') }}){% endif %}.
+      {% if source.get('guarantorName') %}Guarantor: <strong>{{ source.get('guarantorName') }}</strong>
+      {% if source.get('guarantorPhone') %}({{ source.get('guarantorPhone') }}){% endif %}.{% endif %}
     </p>
 
     <h3>7. Deposit, Inventory, Condition, And Housekeeping</h3>
@@ -181,7 +181,7 @@
 
   {% if source.get('notes') %}
     <section class="document-note">
-      <strong>Additional Recorded Terms</strong>
+      <strong>Additional Agreed Terms</strong>
       <p>{{ source.get('notes') }}</p>
     </section>
   {% endif %}
