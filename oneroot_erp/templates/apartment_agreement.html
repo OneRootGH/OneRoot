@@ -97,6 +97,17 @@
     </p>
 
     <h3>5. Monthly Bills And Service Charges</h3>
+    <table class="document-table" style="width:100%;table-layout:fixed">
+      <thead><tr><th>Monthly bill</th><th>Amount (GH₵)</th></tr></thead>
+      <tbody>
+        {% if profile.waterBill %}<tr><td>Water</td><td>{{ profile.waterBill|currency }}</td></tr>{% endif %}
+        {% if profile.toiletBill %}<tr><td>Toilet</td><td>{{ profile.toiletBill|currency }}</td></tr>{% endif %}
+        {% if profile.sweepingBill %}<tr><td>Sweeping / gutter cleaning</td><td>{{ profile.sweepingBill|currency }}</td></tr>{% endif %}
+        {% if profile.wasteBill %}<tr><td>Waste management</td><td>{{ profile.wasteBill|currency }}</td></tr>{% endif %}
+        {% for item in profile.customCharges %}<tr><td style="overflow-wrap:anywhere">{{ item.label }}</td><td>{{ item.amount|currency }}</td></tr>{% endfor %}
+        <tr><td><strong>Total monthly bills (separate from rent)</strong></td><td><strong>{{ profile.billsDue|currency }}</strong></td></tr>
+      </tbody>
+    </table>
     <p>
       In addition to rent, the Tenant must pay <strong>{{ profile.billsDue|currency }} per month</strong> in service charges. Recorded items include water
       ({{ profile.waterBill|currency }}), toilet ({{ profile.toiletBill|currency }}),

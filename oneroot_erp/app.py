@@ -11467,6 +11467,10 @@ def apartment_agreement_placeholders(payload: dict[str, Any], app_config: AppCon
         "[[WATER_TOILET_BILL]]": format_agreement_currency(water_toilet_total),
         "[[SWEEPING_BILL]]": format_agreement_currency(payload.get("sweepingBill")),
         "[[WASTE_BILL]]": format_agreement_currency(payload.get("wasteBill")),
+        "[[CUSTOM_BILL_ONE_LABEL]]": normalize_text(payload.get("customChargeLabel")) or "Other service charge",
+        "[[CUSTOM_BILL_ONE_AMOUNT]]": format_agreement_currency(payload.get("customChargeAmount")),
+        "[[CUSTOM_BILL_TWO_LABEL]]": normalize_text(payload.get("customChargeTwoLabel")) or "Additional service charge",
+        "[[CUSTOM_BILL_TWO_AMOUNT]]": format_agreement_currency(payload.get("customChargeTwoAmount")),
         "[[PAYMENT_DATE]]": format_display_date(payment_date, long_month=True) or TENANCY_PLACEHOLDER_LINE,
         "[[PAYMENT_METHOD]]": normalize_text(payload.get("rentPaymentMethod")) or TENANCY_PLACEHOLDER_LINE,
         "[[PAYMENT_REFERENCE]]": normalize_text(payload.get("rentPaymentReference")) or TENANCY_PLACEHOLDER_LINE,
@@ -11501,6 +11505,26 @@ def tenant_facing_agreement_xml(document_xml: str) -> str:
                 paragraph.remove(child)
         run = ET.SubElement(paragraph, f"{{{ns}}}r")
         ET.SubElement(run, f"{{{ns}}}t").text = value
+
+    from copy import deepcopy
+
+    for table in body.findall(f"{{{ns}}}tbl"):
+        rows = table.findall(f"{{{ns}}}tr")
+        total_row = next((row for row in rows if "[[MONTHLY_SERVICE_TOTAL]]" in "".join(row.itertext())), None)
+        if total_row is None or not any("[[WASTE_BILL]]" in "".join(row.itertext()) for row in rows):
+            continue
+        for label, amount in (
+            ("[[CUSTOM_BILL_ONE_LABEL]]", "[[CUSTOM_BILL_ONE_AMOUNT]]"),
+            ("[[CUSTOM_BILL_TWO_LABEL]]", "[[CUSTOM_BILL_TWO_AMOUNT]]"),
+        ):
+            row = deepcopy(rows[1])
+            cells = row.findall(f"{{{ns}}}tc")
+            for cell, text in zip(cells, (label, amount)):
+                paragraphs = cell.findall(f"{{{ns}}}p")
+                set_text(paragraphs[0], text)
+                for extra in paragraphs[1:]:
+                    cell.remove(extra)
+            table.insert(list(table).index(total_row), row)
 
     for paragraph in list(body.findall(f"{{{ns}}}p")):
         value = "".join(paragraph.itertext())
