@@ -11475,13 +11475,67 @@ def apartment_agreement_placeholders(payload: dict[str, Any], app_config: AppCon
     }
 
 
+def tenant_facing_agreement_xml(document_xml: str) -> str:
+    """Keep the downloadable tenant copy aligned with the practical web agreement."""
+    from xml.etree import ElementTree as ET
+
+    namespaces = list(ET.iterparse(BytesIO(document_xml.encode("utf-8")), events=("start-ns",)))
+    for _, (prefix, uri) in namespaces:
+        if not re.fullmatch(r"ns\d+", prefix):
+            ET.register_namespace(prefix, uri)
+    ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    root = ET.fromstring(document_xml)
+    body = root.find(f"{{{ns}}}body")
+    replacements = {
+        "Prepared from the saved apartment record": "This agreement records your tenancy, rent payment, monthly bills and responsibilities for the suite.",
+        "This Tenancy Agreement is intended for execution": "Read the payment details, bill schedule and house rules before signing. Complete the tenant identification and handover details and retain a signed copy.",
+        "Throughout the tenancy period, the Tenant shall also pay": "In addition to rent, the Tenant must pay [[MONTHLY_SERVICE_TOTAL]] per month in utility and service charges through [[PAYMENT_CHANNEL]].[[CUSTOM_BILL_ITEMS_NOTE]] Advance rent does not settle these bills. Pay by the date on the itemised bill notice; if no date is shown, obtain written confirmation from the Landlord.",
+        "The Tenant shall send proof": "For each payment, state your name, suite, amount and the month or period being paid. Send the transaction reference immediately, or obtain a receipt for cash. Keep rent and bill receipts separately. Raise incorrect bills promptly and contact the Landlord before the due date if you need a payment arrangement; any arrangement must be confirmed in writing.",
+        "Either party may terminate this Agreement": "Give written notice if you wish to end or renew the tenancy. Any notice and recovery of possession remain subject to applicable law; this agreement does not remove either party's statutory rights. No lockout, removal of belongings or disconnection of essential services is permitted outside lawful process.",
+        "The parties shall communicate respectfully": "Report concerns to the Landlord in writing. Both parties will seek to resolve them respectfully; unresolved matters may be referred to the appropriate authority.",
+    }
+
+    def set_text(paragraph, value):
+        for child in list(paragraph):
+            if child.tag != f"{{{ns}}}pPr":
+                paragraph.remove(child)
+        run = ET.SubElement(paragraph, f"{{{ns}}}r")
+        ET.SubElement(run, f"{{{ns}}}t").text = value
+
+    for paragraph in list(body.findall(f"{{{ns}}}p")):
+        value = "".join(paragraph.itertext())
+        for prefix, replacement in replacements.items():
+            if value.startswith(prefix):
+                set_text(paragraph, replacement)
+                break
+        if value == "10. Signatures":
+            for text in (
+                "Tenant responsibilities and handover",
+                "Only services listed in the monthly bill are included. Confirm electricity, internet and other service responsibilities, keys, meter readings and the condition of fittings at handover. Do not assume these costs are included in rent or service bills.",
+                "Keep the suite and shared areas clean, use designated bins, avoid blocking drains and keep paths clear. Follow the gate, noise, guest, smoking and safety rules in this agreement.",
+                "Report leaks, electrical faults and other safety risks immediately. Obtain written approval before instructing contractors, altering fittings or deducting repair costs from rent or bills. The Landlord remains responsible for structural repairs not caused by misuse; the Tenant is responsible for documented damage beyond fair wear and tear caused by the Tenant or their guests.",
+                "At move-out, arrange a joint condition check, remove belongings, clean the suite and return all keys. Final charges and any deposit deductions must be itemised. Retain the signed agreement, receipts and condition schedule.",
+            ):
+                added = ET.Element(f"{{{ns}}}p")
+                set_text(added, text)
+                body.insert(list(body).index(paragraph), added)
+    result = ET.tostring(root, encoding="unicode")
+    # Word compatibility attributes can refer to prefixes unused by actual nodes.
+    for _, (prefix, uri) in namespaces:
+        declaration = f'xmlns:{prefix}=' if prefix else 'xmlns='
+        if declaration not in result.split('>', 1)[0]:
+            name = f'xmlns:{prefix}' if prefix else 'xmlns'
+            result = result.replace('>', f' {name}="{html.escape(uri, quote=True)}">', 1)
+    return result
+
+
 def build_tenancy_agreement_docx(placeholder_map: dict[str, str]) -> bytes:
     stream = BytesIO()
     with ZipFile(TENANCY_TEMPLATE_PATH, "r") as source_zip, ZipFile(stream, "w", compression=ZIP_DEFLATED) as output_zip:
         for info in source_zip.infolist():
             data = source_zip.read(info.filename)
             if info.filename == "word/document.xml":
-                document_xml = data.decode("utf-8")
+                document_xml = tenant_facing_agreement_xml(data.decode("utf-8"))
                 for placeholder, value in placeholder_map.items():
                     document_xml = document_xml.replace(placeholder, html.escape(str(value or "")))
                 data = document_xml.encode("utf-8")

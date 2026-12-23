@@ -62,7 +62,7 @@
       The Landlord lets the Premises to the Tenant for residential use only for a fixed term beginning on
       <strong>{{ commencement_date|pretty_date(True) or '_______________________________' }}</strong>
       to <strong>{{ expiry_date|pretty_date(True) or '_______________________________' }}</strong>.
-      Any renewal shall be agreed in writing or take effect only as provided by applicable Ghanaian law. The next renewal review date is
+      Contact the Landlord before the end date if you wish to renew. Any extension must be confirmed in writing. The next renewal review date is
       <strong>{{ source.get('renewalDate')|pretty_date(True) or 'not yet saved' }}</strong>.
     </p>
 
@@ -75,9 +75,9 @@
       Total rent and approved add-ons received is <strong>{{ source.get('rentPaid')|currency }}</strong>. The monthly equivalent for suite rent is
       <strong>{{ (source.get('rentCycleAmount') / cycle_months if cycle_months else source.get('rentCycleAmount'))|currency }}</strong>.
       {% if source.get('rentPaymentCredit', 0) > 0 %}The excess <strong>{{ source.get('rentPaymentCredit')|currency }}</strong> is held as credit for the next rent period unless the parties agree otherwise in writing.{% endif %}
-      Rent shall be paid only in instalments permitted by Ghanaian law. For a tenancy exceeding six months, no more than six months'
-      rent may be demanded or received in advance. Any amount recorded beyond the lawful advance period shall be applied to the next rent period
-      or refunded where required by law.
+      This payment covers rent only for the recorded period. Monthly bills are separate unless expressly included in writing.
+      Do not deduct bills or repair costs from rent without written agreement.
+      Payment date: <strong>{{ source.get('rentPaymentDate')|pretty_date(True) or '_______________________________' }}</strong>.
       Payment method: <strong>{{ source.get('rentPaymentMethod') or '_______________________________' }}</strong>.
       Payment reference: <strong>{{ source.get('rentPaymentReference') or '_______________________________' }}</strong>.
       Received by: <strong>{{ source.get('rentReceivedBy') or '_______________________________' }}</strong>.
@@ -91,20 +91,28 @@
 
     <h3>4. Rent Review And Payment Evidence</h3>
     <p>
-      Any proposed rent review or increase shall be given in writing and shall comply with applicable Ghanaian law and Rent Control procedures.
+      Any proposed rent change will be communicated in writing before it takes effect, subject to applicable law.
       The Landlord / Manager shall issue a written receipt for each rent payment, identifying the Premises, amount, payment period, and Tenant.
       The Tenant should retain the receipt and payment reference. Rent and monthly charges are separate obligations and shall not be combined without a clear itemised record.
     </p>
 
     <h3>5. Monthly Bills And Service Charges</h3>
     <p>
-      In addition to rent, the recurring monthly service charges currently recorded total <strong>{{ profile.billsDue|currency }}</strong> and include water
+      In addition to rent, the Tenant must pay <strong>{{ profile.billsDue|currency }} per month</strong> in service charges. Recorded items include water
       ({{ profile.waterBill|currency }}), toilet ({{ profile.toiletBill|currency }}),
       sweeping / gutter cleaning ({{ profile.sweepingBill|currency }}), waste management ({{ profile.wasteBill|currency }}),
-      and any custom charges saved in the apartment profile.
+      {% for item in profile.customCharges %}{{ item.label }} ({{ item.amount|currency }}), {% endfor %}
+      and any separately itemised charges agreed in writing.
       Payment channel currently used: <strong>{{ payment_channel }}</strong>. Bills and service charges shall be issued with an itemised notice,
       due date, and payment receipt. The Tenant shall receive reasonable prior notice of any change not already agreed in this Agreement.
     </p>
+    <ul>
+      <li>Pay the monthly bills by the due date on the itemised bill notice. If no date is shown, obtain written confirmation from the Landlord before payment is due.</li>
+      <li>Advance rent does not settle monthly bills. Keep rent receipts and bill receipts separately.</li>
+      <li>For every payment, provide your name, suite, amount and the month or period being paid. Send the transaction reference or request a receipt for cash.</li>
+      <li>Raise an incorrect bill promptly. If you expect difficulty paying, contact the Landlord before the due date; any payment arrangement must be confirmed in writing.</li>
+      <li>Only the services listed in the bill are included. Electricity, internet or other services are not included unless expressly stated in writing; confirm responsibility and any meter readings at handover.</li>
+    </ul>
 
     <h3>6. Tenant Identification, Occupants, And Contacts</h3>
     <p>
@@ -124,6 +132,7 @@
       including keys, meter readings, bed and mattress items where provided. A deposit may be used only for documented unpaid lawful charges,
       damage beyond fair wear and tear, or missing listed items, and the tenant must receive an itemised statement of any deduction.
     </p>
+    <p>Use the designated bins, do not block drains or put unsuitable waste in toilets, and keep shared paths clear. Paying a cleaning charge does not remove your responsibility to keep your suite clean.</p>
 
     <h3>8. Use, Safety, Conduct, And Property Care</h3>
     <p>
@@ -142,21 +151,24 @@
       Except in an emergency, for agreed repairs, or where entry is authorised by law, the landlord will give reasonable advance notice before entering.
       The tenant will allow access at a reasonable time for inspection or necessary repair.
     </p>
+    <p>Do not instruct a contractor or deduct repair costs from rent or bills without prior written approval. For an immediate safety risk, first protect yourself and others and notify the Landlord as soon as possible.</p>
 
     <h3>10. Termination, Renewal, And Possession</h3>
     <p>
-      This fixed term ends on the stated expiry date unless renewed in writing or otherwise continued under applicable law. Either party may give
-      written notice of a proposed non-renewal or early termination, but no notice in this agreement reduces any longer notice period required by Ghanaian law.
+      Contact the Landlord before the stated end date to arrange renewal or handover. Give written notice of any proposed early departure.
+      Any extension or early termination must be confirmed in writing, subject to applicable law.
       The landlord may not lock out, remove the tenant's belongings, disconnect essential services, or recover possession except through the lawful process.
-      Any recovery of possession, dispute about arrears, or claim for breach must follow the applicable Rent Act, Rent Control procedures, and court process.
+      At handover, remove personal belongings, leave the suite reasonably clean, return all keys and arrange a joint condition check. Any final balance or deposit deduction must be itemised.
     </p>
 
     <h3>11. Dispute Resolution And Governing Law</h3>
     <p>
-      The parties will first try to resolve concerns respectfully in writing. If unresolved, either party may refer the matter to the Rent Control Department,
-      use a lawful alternative dispute-resolution process, or seek the appropriate court remedy. This agreement is governed by the laws of the Republic of Ghana.
-      Any term inconsistent with mandatory Ghanaian law is read down or replaced only to the extent necessary, without affecting the rest of the agreement.
+      Report concerns to the Landlord in writing so both parties can agree a clear response. Unresolved matters may be referred to the appropriate authority.
+      This agreement is subject to the laws of Ghana and does not remove either party's statutory rights.
     </p>
+    <p>Tenant signature: ____________________ Date: ______________</p>
+    <p>Landlord / Manager signature: ____________________ Date: ______________</p>
+    <p>Witness name and signature: ____________________ Date: ______________</p>
 
     <h3>12. Sign-Off</h3>
     <p>
