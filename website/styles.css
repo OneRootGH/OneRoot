@@ -2232,11 +2232,28 @@ body.cart-drawer-open {
 }
 
 .home-market-hero {
-  padding: clamp(1.5rem, 5vw, 4rem);
-  border-radius: 1.5rem;
-  color: #fff;
-  background: radial-gradient(ellipse at 92% 10%, #427a4c 0, transparent 55%), linear-gradient(125deg, #123729, #214f37);
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  border: 1px solid #d8dfd9;
+  border-radius: 1rem;
+  color: #183b2d;
+  background: linear-gradient(115deg, #fff 55%, #edf3ec);
 }
+.home-market-hero .hero-copy {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #183b2d;
+}
+.home-market-hero .hero-copy::after { display: none; }
+.home-page { background: #f6f7f3; }
+.home-page .site-header { background: #fff; box-shadow: none; }
+.home-page .site-nav a { box-shadow: none; border-color: transparent; background: transparent; }
+.home-page .site-nav a:hover { background: #edf3ec; }
+.home-market-hero .hero-tags { display: flex; flex-wrap: wrap; gap: .65rem 1.25rem; margin-top: 1.5rem; }
+.home-market-hero .hero-tags :is(span, a) { background: transparent; border: 0; padding: 0; border-radius: 0; box-shadow: none; font-size: .875rem; }
+.home-market-hero .hero-tags a { text-decoration: underline; text-underline-offset: .2em; }
 .home-market-hero h1 {
   max-width: 16ch;
   margin: .3rem 0 .7rem;
@@ -2244,8 +2261,12 @@ body.cart-drawer-open {
   font-size: clamp(2.2rem, 5.5vw, 4.6rem);
   line-height: 1.04;
 }
-.home-market-hero :is(.eyebrow, .hero-text, .hero-tags, .hero-tags a) { color: #f1f5e9; }
-.home-market-hero .button-primary { background: #f7e8b6; color: #173629; }
+.home-market-hero .eyebrow { color: #376b4e; }
+.home-market-hero :is(.hero-text, .hero-tags, .hero-tags a, .hero-tags span) { color: #40584b; }
+.home-market-hero .hero-text { max-width: 48ch; line-height: 1.65; }
+.home-market-hero .button-primary { background: #18543a; color: #fff; box-shadow: none; border: 1px solid #18543a; border-radius: .5rem; }
+.home-market-hero .button-primary:hover { background: #103e2a; }
+.home-page a:focus-visible { outline: 3px solid #b07a23; outline-offset: 4px; }
 .home-service-links {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2257,8 +2278,8 @@ body.cart-drawer-open {
   gap: .3rem;
   padding: 1rem;
   border: 1px solid #dce5d9;
-  border-radius: 1rem;
-  background: #f5f7ef;
+  border-radius: .65rem;
+  background: #fff;
   color: #173629;
   text-decoration: none;
 }
