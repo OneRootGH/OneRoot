@@ -11811,7 +11811,7 @@ def report_area_rows(records: list[ModuleRecord], month_value: str) -> list[dict
         )
         expense_total = round(
             sum(
-                record.amount
+                operating_expense_amount(record)
                 for record in records
                 if record.module_key == "expenses"
                 and record_in_month_scope(record, month_value)
@@ -11917,12 +11917,19 @@ def petty_cash_float_delta(payload: dict[str, Any]) -> float:
     return amount if transaction_type == "Refund / Reversal" else 0.0
 
 
+def operating_expense_amount(record) -> float:
+    """Resale inventory purchases are assets; their cost is charged through sales."""
+    category = normalize_text((record.payload or {}).get("category")).casefold()
+    if category in {"stock purchase", "water stock purchase", "restock purchase"}:
+        return 0.0
+    return parse_amount(record.amount)
+
+
 def petty_cash_operating_expense_amount(payload: dict[str, Any]) -> float:
     """Only legacy standalone spend rows reduce profit; new expenses live in Expenses."""
     if normalize_text(payload.get("linkedExpenseId")):
         return 0.0
     legacy_spend_types = {
-        "Restock Purchase",
         "Transport",
         "Cleaning & Supplies",
         "Maintenance Support",
@@ -19638,6 +19645,24 @@ def create_app(config: AppConfig | None = None) -> Flask:
         operating_margin_percent = round((operating_total / sales_total) * 100, 2) if sales_total > 0 else 0.0
         net_margin_percent = round((net_total / sales_total) * 100, 2) if sales_total > 0 else 0.0
 
+        stock_products = list(g.db.scalars(select(Product).where(
+            Product.track_inventory.is_(True), Product.quantity_known.is_(True),
+            or_(Product.stock_source_product_id == "", Product.stock_source_product_id.is_(None)),
+        )).all())
+        stock_products = [
+            product for product in stock_products
+            if normalize_text(product.item_type) == "stock"
+            and (not area_filter or product.business_area_id == area_filter)
+        ]
+        inventory_cost_value = round(sum(
+            max(parse_amount(product.quantity_on_hand), 0) * max(parse_amount(product.cost_price), 0)
+            for product in stock_products
+        ), 2)
+        inventory_missing_cost = sum(
+            1 for product in stock_products
+            if parse_amount(product.quantity_on_hand) > 0 and parse_amount(product.cost_price) <= 0
+        )
+
         area_map: dict[str, dict[str, Any]] = {}
         source_map: dict[str, dict[str, Any]] = {}
         daily_map: dict[str, dict[str, Any]] = {}
@@ -19750,6 +19775,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             daily_rows=daily_rows,
             recent_profit_rows=detail_rows[:40],
             rental_reserve=rental_reserve,
+            inventory_cost_value=inventory_cost_value,
+            inventory_missing_cost=inventory_missing_cost,
             profit_area_chart=build_chart_rows(
                 [
                     {"label": row["areaLabel"], "short": row["areaShort"], "amount": row["netTotal"]}
@@ -24769,10 +24796,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
         query = select(Product)
         if stock_filter == "zero":
             query = query.where(Product.active.is_(True), Product.track_inventory.is_(True), Product.quantity_on_hand <= 0)
-        elif stock_filter == "below20":
+        elif stock_filter in {"below20", "below40"}:
             query = query.where(Product.active.is_(True), Product.track_inventory.is_(True),
                                 Product.quantity_known.is_(True), Product.stock_baseline > 0,
-                                Product.quantity_on_hand < Product.stock_baseline * 0.2,
+                                Product.quantity_on_hand < Product.stock_baseline * 0.4,
                                 or_(Product.stock_source_product_id == "", Product.stock_source_product_id.is_(None)))
         if area_filter:
             query = query.where(Product.business_area_id == area_filter)
@@ -25154,10 +25181,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
         expiry_filter = normalize_text(request.args.get("expiry")).lower()
         location_filter = normalize_text(request.args.get("location"))
         query = select(Product)
-        if normalize_text(request.args.get("stock")) == "below20":
+        if normalize_text(request.args.get("stock")) in {"below20", "below40"}:
             query = query.where(Product.active.is_(True), Product.track_inventory.is_(True),
                                 Product.quantity_known.is_(True), Product.stock_baseline > 0,
-                                Product.quantity_on_hand < Product.stock_baseline * 0.2,
+                                Product.quantity_on_hand < Product.stock_baseline * 0.4,
                                 or_(Product.stock_source_product_id == "", Product.stock_source_product_id.is_(None)))
         if area_filter:
             query = query.where(Product.business_area_id == area_filter)

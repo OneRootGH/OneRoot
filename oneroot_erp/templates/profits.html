@@ -1,5 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
+  <section class="card">
+    <p class="eyebrow">Stock Investment And Profit</p>
+    <h3>Cash Tied Up In Unsold Stock</h3>
+    <div class="card-grid four">
+      <article class="metric-card"><span>Current stock at cost</span><strong>{{ inventory_cost_value|currency }}</strong><small>Positive quantities of tracked stock items in the selected business area. Services and rental equipment excluded.</small></article>
+      <article class="metric-card"><span>Gross profit in selected month</span><strong>{{ profit_total|currency }}</strong><small>Recorded sales less their linked direct costs.</small></article>
+      <article class="metric-card"><span>Recorded costs after gross profit</span><strong>{{ operating_cost_total|currency }}</strong><small>Recorded expenses, petty-cash spending, payroll, maintenance and depreciation.</small></article>
+      <article class="metric-card"><span>Net profit / loss in selected month</span><strong>{{ net_total|currency }}</strong><small>After the recorded business costs above. Unsold stock is not deducted again.</small></article>
+    </div>
+    <p>Stock is money invested in goods still held, not cash available to spend and not profit. Its cost becomes a cost of sale when sold. Purchasing stock must not also be deducted as an operating expense if that same cost is already included in direct costs. Damaged, expired or missing stock needs a verified write-off; it is not automatically a loss here.</p>
+    <p><strong>Current snapshot:</strong> stock value is based on quantities and costs held now, not a historical month-end valuation. Supplier credit is not deducted, so this is stock investment at cost, not proof of cash already paid. No stock balance is added to income.</p>
+    <p><strong>No second stock-purchase deduction:</strong> expenses classified as Stock Purchase, Water Stock Purchase or Restock Purchase, and legacy petty-cash Restock Purchase entries, are excluded from operating costs. Their cash payments stay in the cash records; sold goods are charged through direct costs. Verify mislabelled purchases, missing sales costs and stock write-offs before treating this as fully reconciled accounting profit.</p>
+    {% if inventory_missing_cost %}<p class="warning"><strong>{{ inventory_missing_cost }} in-stock items have no positive cost price.</strong> Stock value is incomplete until their costs are verified.</p>{% endif %}
+  </section>
   <section class="card"><h3>Equipment Repair &amp; Replacement Reserve</h3><p>Reserve allocation: <strong>{{ rental_reserve|currency }}</strong> (50% of recognised equipment rental income in this filter). The other 50% is available before actual business expenses. This is a set-aside, not an expense or a cash transfer. Actual repairs and accounting depreciation remain separate financial costs; spending from the reserve uses this allocation, not a second reserve deduction.</p></section>
   <section class="card">
     <div class="card-header">

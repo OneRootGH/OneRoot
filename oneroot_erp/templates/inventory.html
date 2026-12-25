@@ -156,7 +156,7 @@
         <div class="toolbar">
           <form method="get" class="search-row inventory-filter-row">
             <input type="search" name="q" placeholder="Search products" value="{{ search }}">
-            <select name="stock"><option value="">All Stock Balances</option><option value="zero" {% if stock_filter == 'zero' %}selected{% endif %}>Zero / Negative Stock</option><option value="below20" {% if stock_filter == 'below20' %}selected{% endif %}>Below 20% Remaining</option></select>
+            <select name="stock"><option value="">All Stock Balances</option><option value="zero" {% if stock_filter == 'zero' %}selected{% endif %}>Zero / Negative Stock</option><option value="below40" {% if stock_filter in ['below20', 'below40'] %}selected{% endif %}>Below 40% Remaining</option></select>
             <select name="area">
               <option value="">All Areas</option>
               {% for value, label in business_area_options %}
