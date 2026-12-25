@@ -26,6 +26,18 @@ CONFIG['clearance'] = dict(
     start='2026-12-22', end='2026-12-31',
     offers=json.loads(Path(__file__).with_name('christmas_clearance.json').read_text()),
 )
+CONFIG['inventoryAddedBefore'] = '2026-12-21'
+
+
+def inventory_offer_eligible(created_at):
+    """This campaign excludes newly listed stock, but not restocks of old items."""
+    if not created_at:
+        return False
+    try:
+        created_day = date.fromisoformat(str(created_at)[:10])
+    except ValueError:
+        return False
+    return created_day < date.fromisoformat(CONFIG['inventoryAddedBefore'])
 
 def cents(value):
     return int((Decimal(str(value))*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
@@ -47,6 +59,8 @@ def quote(lines, method, day, today=None):
     if method not in {'Cash','Mobile Money','Bank Transfer','Card'} or not (START <= str(day) <= END and START <= str(today) <= END):
         return totals
     for i,x in enumerate(lines):
+        if x.get('offerEligible') is False:
+            continue
         clearance = CONFIG['clearance']
         if (x.get('area') == 'groceries' and clearance['start'] <= str(day) <= clearance['end']
                 and clearance['start'] <= str(today) <= clearance['end']):
@@ -61,7 +75,7 @@ def quote(lines, method, day, today=None):
                 and cents(x['price']) == cents(CONFIG['normalPrices'][x['name']])):
             totals[i] = cents(price*x['quantity'])
     for bundle in BUNDLES:
-        indices = {name:[i for i,x in enumerate(lines) if x['name']==name] for name in bundle['items']}
+        indices = {name:[i for i,x in enumerate(lines) if x['name']==name and x.get('offerEligible') is not False] for name in bundle['items']}
         if any(len(v)!=1 for v in indices.values()):
             continue
         packs = min(int(lines[indices[n][0]]['quantity']//q) for n,q in bundle['items'].items())

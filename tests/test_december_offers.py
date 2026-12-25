@@ -8,6 +8,26 @@ spec.loader.exec_module(module)
 CONFIG, quote, cents = module.CONFIG, module.quote, module.cents
 
 class DecemberOfferTests(unittest.TestCase):
+    def test_new_inventory_cutoff(self):
+        self.assertTrue(module.inventory_offer_eligible('2026-12-20T23:59:59'))
+        for value in ['2026-12-21T00:00:00', '2026-12-25', '2026-12-28', None, 'invalid']:
+            self.assertFalse(module.inventory_offer_eligible(value))
+
+    def test_new_items_keep_regular_price_for_all_offers(self):
+        sku, (regular, promo) = next(iter(CONFIG['clearance']['offers'].items()))
+        line = dict(name='SKU match only', sku=sku, area='groceries',
+                    cost=0.01, quantity=2, price=regular, offerEligible=False)
+        self.assertEqual(quote([line], 'Cash', '2026-12-25', '2026-12-25'), [cents(regular * 2)])
+        line = {**self.line('Victoria Tea', 17), 'offerEligible': False}
+        self.assertEqual(quote([line], 'Cash', '2026-12-25', '2026-12-25'), [2000])
+
+    def test_new_bundle_component_prevents_bundle_discount(self):
+        for bundle in CONFIG['bundles']:
+            lines = [dict(name=name, price=20, cost=0.01, quantity=quantity,
+                          offerEligible=False) for name, quantity in bundle['items'].items()]
+            self.assertEqual(quote(lines, 'Cash', '2026-12-25', '2026-12-25'),
+                             [cents(line['price'] * line['quantity']) for line in lines])
+
     def test_christmas_clearance_uses_sku_and_current_prices(self):
         offers = CONFIG['clearance']['offers']
         self.assertEqual(len(offers), 254)

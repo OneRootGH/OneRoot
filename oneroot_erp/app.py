@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 
 from .config import AppConfig, load_config
-from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, quote as black_friday_quote
+from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, inventory_offer_eligible, quote as black_friday_quote
 from .asset_procurement import calculate_case
 from .asset_procurement import SERVICE_FIELDS as ASSET_SERVICE_FIELDS
 from .ai_closing import prepare_due_closings
@@ -15292,7 +15292,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 continue
             offer_price = clearance_price(product.sku, product.business_area_id,
                                           parse_amount(product.sales_price),
-                                          parse_amount(product.cost_price), today)
+                                          parse_amount(product.cost_price), today) if inventory_offer_eligible(product.created_at) else None
             items.append(
                 {
                     "id": product.id,
@@ -25801,9 +25801,13 @@ def create_app(config: AppConfig | None = None) -> Flask:
 
         promotion_savings = 0.0
         if not kitchen_issue_mode:
+            offer_product_dates = dict(g.db.execute(select(Product.id, Product.created_at).where(
+                Product.id.in_([line.product_id for line in order.lines])
+            )).all())
             quoted = black_friday_quote([
                 dict(name=line.name, sku=line.sku, area=line.business_area_id,
-                     quantity=line.quantity, price=line.unit_price, cost=line.unit_cost)
+                     quantity=line.quantity, price=line.unit_price, cost=line.unit_cost,
+                     offerEligible=inventory_offer_eligible(offer_product_dates.get(line.product_id)))
                 for line in order.lines
             ], payment_method, order_date, current_local_datetime().date())
             for line, total_cents in zip(order.lines, quoted):
@@ -26233,7 +26237,13 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "mobile_money_expected_closing": mobile_money_expected_closing,
             "facebook_page_url": app_config.facebook_url,
             "static_asset_version": current_static_asset_version(),
-            "black_friday_config": BLACK_FRIDAY_CONFIG,
+            "black_friday_config": {
+                **BLACK_FRIDAY_CONFIG,
+                "excludedProductIds": list(g.db.scalars(select(Product.id).where(
+                    or_(Product.created_at >= datetime.fromisoformat(BLACK_FRIDAY_CONFIG['inventoryAddedBefore']),
+                        Product.created_at.is_(None))
+                )).all()) if getattr(g, "db", None) and app.config["DATABASE_READY"] else [],
+            },
             "asset_service_fields": {key: sorted(value) for key,value in ASSET_SERVICE_FIELDS.items()},
         }
 

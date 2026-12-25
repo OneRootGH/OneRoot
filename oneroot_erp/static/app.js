@@ -232,6 +232,7 @@
     const today = new Date().toLocaleDateString('en-CA', {timeZone:'Africa/Accra'});
     if (kitchenIssueMode || !['Cash','Mobile Money','Bank Transfer','Card'].includes(paymentMethodInput?.value) || today < config.start || today > config.end || getOrderDate() < config.start || getOrderDate() > config.end) return totals;
     state.cart.forEach((x,i) => {
+      if ((config.excludedProductIds || []).includes(x.productId)) return;
       const clearance = config.clearance;
       const day = getOrderDate();
       const offer = x.businessAreaId === 'groceries' && clearance &&
@@ -248,7 +249,7 @@
     });
     (config.bundles || []).forEach(bundle => {
       const names = Object.keys(bundle.items);
-      const indices = names.map(name => state.cart.map((x,i) => x.name === name ? i : -1).filter(i => i >= 0));
+      const indices = names.map(name => state.cart.map((x,i) => x.name === name && !(config.excludedProductIds || []).includes(x.productId) ? i : -1).filter(i => i >= 0));
       if (indices.some(list => list.length !== 1)) return;
       const packs = Math.min(...names.map((name,i) => Math.floor(state.cart[indices[i][0]].quantity / bundle.items[name])));
       const saving = (names.reduce((sum,name,i) => sum + round(state.cart[indices[i][0]].unitPrice * bundle.items[name]),0) - round(bundle.price))*packs;
