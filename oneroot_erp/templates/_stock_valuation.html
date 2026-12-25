@@ -1,0 +1,11 @@
+<article class="card">
+  <h3>Current Stock Valuation Breakdown</h3>
+  <div class="card-grid four">
+    <article class="metric-card"><span>Usable Stock Value at Cost</span><strong>{{ stock_valuation.usable|currency }}</strong><small>{{ stock_valuation.eligible_count }} active, unexpired stock items with confirmed positive quantity and valid cost.</small></article>
+    <article class="metric-card warning"><span>Expired Stock - Review Required</span><strong>{{ stock_valuation.expired|currency }}</strong><small>{{ stock_valuation.expired_count }} items. Excluded from usable stock; no automatic write-off.</small></article>
+    <article class="metric-card"><span>Inactive, Unexpired Stock at Cost</span><strong>{{ stock_valuation.inactive|currency }}</strong><small>Excluded from usable stock. Confirm whether these goods are still held.</small></article>
+    <article class="metric-card"><span>Recorded Positive Stock at Valid Cost</span><strong>{{ stock_valuation.recorded|currency }}</strong><small>Usable + expired + inactive unexpired stock, subject to rounding. Not profit or proof of cash paid.</small></article>
+  </div>
+  <p>Review flags: <strong>{{ stock_valuation.negative_count }}</strong> negative quantities; <strong>{{ stock_valuation.unknown_count }}</strong> active items with unknown quantities; <strong>{{ stock_valuation.missing_cost_count }}</strong> positive-stock items with missing or invalid costs. These cannot contribute a reliable value. Services, untracked items and shared sale options are excluded.</p>
+  <p>Both Inventory and Profit Centre use the same rules across all matching items. Compare the same business area and clear extra inventory filters. Values are a current snapshot, not a historical month-end balance; exceptions may understate the actual stock held.</p>
+</article>

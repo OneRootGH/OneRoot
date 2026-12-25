@@ -3012,6 +3012,48 @@ def product_expiry_status(item_or_payload: Product | dict[str, Any], today_value
     }
 
 
+def inventory_valuation(products):
+    """One current-stock valuation rule shared by Inventory and Profit Centre."""
+    result = dict(usable=0.0, expired=0.0, inactive=0.0, recorded=0.0,
+                  expired_count=0, negative_count=0, unknown_count=0,
+                  missing_cost_count=0, eligible_count=0, review_items=[])
+    for item in products:
+        if not item.track_inventory or not product_tracks_inventory(item) or product_uses_shared_stock(item):
+            continue
+        if not item.quantity_known:
+            result["unknown_count"] += int(bool(item.active))
+            continue
+        quantity = parse_amount(item.quantity_on_hand)
+        cost = parse_amount(item.cost_price)
+        expired = product_expiry_status(item)["isExpired"]
+        if quantity < 0:
+            result["negative_count"] += 1
+            result["review_items"].append(item)
+            continue
+        if quantity <= 0:
+            continue
+        if expired:
+            result["expired_count"] += 1
+        if cost <= 0:
+            result["missing_cost_count"] += 1
+        if expired or cost <= 0:
+            result["review_items"].append(item)
+        if cost <= 0:
+            continue
+        value = quantity * cost
+        result["recorded"] += value
+        if expired:
+            result["expired"] += value
+        elif not item.active:
+            result["inactive"] += value
+        else:
+            result["usable"] += value
+            result["eligible_count"] += 1
+    for key in ("usable", "expired", "inactive", "recorded"):
+        result[key] = round(result[key], 2)
+    return result
+
+
 def product_matches_expiry_filter(item_or_payload: Product | dict[str, Any], expiry_filter: str, today_value: date | None = None) -> bool:
     clean_filter = normalize_text(expiry_filter).lower()
     if not clean_filter:
@@ -19645,23 +19687,14 @@ def create_app(config: AppConfig | None = None) -> Flask:
         operating_margin_percent = round((operating_total / sales_total) * 100, 2) if sales_total > 0 else 0.0
         net_margin_percent = round((net_total / sales_total) * 100, 2) if sales_total > 0 else 0.0
 
-        stock_products = list(g.db.scalars(select(Product).where(
-            Product.track_inventory.is_(True), Product.quantity_known.is_(True),
-            or_(Product.stock_source_product_id == "", Product.stock_source_product_id.is_(None)),
-        )).all())
+        stock_products = list(g.db.scalars(select(Product).options(defer(Product.image_url))).all())
         stock_products = [
             product for product in stock_products
-            if normalize_text(product.item_type) == "stock"
-            and (not area_filter or product.business_area_id == area_filter)
+            if not area_filter or product.business_area_id == area_filter
         ]
-        inventory_cost_value = round(sum(
-            max(parse_amount(product.quantity_on_hand), 0) * max(parse_amount(product.cost_price), 0)
-            for product in stock_products
-        ), 2)
-        inventory_missing_cost = sum(
-            1 for product in stock_products
-            if parse_amount(product.quantity_on_hand) > 0 and parse_amount(product.cost_price) <= 0
-        )
+        stock_valuation = inventory_valuation(stock_products)
+        inventory_cost_value = stock_valuation["usable"]
+        inventory_missing_cost = stock_valuation["missing_cost_count"]
 
         area_map: dict[str, dict[str, Any]] = {}
         source_map: dict[str, dict[str, Any]] = {}
@@ -19776,6 +19809,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             recent_profit_rows=detail_rows[:40],
             rental_reserve=rental_reserve,
             inventory_cost_value=inventory_cost_value,
+            stock_valuation=stock_valuation,
             inventory_missing_cost=inventory_missing_cost,
             profit_area_chart=build_chart_rows(
                 [
@@ -24793,7 +24827,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         expiry_filter = normalize_text(request.args.get("expiry")).lower()
         location_filter = normalize_text(request.args.get("location"))
         stock_filter = normalize_text(request.args.get("stock"))
-        query = select(Product)
+        query = select(Product).options(defer(Product.image_url))
         if stock_filter == "zero":
             query = query.where(Product.active.is_(True), Product.track_inventory.is_(True), Product.quantity_on_hand <= 0)
         elif stock_filter in {"below20", "below40"}:
@@ -24817,17 +24851,13 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     Product.category.ilike(like_value),
                 )
             )
-        products = g.db.scalars(query.order_by(Product.active.desc(), Product.business_area_id.asc(), Product.name.asc()).limit(300)).all()
-        for item in products:
-            normalize_product_record(item)
+        products = g.db.scalars(query.order_by(Product.active.desc(), Product.business_area_id.asc(), Product.name.asc())).all()
         if expiry_filter:
             products = [item for item in products if product_matches_expiry_filter(item, expiry_filter)]
-        expired_count = sum(
-            1 for item in products
-            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
-            and item.quantity_known and item.quantity_on_hand > 0
-            and product_expiry_status(item)["isExpired"]
-        )
+        stock_valuation = inventory_valuation(products)
+        for item in products[:300]:
+            normalize_product_record(item)
+        expired_count = stock_valuation["expired_count"]
         expiring_soon_count = sum(1 for item in products if item.active and product_expiry_status(item)["isExpiringSoon"])
         low_stock_count = sum(
             1
@@ -24839,59 +24869,13 @@ def create_app(config: AppConfig | None = None) -> Flask:
         )
         active_count = sum(1 for item in products if item.active)
         service_count = sum(1 for item in products if normalized_product_item_type(item.item_type, item.track_inventory) == "service")
-        negative_stock_count = sum(
-            1 for item in products
-            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
-            and item.quantity_known and item.quantity_on_hand < 0
-        )
-        unknown_stock_count = sum(
-            1 for item in products
-            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
-            and item.active and not item.quantity_known
-        )
-        missing_cost_count = sum(
-            1 for item in products
-            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
-            and item.active and item.quantity_known and item.quantity_on_hand > 0
-            and (item.cost_price is None or item.cost_price <= 0)
-        )
-        stock_review_items = [
-            item for item in products
-            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
-            and item.quantity_known
-            and (item.quantity_on_hand < 0 or (
-                item.quantity_on_hand > 0 and (
-                    product_expiry_status(item)["isExpired"]
-                    or (item.active and (item.cost_price is None or item.cost_price <= 0))
-                )
-            ))
-        ]
-        stock_value = round(
-            sum(
-                item.quantity_on_hand * item.cost_price
-                for item in products
-                if product_tracks_inventory(item) and not product_uses_shared_stock(item)
-                and item.active and item.quantity_known and item.quantity_on_hand > 0
-                and item.cost_price is not None and item.cost_price > 0
-                and not product_expiry_status(item)["isExpired"]
-            ),
-            2,
-        )
-        discard_value = round(
-            sum(
-                item.quantity_on_hand * item.cost_price
-                for item in products
-                if product_tracks_inventory(item)
-                and not product_uses_shared_stock(item)
-                and item.quantity_known and item.quantity_on_hand > 0
-                and item.cost_price is not None and item.cost_price > 0
-                and product_expiry_status(item)["isExpired"]
-            ),
-            2,
-        )
-        # The inventory list is intentionally capped for speed. The demand
-        # guide instead evaluates every matching active stock item so ordering
-        # decisions use all available product and POS movement data.
+        negative_stock_count = stock_valuation["negative_count"]
+        unknown_stock_count = stock_valuation["unknown_count"]
+        missing_cost_count = stock_valuation["missing_cost_count"]
+        stock_review_items = stock_valuation["review_items"]
+        stock_value = stock_valuation["usable"]
+        discard_value = stock_valuation["expired"]
+        # Cards and review lists use every matching item, never a truncated page.
         demand_products = [
             item
             for item in all_products
@@ -24927,7 +24911,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
         return render_template(
             "inventory.html",
             page_title="Inventory",
-            products=products,
+            products=products[:300],
+            matching_product_count=len(products),
             stock_filter=stock_filter,
             stock_remaining_percent=stock_remaining_percent,
             zero_stock_rows=zero_stock_rows[:20],
@@ -24948,6 +24933,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             active_count=active_count,
             service_count=service_count,
             stock_value=stock_value,
+            stock_valuation=stock_valuation,
             missing_cost_count=missing_cost_count,
             stock_review_items=stock_review_items,
             negative_stock_count=negative_stock_count,

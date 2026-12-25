@@ -7,9 +7,9 @@
       <small><a href="{{ url_for('inventory', q=search, area=area_filter, category=category_filter, expiry=expiry_filter, location=location_filter, stock='zero') }}">Show out-of-stock items</a></small>
     </article>
     <article class="metric-card">
-      <span>Items In View</span>
-      <strong>{{ products|length }}</strong>
-      <small>Current filtered list, up to 300 items. All cards below use this view.</small>
+      <span>All Matching Items</span>
+      <strong>{{ matching_product_count }}</strong>
+      <small>Totals use all matching items. The detailed list displays the first {{ products|length }}; use filters to find other items.</small>
     </article>
     <article class="metric-card">
       <span>Active Items</span>
@@ -32,7 +32,7 @@
       <small>Within {{ 30 }} days of expiry</small>
     </article>
     <article class="metric-card">
-      <span>Usable Stock Value at Cost - Current View</span>
+      <span>Usable Stock Value at Cost</span>
       <strong>{{ stock_value|currency }}</strong>
       <small>Sum of confirmed positive quantity &times; unit cost for active, unexpired stock in this view. Excludes shared sale options, negative balances and missing or invalid costs. A stock asset, not cash, sales or profit.</small>
     </article>
@@ -49,7 +49,7 @@
     <article class="metric-card warning">
       <span>Missing / Invalid Unit Costs - Current View</span>
       <strong>{{ missing_cost_count }}</strong>
-      <small>Active items with confirmed positive stock and no positive unit cost, including expired items. Excluded from valuation; the total may be understated.</small>
+      <small>Items with confirmed positive stock and no positive unit cost, including expired and inactive items. Excluded from valuation; the total may be understated.</small>
     </article>
     <article class="metric-card warning">
       <span>Unknown Stock - Current View</span>
@@ -58,6 +58,8 @@
     </article>
   </section>
 
+  {% include '_stock_valuation.html' %}
+  <p><a href="{{ url_for('profits_page', area=area_filter) }}">Compare Profit Centre for this business area</a> (clear inventory search, category, location, expiry and stock filters for a like-for-like total).</p>
   {% if stock_review_items %}
   <article class="card">
     <div class="card-header"><div><p class="eyebrow">Valuation Checks</p><h3>Stock Records To Review</h3><p class="helper-copy">Exceptions in the current filtered list only. Correct against a physical count and purchase records. Nothing is automatically adjusted or written off.</p></div></div>
@@ -65,7 +67,7 @@
       <thead><tr><th>Item</th><th>Quantity</th><th>Unit Cost</th><th>Review Reason</th><th></th></tr></thead>
       <tbody>{% for item in stock_review_items %}<tr>
         <td>{{ item.name }}</td><td>{{ item.quantity_on_hand }}</td><td>{{ item.cost_price|currency }}</td>
-        <td>{% if item.quantity_on_hand < 0 %}Negative balance. {% endif %}{% if item.quantity_on_hand > 0 and product_expiry_status(item).isExpired %}Expired stock. {% endif %}{% if item.active and item.quantity_on_hand > 0 and (item.cost_price is none or item.cost_price <= 0) %}Missing or invalid unit cost.{% endif %}</td>
+        <td>{% if item.quantity_on_hand < 0 %}Negative balance. {% endif %}{% if item.quantity_on_hand > 0 and product_expiry_status(item).isExpired %}Expired stock. {% endif %}{% if item.quantity_on_hand > 0 and (item.cost_price is none or item.cost_price <= 0) %}Missing or invalid unit cost.{% endif %}</td>
         <td><a href="{{ url_for('inventory', edit=item.id, q=search, area=area_filter, category=category_filter, stock=stock_filter, expiry=expiry_filter, location=location_filter) }}">Review item</a></td>
       </tr>{% endfor %}</tbody>
     </table></div>

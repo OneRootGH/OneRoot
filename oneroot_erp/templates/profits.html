@@ -4,7 +4,7 @@
     <p class="eyebrow">Stock Investment And Profit</p>
     <h3>Cash Tied Up In Unsold Stock</h3>
     <div class="card-grid four">
-      <article class="metric-card"><span>Current stock at cost</span><strong>{{ inventory_cost_value|currency }}</strong><small>Positive quantities of tracked stock items in the selected business area. Services and rental equipment excluded.</small></article>
+      <article class="metric-card"><span>Usable Stock Value at Cost</span><strong>{{ inventory_cost_value|currency }}</strong><small>All eligible active, unexpired stock in the selected business area, using the same rules as Inventory. Not limited by the profit month.</small></article>
       <article class="metric-card"><span>Gross profit in selected month</span><strong>{{ profit_total|currency }}</strong><small>Recorded sales less their linked direct costs.</small></article>
       <article class="metric-card"><span>Recorded costs after gross profit</span><strong>{{ operating_cost_total|currency }}</strong><small>Recorded expenses, petty-cash spending, payroll, maintenance and depreciation.</small></article>
       <article class="metric-card"><span>Net profit / loss in selected month</span><strong>{{ net_total|currency }}</strong><small>After the recorded business costs above. Unsold stock is not deducted again.</small></article>
@@ -14,6 +14,8 @@
     <p><strong>No second stock-purchase deduction:</strong> expenses classified as Stock Purchase, Water Stock Purchase or Restock Purchase, and legacy petty-cash Restock Purchase entries, are excluded from operating costs. Their cash payments stay in the cash records; sold goods are charged through direct costs. Verify mislabelled purchases, missing sales costs and stock write-offs before treating this as fully reconciled accounting profit.</p>
     {% if inventory_missing_cost %}<p class="warning"><strong>{{ inventory_missing_cost }} in-stock items have no positive cost price.</strong> Stock value is incomplete until their costs are verified.</p>{% endif %}
   </section>
+  {% include '_stock_valuation.html' %}
+  <p><a href="{{ url_for('inventory', area=area_filter) }}">Compare Inventory with the same business area and no extra filters</a></p>
   <section class="card"><h3>Equipment Repair &amp; Replacement Reserve</h3><p>Reserve allocation: <strong>{{ rental_reserve|currency }}</strong> (50% of recognised equipment rental income in this filter). The other 50% is available before actual business expenses. This is a set-aside, not an expense or a cash transfer. Actual repairs and accounting depreciation remain separate financial costs; spending from the reserve uses this allocation, not a second reserve deduction.</p></section>
   <section class="card">
     <div class="card-header">
