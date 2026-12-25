@@ -24849,12 +24849,30 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if product_tracks_inventory(item) and not product_uses_shared_stock(item)
             and item.active and not item.quantity_known
         )
+        missing_cost_count = sum(
+            1 for item in products
+            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
+            and item.active and item.quantity_known and item.quantity_on_hand > 0
+            and (item.cost_price is None or item.cost_price <= 0)
+        )
+        stock_review_items = [
+            item for item in products
+            if product_tracks_inventory(item) and not product_uses_shared_stock(item)
+            and item.quantity_known
+            and (item.quantity_on_hand < 0 or (
+                item.quantity_on_hand > 0 and (
+                    product_expiry_status(item)["isExpired"]
+                    or (item.active and (item.cost_price is None or item.cost_price <= 0))
+                )
+            ))
+        ]
         stock_value = round(
             sum(
                 item.quantity_on_hand * item.cost_price
                 for item in products
                 if product_tracks_inventory(item) and not product_uses_shared_stock(item)
                 and item.active and item.quantity_known and item.quantity_on_hand > 0
+                and item.cost_price is not None and item.cost_price > 0
                 and not product_expiry_status(item)["isExpired"]
             ),
             2,
@@ -24866,6 +24884,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 if product_tracks_inventory(item)
                 and not product_uses_shared_stock(item)
                 and item.quantity_known and item.quantity_on_hand > 0
+                and item.cost_price is not None and item.cost_price > 0
                 and product_expiry_status(item)["isExpired"]
             ),
             2,
@@ -24929,6 +24948,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             active_count=active_count,
             service_count=service_count,
             stock_value=stock_value,
+            missing_cost_count=missing_cost_count,
+            stock_review_items=stock_review_items,
             negative_stock_count=negative_stock_count,
             unknown_stock_count=unknown_stock_count,
             expired_count=expired_count,

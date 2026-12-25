@@ -22,9 +22,9 @@
       <small>Filtered items at or below minimum</small>
     </article>
     <article class="metric-card warning">
-      <span>Expired Items - Current View</span>
+      <span>Expired Stock - Review Required</span>
       <strong>{{ expired_count }}</strong>
-      <small>{{ discard_value|currency }} positive stock cost value; excluded from usable stock value. Review for disposal.</small>
+      <small>{{ discard_value|currency }} at recorded valid cost; excluded from usable stock value. Includes inactive expired stock in this view. Review before disposal; no automatic write-off.</small>
     </article>
     <article class="metric-card">
       <span>Expiring Soon</span>
@@ -32,9 +32,9 @@
       <small>Within {{ 30 }} days of expiry</small>
     </article>
     <article class="metric-card">
-      <span>Stock Cost Value - Current View</span>
+      <span>Usable Stock Value at Cost - Current View</span>
       <strong>{{ stock_value|currency }}</strong>
-      <small>Active, known positive stock at cost. Excludes expired stock, shared sale options and negative balances. Not sales or profit.</small>
+      <small>Sum of confirmed positive quantity &times; unit cost for active, unexpired stock in this view. Excludes shared sale options, negative balances and missing or invalid costs. A stock asset, not cash, sales or profit.</small>
     </article>
     <article class="metric-card">
       <span>Service Items - Current View</span>
@@ -47,11 +47,30 @@
       <small>Review stock records; negative quantities do not reduce stock cost value.</small>
     </article>
     <article class="metric-card warning">
+      <span>Missing / Invalid Unit Costs - Current View</span>
+      <strong>{{ missing_cost_count }}</strong>
+      <small>Active items with confirmed positive stock and no positive unit cost, including expired items. Excluded from valuation; the total may be understated.</small>
+    </article>
+    <article class="metric-card warning">
       <span>Unknown Stock - Current View</span>
       <strong>{{ unknown_stock_count }}</strong>
       <small>Active stock items without a confirmed quantity; excluded from stock cost value.</small>
     </article>
   </section>
+
+  {% if stock_review_items %}
+  <article class="card">
+    <div class="card-header"><div><p class="eyebrow">Valuation Checks</p><h3>Stock Records To Review</h3><p class="helper-copy">Exceptions in the current filtered list only. Correct against a physical count and purchase records. Nothing is automatically adjusted or written off.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Item</th><th>Quantity</th><th>Unit Cost</th><th>Review Reason</th><th></th></tr></thead>
+      <tbody>{% for item in stock_review_items %}<tr>
+        <td>{{ item.name }}</td><td>{{ item.quantity_on_hand }}</td><td>{{ item.cost_price|currency }}</td>
+        <td>{% if item.quantity_on_hand < 0 %}Negative balance. {% endif %}{% if item.quantity_on_hand > 0 and product_expiry_status(item).isExpired %}Expired stock. {% endif %}{% if item.active and item.quantity_on_hand > 0 and (item.cost_price is none or item.cost_price <= 0) %}Missing or invalid unit cost.{% endif %}</td>
+        <td><a href="{{ url_for('inventory', edit=item.id, q=search, area=area_filter, category=category_filter, stock=stock_filter, expiry=expiry_filter, location=location_filter) }}">Review item</a></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </article>
+  {% endif %}
 
   <article class="card">
     <div class="card-header"><div><p class="eyebrow">Supply &amp; Procurement</p><h3>Zero Stock - Supply the Shop or Procure?</h3><p class="helper-copy">{{ zero_stock_count }} physical stock items have no positive recorded balance. Showing up to 20, prioritised by saved sales in the last 30 days. Shared sale options use their source stock and are not separate purchases.</p></div><div class="toolbar"><a class="button subtle button-small" href="{{ url_for('inventory', q=search, area=area_filter, category=category_filter, expiry=expiry_filter, location=location_filter, stock='zero') }}">View Inventory Items</a><a class="button subtle button-small" href="{{ url_for('inventory_demand_export', kind='zero-stock', q=search, area=area_filter, category=category_filter, expiry=expiry_filter, location=location_filter) }}">Export Full Procurement Guide</a></div></div>
@@ -175,7 +194,7 @@
             </select>
             <select name="expiry">
               <option value="">All Expiry</option>
-              <option value="expired" {% if expiry_filter == 'expired' %}selected{% endif %}>Expired - Discard</option>
+              <option value="expired" {% if expiry_filter == 'expired' %}selected{% endif %}>Expired - Review Required</option>
               <option value="expiring-soon" {% if expiry_filter == 'expiring-soon' %}selected{% endif %}>Expiring Soon</option>
               <option value="fresh" {% if expiry_filter == 'fresh' %}selected{% endif %}>Fresh</option>
               <option value="no-expiry" {% if expiry_filter == 'no-expiry' %}selected{% endif %}>No Expiry</option>
