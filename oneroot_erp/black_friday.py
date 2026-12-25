@@ -2,6 +2,7 @@
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 import json
+import re
 from pathlib import Path
 
 START = '2026-11-28'
@@ -30,7 +31,7 @@ CONFIG['inventoryAddedBefore'] = '2026-12-21'
 
 
 def inventory_offer_eligible(created_at):
-    """This campaign excludes newly listed stock, but not restocks of old items."""
+    """New listings cannot bypass the stock-receipt cutoff."""
     if not created_at:
         return False
     try:
@@ -38,6 +39,57 @@ def inventory_offer_eligible(created_at):
     except ValueError:
         return False
     return created_day < date.fromisoformat(CONFIG['inventoryAddedBefore'])
+
+
+def stock_receipt_offer_exclusions(products, audits, receipts):
+    """Exclude whole products with receipt evidence; do not infer receipts from sales."""
+    products = list(products)
+    excluded = {item.id for item in products if not inventory_offer_eligible(item.created_at)}
+    cutoff = CONFIG['inventoryAddedBefore']
+    for entry in audits:
+        if str(entry.created_at)[:10] < cutoff:
+            continue
+        detail = entry.detail or ''
+        if entry.action == 'stock_received':
+            excluded.add(entry.record_id)
+        elif entry.action == 'update' and detail.startswith('Barcode stock update '):
+            quantities = re.search(r'(-?[\d,]+(?:\.\d+)?) -> (-?[\d,]+(?:\.\d+)?)', detail)
+            if quantities and float(quantities[2].replace(',', '')) > float(quantities[1].replace(',', '')):
+                excluded.add(entry.record_id)
+    for receipt in receipts:
+        payload = receipt.payload or {}
+        try:
+            received_quantity = float(str(payload.get('quantityReceived') or 0).replace(',', ''))
+        except (TypeError, ValueError):
+            continue
+        if payload.get('receiptStatus') != 'Received' or received_quantity <= 0:
+            continue
+        received = payload.get('stockReceiptDate') or payload.get('purchaseDate') or receipt.record_date
+        if not received or str(received)[:10] < cutoff:
+            continue
+        linked = payload.get('linkedProductId')
+        if linked:
+            excluded.add(linked)
+        else:
+            # Older receipts may predate product linking. Restrict fallback matches to their area.
+            for item in products:
+                if payload.get('businessAreaId') and item.business_area_id != payload['businessAreaId']:
+                    continue
+                sku = str(payload.get('productSku') or '').strip().casefold()
+                name = str(payload.get('productName') or '').strip().casefold()
+                if (sku and sku in {str(item.sku or '').casefold(), str(item.barcode or '').casefold()}) or (not sku and name == str(item.name or '').casefold()):
+                    excluded.add(item.id)
+    # Pack sizes and shared sale options must follow the physical stock source.
+    changed = True
+    while changed:
+        before = len(excluded)
+        for item in products:
+            if item.id in excluded and item.stock_source_product_id:
+                excluded.add(item.stock_source_product_id)
+            if item.stock_source_product_id in excluded:
+                excluded.add(item.id)
+        changed = len(excluded) != before
+    return excluded
 
 def cents(value):
     return int((Decimal(str(value))*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))

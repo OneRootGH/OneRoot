@@ -2,12 +2,55 @@ import unittest
 from datetime import date
 import importlib.util
 from pathlib import Path
+from types import SimpleNamespace
 spec = importlib.util.spec_from_file_location('dated_offers', Path(__file__).resolve().parents[1] / 'oneroot_erp' / 'black_friday.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 CONFIG, quote, cents = module.CONFIG, module.quote, module.cents
 
 class DecemberOfferTests(unittest.TestCase):
+    def stock_item(self, item_id='old', **changes):
+        values = dict(id=item_id, created_at='2026-10-01', stock_source_product_id='',
+                      business_area_id='groceries', sku='SKU-OLD', barcode='', name='Old item')
+        values.update(changes)
+        return SimpleNamespace(**values)
+
+    def audit(self, action='update', detail='', day='2026-12-21', item_id='old'):
+        return SimpleNamespace(action=action, detail=detail, created_at=day, record_id=item_id)
+
+    def receipt(self, **changes):
+        payload = dict(linkedProductId='old', receiptStatus='Received', quantityReceived=10,
+                       purchaseDate='2026-12-21')
+        payload.update(changes)
+        return SimpleNamespace(payload=payload, record_date='2026-12-21')
+
+    def test_restock_excludes_existing_product_and_all_shared_options(self):
+        products = [self.stock_item(), self.stock_item('pack', stock_source_product_id='old')]
+        entry = self.audit(detail='Barcode stock update added 10.00 (10.00 pieces). 5.00 -> 15.00.')
+        self.assertEqual(module.stock_receipt_offer_exclusions(products, [entry], []), {'old', 'pack'})
+        self.assertEqual(module.stock_receipt_offer_exclusions(products, [], [self.receipt()]), {'old', 'pack'})
+
+    def test_price_edits_sales_and_reductions_do_not_count_as_receipts(self):
+        entries = [self.audit(), self.audit(detail='Barcode stock update reduced 2.00 (2.00 pieces). 5.00 -> 3.00.'),
+                   self.audit(detail='Barcode stock update added 2.00 (2.00 pieces). 3.00 -> 5.00.', day='2026-12-20')]
+        self.assertEqual(module.stock_receipt_offer_exclusions([self.stock_item()], entries, []), set())
+
+    def test_pending_delivery_and_price_checks_not_excluded(self):
+        for status in ['Pending', 'Price Check']:
+            self.assertEqual(module.stock_receipt_offer_exclusions([self.stock_item()], [],
+                             [self.receipt(receiptStatus=status)]), set())
+
+    def test_actual_receipt_date_and_direct_stock_increases(self):
+        self.assertEqual(module.stock_receipt_offer_exclusions([self.stock_item()], [],
+                         [self.receipt(purchaseDate='2026-12-15', stockReceiptDate='2026-12-22')]), {'old'})
+        self.assertEqual(module.stock_receipt_offer_exclusions([self.stock_item()],
+                         [self.audit(action='stock_received')], []), {'old'})
+
+    def test_receipt_against_shared_option_also_excludes_source(self):
+        products = [self.stock_item(), self.stock_item('pack', stock_source_product_id='old')]
+        self.assertEqual(module.stock_receipt_offer_exclusions(products, [],
+                         [self.receipt(linkedProductId='pack')]), {'old', 'pack'})
+
     def test_new_inventory_cutoff(self):
         self.assertTrue(module.inventory_offer_eligible('2026-12-20T23:59:59'))
         for value in ['2026-12-21T00:00:00', '2026-12-25', '2026-12-28', None, 'invalid']:

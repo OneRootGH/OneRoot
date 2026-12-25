@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 
 from .config import AppConfig, load_config
-from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, inventory_offer_eligible, quote as black_friday_quote
+from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, quote as black_friday_quote
 from .asset_procurement import calculate_case
 from .asset_procurement import SERVICE_FIELDS as ASSET_SERVICE_FIELDS
 from .ai_closing import prepare_due_closings
@@ -10022,6 +10022,8 @@ def supplier_price_update_product(db_session, payload: dict[str, Any], previous_
     previous_received = parse_amount(previous_payload.get("quantityReceived")) if normalize_text(previous_payload.get("receiptStatus")) == "Received" else 0.0
     current_received = parse_amount(payload.get("quantityReceived")) if normalize_text(payload.get("receiptStatus")) == "Received" else 0.0
     quantity_delta = round(current_received - previous_received, 2)
+    if quantity_delta > 0:
+        payload['stockReceiptDate'] = current_local_datetime().date().isoformat()
     product.cost_price = max(parse_amount(payload.get("newUnitCost")), 0)
     if quantity_delta and normalized_product_item_type(product.item_type, product.track_inventory) != "service":
         adjust_product_stock(db_session, product, abs(quantity_delta), direction=1 if quantity_delta > 0 else -1)
@@ -15276,6 +15278,20 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "businessAreas": [area for area in BUSINESS_AREAS if is_orderable_area(area["id"])],
         }
 
+    def offer_excluded_product_ids():
+        if not hasattr(g, 'offer_excluded_product_ids'):
+            products = g.db.scalars(select(Product).options(defer(Product.image_url))).all()
+            audits = g.db.scalars(select(AuditLog).where(
+                AuditLog.module_key == 'inventory',
+                AuditLog.created_at >= datetime.fromisoformat(BLACK_FRIDAY_CONFIG['inventoryAddedBefore']),
+                AuditLog.action.in_(['update', 'stock_received']),
+            )).all()
+            receipts = g.db.scalars(select(ModuleRecord).where(
+                ModuleRecord.module_key == 'supplier_price_updates'
+            )).all()
+            g.offer_excluded_product_ids = stock_receipt_offer_exclusions(products, audits, receipts)
+        return g.offer_excluded_product_ids
+
     def build_public_catalog() -> list[dict[str, Any]]:
         items: list[dict[str, Any]] = []
         today = current_local_datetime().date()
@@ -15287,12 +15303,13 @@ def create_app(config: AppConfig | None = None) -> Flask:
             .order_by(Product.business_area_id.asc(), Product.category.asc(), Product.name.asc())
         ).all()
         kitchen_catalog_exists = any(is_kitchen_menu_product(product) for product in products)
+        excluded_offer_ids = offer_excluded_product_ids()
         for product in products:
             if not is_orderable_area(product.business_area_id):
                 continue
             offer_price = clearance_price(product.sku, product.business_area_id,
                                           parse_amount(product.sales_price),
-                                          parse_amount(product.cost_price), today) if inventory_offer_eligible(product.created_at) else None
+                                          parse_amount(product.cost_price), today) if product.id not in excluded_offer_ids else None
             items.append(
                 {
                     "id": product.id,
@@ -17062,8 +17079,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if unit_price <= 0:
                 unit_price = parse_amount(catalog_item.get("salesPrice"))
             pricing_multiplier = max(parse_amount(raw_item.get("pricingMultiplier") or 1), 1.0)
-            if (catalog_item.get("businessAreaId") == "groceries"
-                    and catalog_item.get("sku") in BLACK_FRIDAY_CONFIG["clearance"]["offers"]):
+            if (catalog_item['id'] in offer_excluded_product_ids()
+                    or (catalog_item.get("businessAreaId") == "groceries"
+                        and catalog_item.get("sku") in BLACK_FRIDAY_CONFIG["clearance"]["offers"])):
                 unit_price = parse_amount(catalog_item["salesPrice"])
                 pricing_multiplier = 1.0
             line_total = round(quantity * unit_price * pricing_multiplier, 2)
@@ -24799,6 +24817,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 else:
                     sync_shared_stock_variant_quantities(g.db, product)
                 audit("inventory", "Inventory", "create" if is_new else "update", product.name, product.id)
+                if not product_uses_shared_stock(product) and parse_amount(product.quantity_on_hand) > previous_stock:
+                    audit("inventory", "Inventory", "stock_received", product.name, product.id,
+                          f"Stock increased {previous_stock:g} -> {product.quantity_on_hand:g}; whole product excluded from dated offers.")
                 g.db.commit()
                 flash("Inventory item saved.", "success")
                 return redirect(
@@ -25801,13 +25822,11 @@ def create_app(config: AppConfig | None = None) -> Flask:
 
         promotion_savings = 0.0
         if not kitchen_issue_mode:
-            offer_product_dates = dict(g.db.execute(select(Product.id, Product.created_at).where(
-                Product.id.in_([line.product_id for line in order.lines])
-            )).all())
+            excluded_offer_ids = offer_excluded_product_ids()
             quoted = black_friday_quote([
                 dict(name=line.name, sku=line.sku, area=line.business_area_id,
                      quantity=line.quantity, price=line.unit_price, cost=line.unit_cost,
-                     offerEligible=inventory_offer_eligible(offer_product_dates.get(line.product_id)))
+                     offerEligible=line.product_id not in excluded_offer_ids)
                 for line in order.lines
             ], payment_method, order_date, current_local_datetime().date())
             for line, total_cents in zip(order.lines, quoted):
@@ -26239,10 +26258,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "static_asset_version": current_static_asset_version(),
             "black_friday_config": {
                 **BLACK_FRIDAY_CONFIG,
-                "excludedProductIds": list(g.db.scalars(select(Product.id).where(
-                    or_(Product.created_at >= datetime.fromisoformat(BLACK_FRIDAY_CONFIG['inventoryAddedBefore']),
-                        Product.created_at.is_(None))
-                )).all()) if getattr(g, "db", None) and app.config["DATABASE_READY"] else [],
+                "excludedProductIds": sorted(offer_excluded_product_ids()) if getattr(g, "db", None) and app.config["DATABASE_READY"] else [],
             },
             "asset_service_fields": {key: sorted(value) for key,value in ASSET_SERVICE_FIELDS.items()},
         }
