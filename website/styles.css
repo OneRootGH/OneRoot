@@ -2474,6 +2474,9 @@ body.cart-drawer-open {
 .market-site .brand small { font-size: .875rem; }
 .market-shop-page .shop-storefront .shop-layout { grid-template-columns: 280px minmax(0, 1fr); }
 .market-shop-page .order-guide-card { min-width: 0; }
+.market-shop-page .shop-storefront .order-guide-panel { grid-template-columns: minmax(0, 1fr); }
+.market-shop-page .order-guide-panel > .order-guide-card { grid-column: 1; }
+.market-shop-page .catalog-toolbar { position: static; }
 .market-shop-page .order-guide-card h3 { font-size: 1.1rem; }
 .market-shop-page .filter-chip-row, .market-category-filters { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
 .market-shop-page .filter-chip, .market-shop-page .market-category-filters button {
