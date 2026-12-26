@@ -2465,3 +2465,49 @@ body.cart-drawer-open {
   .market-utility > span { display: none; }
   .market-utility { justify-content: flex-end; }
 }
+
+/* Readable labels must grow with their content rather than overlap counts. */
+.market-site { font-size: 1rem; line-height: 1.6; }
+.market-utility { font-size: .875rem; }
+.market-site .site-nav { flex-wrap: wrap; gap: .5rem 1.5rem; overflow: visible; }
+.market-site .site-nav a { font-size: 1rem; white-space: normal; }
+.market-site .brand small { font-size: .875rem; }
+.market-shop-page .shop-storefront .shop-layout { grid-template-columns: 280px minmax(0, 1fr); }
+.market-shop-page .order-guide-card { min-width: 0; }
+.market-shop-page .order-guide-card h3 { font-size: 1.1rem; }
+.market-shop-page .filter-chip-row, .market-category-filters { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+.market-shop-page .filter-chip, .market-shop-page .market-category-filters button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  min-width: 0; min-height: 44px; height: auto; padding: .65rem .6rem;
+  font-size: 1rem; line-height: 1.5; white-space: normal;
+}
+.market-shop-page .filter-chip span, .market-shop-page .market-category-filters button > span {
+  display: block; min-width: 0; width: auto; height: auto; flex: initial;
+  font-size: inherit; line-height: inherit; letter-spacing: normal;
+  white-space: normal; overflow-wrap: anywhere;
+}
+.market-shop-page .filter-chip small, .market-shop-page .market-category-filters small { font-size: .875rem; white-space: nowrap; }
+.market-stock-filter, .market-shop-page .results-meta-copy,
+.market-shop-page .catalog-toolbar label span, .market-shop-page .catalog-stock-status { font-size: .9rem; }
+.market-shop-page .catalog-toolbar :is(input, select, .button),
+.market-shop-page .clearance-banner, .market-shop-page .clearance-banner .button { font-size: 1rem; }
+.market-shop-page .catalog-item-name { font-size: 1rem; min-height: 0; overflow-wrap: anywhere; }
+.market-shop-page .catalog-price { font-size: 1.15rem; }
+.market-shop-page .catalog-price small, .market-sale-badge { font-size: .85rem; }
+.market-shop-page .catalog-card-footer .button { font-size: 1rem; min-height: 44px; }
+.market-home-categories { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.market-home-categories a { min-width: 0; font-size: 1rem; line-height: 1.5; }
+.market-home-categories strong { min-width: 0; overflow-wrap: anywhere; }
+.market-category-number { flex-shrink: 0; }
+.home-product-card > strong { font-size: 1rem; overflow-wrap: anywhere; }
+.home-product-card > small, .home-product-price small, .home-product-link,
+.market-trust-strip div, .market-text-link { font-size: .9rem; }
+@media (max-width: 800px) {
+  .market-shop-page .shop-storefront .shop-layout { grid-template-columns: minmax(0, 1fr); }
+  .market-shop-page .shop-storefront .order-guide-panel { grid-template-columns: minmax(0, 1fr); }
+  .market-shop-page .order-guide-panel > .order-guide-card:first-child,
+  .market-shop-page .market-category-panel { max-height: none; overflow: visible; border-left: 0; }
+  .market-category-filters { max-height: 320px; }
+  .market-utility nav { flex-wrap: wrap; gap: .5rem 1rem; }
+  .market-site .site-header { position: relative; top: auto; }
+}
