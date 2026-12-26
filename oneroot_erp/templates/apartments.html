@@ -1,16 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
+<div class="rental-workspace">
+  <header class="rental-heading">
+    <div><p class="eyebrow">OneRoot Property Management</p><h2>Your rental portfolio</h2><p class="muted">Suites, tenant accounts and the next action, in one place.</p></div>
+    <nav class="rental-jump" aria-label="Apartment workspace">
+      <a href="#rental-suites">Suites</a><a href="#rental-accounts">Accounts & reports</a><a href="#rental-history">Monthly history</a>
+      <a href="{{ url_for('module_list', module_key='maintenance_records') }}">Maintenance</a>
+    </nav>
+  </header>
   <section class="card compact-module-hero">
     <div class="card-header compact-header">
       <div>
         <p class="eyebrow">Property Workspace</p>
-        <h3>Apartment Control Center</h3>
+        <h3>Find a suite or tenant</h3>
       </div>
       <div class="toolbar compact-toolbar">
         <a class="button subtle" href="{{ url_for('module_export', module_key='apartments', q=search, month=month_filter, status=status_filter, alert=alert_filter) }}">Export CSV</a>
         <a class="button subtle" href="{{ url_for('apartment_report_print', q=search, month=month_filter, status=status_filter, alert=alert_filter) }}" target="_blank" rel="noopener">Print Report</a>
         <a class="button subtle" href="{{ url_for('module_list', module_key='security_deposit_records') }}">Deposits & Charges</a>
         <a class="button subtle" href="{{ url_for('module_list', module_key='maintenance_records') }}">Maintenance</a>
+        <details class="rental-billing"><summary>Issue monthly bills</summary>
         <form method="post" action="{{ url_for('apartment_apply_monthly_bills') }}" class="toolbar-inline-form compact-inline-form">
           <input type="hidden" name="q" value="{{ search }}">
           <input type="hidden" name="status" value="{{ status_filter }}">
@@ -25,6 +34,7 @@
           </label>
           <button class="button subtle" type="submit">Issue Monthly Bills</button>
         </form>
+        </details>
         <a class="button primary" href="{{ url_for('module_form', module_key='apartments') }}">New Apartment Entry</a>
       </div>
     </div>
@@ -61,7 +71,33 @@
     </form>
   </section>
 
-  <section class="card-grid four">
+  <section id="rental-suites" class="rental-suite-section">
+    <div class="card-header"><div><p class="eyebrow">Suite directory</p><h3>Current suite profiles</h3></div><span class="muted">{{ suite_profiles|length }} suites in this view</span></div>
+    <p class="rental-account-note">Latest suite profiles for the selected filters. Rent advances and monthly bills remain separate; earlier tenant payments stay in their own history.</p>
+    <div class="rental-suite-grid">
+    {% for item in suite_profiles %}
+      <article class="rental-suite-card">
+        <div class="rental-suite-top"><h3>{{ item.suite }}</h3><span class="rental-status">{{ item.occupancyStatus }}</span></div>
+        <strong class="rental-tenant">{{ item.tenant or 'No tenant recorded' }}</strong>
+        <p class="muted">{{ item.tenantPhone or 'No phone saved' }}</p>
+        <dl class="rental-balances">
+          <div><dt>Outstanding</dt><dd class="{% if item.outstanding > 0 %}negative-text{% endif %}">{{ item.outstanding|currency }}</dd></div>
+          <div><dt>Credit held</dt><dd>{{ item.creditBalance|currency }}</dd></div>
+          <div><dt>Rent due / paid</dt><dd>{{ item.rentDue|currency }} / {{ item.rentPaid|currency }}</dd></div>
+          <div><dt>Bills due / paid</dt><dd>{{ item.billsDue|currency }} / {{ item.billsPaid|currency }}</dd></div>
+        </dl>
+        <p class="rental-suite-alert">{{ item.alertLabel }}{% if item.nextRentDueDate %} · Rent due {{ item.nextRentDueDate }}{% elif item.billDueDate %} · Bills due {{ item.billDueDate }}{% endif %}</p>
+        <div class="rental-suite-actions">
+          <a class="button primary" href="{{ url_for('apartment_payment_form', record_id=item.id) }}">Record payment</a>
+          <a class="button subtle" href="{{ url_for('module_form', module_key='apartments', record_id=item.id) }}">View / edit</a>
+          <a href="{{ url_for('apartment_statement', record_id=item.id) }}" target="_blank" rel="noopener">Statement</a>
+          <a href="{{ url_for('apartment_agreement', record_id=item.id) }}" target="_blank" rel="noopener">Agreement</a>
+        </div>
+      </article>
+    {% else %}<p class="muted">No suites match these filters. Reset the filters or add an apartment entry.</p>{% endfor %}
+    </div>
+  </section>
+  <section id="rental-accounts" class="card-grid four">
     <article class="metric-card">
       <span>Occupied Suites</span>
       <strong>{{ occupied_count }}</strong>
@@ -351,7 +387,7 @@
     </section>
   {% endif %}
 
-  <article class="card">
+  <article id="rental-history" class="card">
     <div class="card-header">
       <div>
         <p class="eyebrow">Monthly History</p>
@@ -411,4 +447,5 @@
       </table>
     </div>
   </article>
+</div>
 {% endblock %}

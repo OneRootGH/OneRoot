@@ -2986,3 +2986,30 @@ thead th {
 .growth-priority { color: #245d40; font-weight: 700; }
 .growth-detail-analysis > summary { cursor: pointer; font-weight: 700; padding: 16px; margin-bottom: 16px; border: 1px solid #d9e2dc; border-radius: 8px; }
 #growth-message-draft { width: 100%; box-sizing: border-box; }
+/* Apartment workspace: scoped to preserve other business modules. */
+.rental-workspace { display: grid; gap: 1.25rem; min-width: 0; }
+.rental-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.4rem; border-left: 5px solid #245940; background: #f4f6ef; border-radius: 8px; }
+.rental-heading h2 { margin: .3rem 0; font-size: clamp(1.7rem, 3vw, 2.4rem); }
+.rental-jump { display: flex; flex-wrap: wrap; gap: .65rem; }
+.rental-jump a { padding: .65rem .9rem; background: white; border: 1px solid #d6dfd4; border-radius: 6px; text-decoration: none; }
+.rental-billing summary { cursor: pointer; padding: .75rem; font-weight: 700; }
+.rental-billing[open] { flex-basis: 100%; }
+.rental-suite-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 1rem; }
+.rental-suite-card { min-width: 0; padding: 1.3rem; background: white; border: 1px solid #d9e1d7; border-radius: 10px; box-shadow: 0 4px 14px #18352806; }
+.rental-suite-top { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: space-between; }
+.rental-suite-top h3 { margin: 0; font-size: 1.4rem; }
+.rental-status { padding: .3rem .65rem; border-radius: 5px; background: #edf1e8; color: #294633; font-size: .85rem; }
+.rental-tenant { display: block; margin-top: 1rem; font-size: 1.1rem; overflow-wrap: anywhere; }
+.rental-balances { display: grid; gap: .7rem; margin: 1rem 0; }
+.rental-balances div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; border-bottom: 1px solid #edf0e9; padding-bottom: .6rem; }
+.rental-balances dt { color: #5c695e; }
+.rental-balances dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.rental-suite-alert, .rental-account-note { padding: .8rem; background: #f5f3e9; color: #495745; border-radius: 5px; line-height: 1.6; }
+.rental-suite-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.rental-suite-actions a { min-height: 44px; display: inline-flex; align-items: center; }
+.rental-workspace section[id], .rental-workspace article[id] { scroll-margin-top: 110px; }
+@media (max-width: 700px) {
+  .rental-workspace .card-grid.four, .rental-workspace .split-grid { grid-template-columns: minmax(0, 1fr); }
+  .rental-workspace .toolbar, .rental-workspace .card-header { flex-wrap: wrap; }
+  .rental-suite-card { padding: 1rem; }
+}
