@@ -25,12 +25,12 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/website/styles.css?v=20261222-shop" />
+    <link rel="stylesheet" href="/website/styles.css?v=market-20261225" />
     <script type="application/ld+json">
       {"@context":"https://schema.org","@type":"CollectionPage","name":"Shop OneRoot Essentials","url":"https://oneroot.shop/shop","about":{"@type":"Store","name":"OneRoot Essentials","address":{"@type":"PostalAddress","addressLocality":"Amasaman, Medie","addressCountry":"GH"}}}
     </script>
   </head>
-  <body>
+  <body class="market-shop-page">
     <div class="shop-shell">
       <header class="site-header">
         <a class="brand" href="/">
@@ -57,10 +57,10 @@
       </header>
 
       <main class="page-main">
-        <section class="page-hero">
+        <section class="page-hero market-shop-intro">
           <div>
-            <p class="eyebrow">Shop</p>
-            <h1>Shop essentials</h1>
+            <p class="eyebrow"><a href="/">Home</a> / Shop</p>
+            <h1>Everyday essentials. All in one place.</h1>
             <p class="section-note">
               Choose your items. We confirm availability and delivery.
             </p>
@@ -76,7 +76,7 @@
           <div class="section-heading">
             <div>
               <p class="eyebrow">Shop Essentials</p>
-              <h2>Browse items</h2>
+              <h2 id="catalogTitle" tabindex="-1">All products</h2>
             </div>
             <p id="catalogMeta" class="section-note">Loading items...</p>
           </div>
@@ -84,8 +84,16 @@
           <div class="shop-layout">
             <aside class="order-guide-panel">
               <article class="order-guide-card">
-                <h3>Shop by area</h3>
+                <h3>Departments</h3>
                 <div id="catalogQuickFilters" class="filter-chip-row"></div>
+              </article>
+              <article class="order-guide-card market-category-panel">
+                <h3>Categories</h3>
+                <div id="catalogCategoryFilters" class="market-category-filters"></div>
+              </article>
+              <article class="order-guide-card">
+                <h3>Availability</h3>
+                <label class="market-stock-filter"><input id="catalogInStockFilter" type="checkbox"> In-stock products only</label>
               </article>
 
               <details class="order-guide-card order-guide-card-muted customer-help">
@@ -131,6 +139,7 @@
 
               <div id="catalogResultsMeta" class="results-meta"></div>
               <div id="catalogGrid" class="catalog-grid"></div>
+              <nav id="catalogPagination" class="market-pagination" aria-label="Product pages"></nav>
             </section>
 
             <div id="cartScrim" class="cart-scrim hidden"></div>
@@ -303,7 +312,7 @@
       </footer>
     </div>
 
-    <script src="/website/app.js?v=portal-links-1"></script>
+    <script src="/website/app.js?v=market-20261225"></script>
     <script src="/website/pwa.js?v=20260801c"></script>
   </body>
 </html>

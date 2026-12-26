@@ -19,8 +19,11 @@
     filters: {
       search: "",
       area: "",
+      category: "",
+      inStock: false,
       sort: "featured"
     },
+    catalogPage: 1,
     visibleItemCount: 0,
     isCartOpen: false
   };
@@ -31,9 +34,11 @@
 
   function init() {
     captureElements();
+    enhanceMarketHeader();
     applyInitialFiltersFromLocation();
     bindEvents();
     resetVisibleCatalogCount();
+    state.catalogPage = Math.max(1, Number.parseInt(new URLSearchParams(location.search).get('page'), 10) || 1);
     state.isCartOpen = !isCompactViewport() && !isShopStorefront();
     syncCartPanelLayout();
     maybeSnapToActiveAnchor();
@@ -49,6 +54,7 @@
       elements.vacancyGrid ||
       elements.equipmentBookingForm ||
       elements.laundryBookingForm
+      || elements.homeFeaturedGrid
     );
     const needsPublicConfig = Boolean(
       needsCatalogData ||
@@ -80,6 +86,12 @@
       "catalogQuickFilters",
       "catalogResultsMeta",
       "catalogGrid",
+      "catalogCategoryFilters",
+      "catalogPagination",
+      "catalogInStockFilter",
+      "catalogTitle",
+      "homeFeaturedGrid",
+      "homeCategoryGrid",
       "cartToggleBtn",
       "cartToggleCount",
       "closeCartBtn",
@@ -181,6 +193,11 @@
   }
 
   function bindEvents() {
+    elements.catalogInStockFilter?.addEventListener("change", (event) => {
+      state.filters.inStock = event.target.checked;
+      resetVisibleCatalogCount();
+      renderCatalog();
+    });
     elements.catalogSearchInput?.addEventListener("input", (event) => {
       state.filters.search = normalizeText(event.target.value);
       resetVisibleCatalogCount();
@@ -189,12 +206,14 @@
 
     elements.catalogAreaFilter?.addEventListener("change", (event) => {
       state.filters.area = normalizeText(event.target.value);
+      state.filters.category = '';
       resetVisibleCatalogCount();
       renderCatalog();
     });
 
     elements.catalogSortFilter?.addEventListener("change", (event) => {
       state.filters.sort = normalizeText(event.target.value) || "featured";
+      resetVisibleCatalogCount();
       renderCatalog();
     });
 
@@ -268,6 +287,7 @@
       renderBusinessAreas();
       renderCatalogQuickFilters();
       renderCatalog();
+      renderMarketHome();
       renderCart();
       populateEquipmentOptions();
       populateLaundryOptions();
@@ -295,6 +315,7 @@
       }
     } catch (error) {
       console.error(error);
+      if (elements.homeFeaturedGrid) elements.homeFeaturedGrid.innerHTML = '<p>Products could not load right now. <a href="/shop">Open the shop or try again</a>.</p>';
       setText(
         elements.catalogMeta,
         "Items could not load right now. Please refresh and try again."
@@ -1577,6 +1598,7 @@
     }
 
     const activeAreaId = normalizeText(state.filters.area);
+    const shopItems = state.catalog.filter(item => !isShopStorefront() || shopCatalogItem(item));
     elements.catalogQuickFilters.innerHTML = [
       `
         <button
@@ -1584,22 +1606,81 @@
           data-filter-area=""
           type="button"
         >
-          All Areas
+          <span>All products</span><small>${shopItems.length}</small>
         </button>
       `,
-      ...state.businessAreas.map(
+      ...state.businessAreas.filter(area => shopItems.some(item => item.businessAreaId === area.id)).map(
         (area) => `
           <button
             class="filter-chip ${activeAreaId === area.id ? "is-active" : ""}"
             data-filter-area="${escapeHtml(area.id)}"
             type="button"
           >
-            <span>${escapeHtml(getAreaMonogram(area.id))}</span>
-            ${escapeHtml(area.shortLabel || area.label)}
+            <span>${escapeHtml(area.shortLabel || area.label)}</span>
+            <small>${shopItems.filter(item => item.businessAreaId === area.id).length}</small>
           </button>
         `
       )
     ].join("");
+  }
+
+  function enhanceMarketHeader() {
+    document.body.classList.add('market-site');
+    const header = document.querySelector('.site-header');
+    if (!header) return;
+    const utility = document.createElement('div');
+    utility.className = 'market-utility';
+    utility.innerHTML = `<span>OneRoot Essentials <span class="utility-location"> / Amasaman, Medie</span></span>
+      <nav aria-label="Customer and portal links"><a href="/track-order">Track order</a><a href="/vacancies">Careers</a>
+      <details class="portal-menu"><summary>Staff portal</summary><div><a href="/operations/">Open Staff App</a><a href="/tenant/login">Tenant portal</a></div></details><a href="/contact">Contact</a></nav>`;
+    header.before(utility);
+    const search = document.createElement('form');
+    search.className = 'market-search';
+    search.action = '/shop';
+    search.method = 'get';
+    search.setAttribute('role', 'search');
+    search.innerHTML = `<label class="visually-hidden" for="marketSearch">Search OneRoot products</label><input id="marketSearch" name="q" type="search" placeholder="What are you looking for?" autocomplete="off"><button type="submit" aria-label="Search products">Search <span aria-hidden="true">&#8594;</span></button>`;
+    header.insertBefore(search, header.querySelector('.site-nav'));
+    search.querySelector('input').value = new URLSearchParams(location.search).get('q') || '';
+    const navigation = header.querySelector('.site-nav');
+    if (navigation) {
+      navigation.querySelector('a[href="/shop#shop"]')?.remove();
+      navigation.insertAdjacentHTML('afterbegin', `<a class="market-all-link" href="/shop" ${isShopStorefront() ? 'aria-current="page"' : ''}>All products</a><a class="market-offer-link" href="/shop?offers=1#shop">On offer</a>`);
+    }
+    if (!header.querySelector('.cart-toggle')) {
+      const basket = document.createElement('a');
+      basket.className = 'market-basket-link';
+      basket.href = '/shop#shop';
+      basket.textContent = 'Shop now';
+      header.append(basket);
+    }
+  }
+
+  function renderMarketHome() {
+    if (!elements.homeFeaturedGrid) return;
+    const products = state.catalog.filter(item => item.itemType !== 'service' && Number(item.salesPrice) > 0 && catalogItemInStock(item));
+    const featured = [...products.filter(hasOffer), ...products.filter(item => !hasOffer(item))].slice(0, 8);
+    elements.homeFeaturedGrid.innerHTML = featured.map(item => `<a class="home-product-card" href="/shop?q=${encodeURIComponent(item.name)}#shop"><div class="home-product-image"><img src="${escapeHtml(getCatalogImageSrc(item))}" alt="${escapeHtml(item.name)}" loading="lazy">${hasOffer(item) ? '<span class="market-sale-badge">On offer</span>' : ''}</div><small>${escapeHtml(item.category || getAreaLabel(item.businessAreaId))}</small><strong>${escapeHtml(item.name)}</strong><span class="home-product-price">${getItemPriceMarkup(item)}</span><span class="home-product-link">View product <span aria-hidden="true">&#8594;</span></span></a>`).join('') || '<p>Products are being updated. <a href="/shop">Browse the shop</a></p>';
+    if (elements.homeCategoryGrid) elements.homeCategoryGrid.innerHTML = state.businessAreas.filter(area => products.some(item => item.businessAreaId === area.id)).slice(0, 8).map((area, index) => `<a href="/shop?area=${encodeURIComponent(area.id)}#shop"><span class="market-category-number">${String(index + 1).padStart(2, '0')}</span><strong>${escapeHtml(area.shortLabel || area.label)}</strong><span aria-hidden="true">&#8599;</span></a>`).join('');
+  }
+
+  function renderCategoryFilters() {
+    if (!elements.catalogCategoryFilters) return;
+    const counts = new Map();
+    state.catalog.filter(item => (!isShopStorefront() || shopCatalogItem(item)) && (!state.filters.area || item.businessAreaId === state.filters.area)).forEach(item => {
+      if (item.category) counts.set(item.category, (counts.get(item.category) || 0) + 1);
+    });
+    elements.catalogCategoryFilters.innerHTML = `<button type="button" data-filter-category="" aria-pressed="${!state.filters.category}">All categories</button>` + [...counts].sort((a,b) => a[0].localeCompare(b[0])).map(([category, count]) => `<button type="button" data-filter-category="${escapeHtml(category)}" aria-pressed="${state.filters.category === category}"><span>${escapeHtml(category)}</span><small>${count}</small></button>`).join('');
+  }
+
+  function catalogItemInStock(item) {
+    if (item.availabilityLabel) return item.availabilityLabel === 'In stock';
+    return Boolean(item.trackInventory && item.quantityKnown && Number(item.quantityOnHand) > 0);
+  }
+
+  function shopCatalogItem(item) {
+    return !(['cold-store-groceries', 'laundry-services', 'water-equipment', 'mobile-money', 'rentals-apartments', 'festive-catering', 'construction-worker-meals'].includes(item.businessAreaId)
+      && (item.itemType === 'service' || ['laundry-services', 'mobile-money', 'rentals-apartments'].includes(item.businessAreaId)));
   }
 
   function getAreaHelperText(areaId) {
@@ -1748,9 +1829,10 @@
     const areaValue = state.filters.area;
 
     const filtered = state.catalog.filter((item) => {
-      if (isShopStorefront() && ['cold-store-groceries', 'laundry-services', 'water-equipment', 'mobile-money', 'rentals-apartments', 'festive-catering', 'construction-worker-meals'].includes(item.businessAreaId)
-          && (item.itemType === 'service' || ['laundry-services', 'mobile-money', 'rentals-apartments'].includes(item.businessAreaId))) return false;
+      if (isShopStorefront() && !shopCatalogItem(item)) return false;
       if (state.filters.offersOnly && !hasOffer(item)) return false;
+      if (state.filters.category && item.category !== state.filters.category) return false;
+      if (state.filters.inStock && !catalogItemInStock(item)) return false;
       const matchesArea = areaValue === "" || item.businessAreaId === areaValue;
       const haystack = [
         item.name,
@@ -1789,7 +1871,7 @@
       }
 
       const quoteDifference =
-        Number(Boolean(left.salesPrice > 0)) - Number(Boolean(right.salesPrice > 0));
+        Number(Boolean(right.salesPrice > 0)) - Number(Boolean(left.salesPrice > 0));
 
       if (quoteDifference !== 0) {
         return quoteDifference;
@@ -1807,13 +1889,31 @@
     }
 
     const filteredItems = getFilteredCatalog();
-    const visibleItems = filteredItems.slice(0, state.visibleItemCount);
+    const pageSize = 24;
+    const paginated = isShopStorefront();
+    const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+    state.catalogPage = Math.min(state.catalogPage, pageCount);
+    if (paginated) {
+      const url = new URL(location.href);
+      for (const [key, value] of Object.entries({q: state.filters.search, area: state.filters.area, category: state.filters.category, offers: state.filters.offersOnly ? '1' : '', stock: state.filters.inStock ? 'available' : '', sort: state.filters.sort === 'featured' ? '' : state.filters.sort, page: state.catalogPage > 1 ? String(state.catalogPage) : ''})) {
+        if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
+      }
+      history.replaceState(null, '', url);
+    }
+    const pageStart = paginated ? (state.catalogPage - 1) * pageSize : 0;
+    const visibleItems = filteredItems.slice(pageStart, paginated ? pageStart + pageSize : state.visibleItemCount);
     const moreItemsAvailable = filteredItems.length > visibleItems.length;
     const activeAreaLabel = state.filters.area ? getAreaLabel(state.filters.area) : "All Areas";
     const activeSearch = normalizeText(state.filters.search);
     const quoteItemCount = filteredItems.filter((item) => Number(item.salesPrice || 0) <= 0).length;
 
     renderCatalogQuickFilters();
+    renderCategoryFilters();
+    setText(elements.catalogTitle, state.filters.category || (state.filters.area ? getAreaLabel(state.filters.area) : state.filters.offersOnly ? 'Products on offer' : 'All products'));
+    if (elements.catalogPagination) {
+      const pages = [...new Set([1, state.catalogPage - 1, state.catalogPage, state.catalogPage + 1, pageCount])].filter(page => page > 0 && page <= pageCount).sort((a,b) => a-b);
+      elements.catalogPagination.innerHTML = filteredItems.length ? `<button type="button" data-catalog-page="${state.catalogPage - 1}" ${state.catalogPage === 1 ? 'disabled' : ''} aria-label="Previous page">Previous</button>` + pages.map((page, index) => `${index && page - pages[index-1] > 1 ? '<span aria-hidden="true">...</span>' : ''}<button type="button" data-catalog-page="${page}" ${page === state.catalogPage ? 'aria-current="page"' : ''}>${page}</button>`).join('') + `<button type="button" data-catalog-page="${state.catalogPage + 1}" ${state.catalogPage === pageCount ? 'disabled' : ''} aria-label="Next page">Next</button>` : '';
+    }
 
     setText(
       elements.catalogMeta,
@@ -1847,7 +1947,7 @@
           ${
             filteredItems.length > visibleItems.length
               ? escapeHtml(
-                  `Showing ${visibleItems.length} of ${filteredItems.length} items. Use search or area filters to narrow the list.`
+                  `Showing ${pageStart + 1}–${pageStart + visibleItems.length} of ${filteredItems.length} products.`
                 )
               : escapeHtml(`${filteredItems.length} item${filteredItems.length === 1 ? "" : "s"} shown.`)
           }
@@ -1873,7 +1973,7 @@
 
     elements.catalogGrid.innerHTML = [
       ...visibleItems.map((item) => buildCatalogCardMarkup(item)),
-      moreItemsAvailable
+      moreItemsAvailable && !paginated
         ? `
           <article class="catalog-card">
             <strong>More items available</strong>
@@ -1899,6 +1999,7 @@
     return `
       <article class="catalog-card ${isQuoteItem ? "catalog-card-quote" : ""}">
         <div class="catalog-card-image-wrap">
+          ${hasOffer(item) ? `<span class="market-sale-badge">${Math.round((1 - Number(item.salesPrice)/Number(item.regularPrice))*100)}% off</span>` : ''}
           <img
             class="catalog-card-image"
             src="${escapeHtml(imageSrc)}"
@@ -2039,6 +2140,21 @@
   }
 
   function handleBodyClick(event) {
+    const categoryButton = event.target.closest('button[data-filter-category]');
+    if (categoryButton) {
+      state.filters.category = categoryButton.dataset.filterCategory || '';
+      resetVisibleCatalogCount();
+      renderCatalog();
+      return;
+    }
+    const pageButton = event.target.closest('button[data-catalog-page]');
+    if (pageButton && !pageButton.disabled) {
+      state.catalogPage = Math.max(1, Number(pageButton.dataset.catalogPage) || 1);
+      renderCatalog();
+      elements.catalogTitle?.scrollIntoView({behavior:'smooth', block:'start'});
+      elements.catalogPagination?.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+      return;
+    }
     const serviceActionButton = event.target.closest("button[data-service-action]");
 
     if (serviceActionButton) {
@@ -2105,6 +2221,7 @@
     if (areaFilterButton) {
       state.filters.offersOnly = false;
       state.filters.area = normalizeText(areaFilterButton.dataset.filterArea);
+      state.filters.category = '';
       resetVisibleCatalogCount();
 
       if (elements.catalogAreaFilter) {
@@ -2970,6 +3087,9 @@
     state.filters.offersOnly = offersOnly === true;
     state.filters.search = "";
     state.filters.area = "";
+    state.filters.category = "";
+    state.filters.inStock = false;
+    if (elements.catalogInStockFilter) elements.catalogInStockFilter.checked = false;
     state.filters.sort = "featured";
     resetVisibleCatalogCount();
     setInputValue(elements.catalogSearchInput, "");
@@ -3018,6 +3138,7 @@
   }
 
   function resetVisibleCatalogCount() {
+    state.catalogPage = 1;
     state.visibleItemCount = getInitialVisibleItemCount();
   }
 
@@ -3244,5 +3365,10 @@
     state.filters.search = normalizeText(params.get("q")) || defaultSearch;
     state.filters.area = normalizeText(params.get("area")) || defaultArea;
     state.filters.sort = normalizeText(params.get("sort")) || defaultSort;
+    state.filters.category = normalizeText(params.get('category'));
+    state.filters.offersOnly = params.get('offers') === '1';
+    state.filters.inStock = params.get('stock') === 'available';
+    if (elements.catalogInStockFilter) elements.catalogInStockFilter.checked = state.filters.inStock;
+    setInputValue(elements.catalogSearchInput, state.filters.search);
   }
 })();
