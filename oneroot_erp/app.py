@@ -21682,6 +21682,15 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 .order_by(desc(ModuleRecord.month), desc(ModuleRecord.record_date), desc(ModuleRecord.updated_at))
             ).all()
 
+            recorded_suites = {apartment_profile(record)["suite"] for record in records}
+            vacant_directory_suites = [
+                name for name in SUITE_NAMES
+                if name not in recorded_suites
+                and (not search or search.casefold() in name.casefold())
+                and (not status_filter or status_filter == "Vacant")
+                and (not alert_filter or alert_filter == "vacant")
+                and not month_filter
+            ]
             apartment_profiles = [apartment_profile(record) for record in records]
             apartment_profiles = [
                 profile
@@ -21769,6 +21778,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 status_filter=status_filter,
                 alert_filter=alert_filter,
                 suite_profiles=suite_profiles,
+                vacant_directory_suites=vacant_directory_suites,
                 history_rows=history_rows,
                 due_watch=due_watch,
                 occupancy_chart=occupancy_chart,
@@ -21786,7 +21796,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     ("balance-open", "Open Balance"),
                 ],
                 occupied_count=sum(1 for item in suite_profiles if item["occupancyKey"] == "occupied"),
-                vacant_count=sum(1 for item in suite_profiles if item["occupancyKey"] == "vacant"),
+                vacant_count=sum(1 for item in suite_profiles if item["occupancyKey"] == "vacant") + len(vacant_directory_suites),
                 overdue_count=sum(1 for item in suite_profiles if item["alertKey"] in {"rent-overdue", "bills-overdue", "rent-bills-overdue"}),
                 due_soon_count=sum(1 for item in suite_profiles if item["alertKey"] in {"rent-due-soon", "bills-due-soon", "rent-bills-due-soon"}),
                 total_outstanding=round(sum(item["outstanding"] for item in suite_profiles), 2),

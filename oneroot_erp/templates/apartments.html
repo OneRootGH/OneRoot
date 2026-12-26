@@ -72,7 +72,7 @@
   </section>
 
   <section id="rental-suites" class="rental-suite-section">
-    <div class="card-header"><div><p class="eyebrow">Suite directory</p><h3>Current suite profiles</h3></div><span class="muted">{{ suite_profiles|length }} suites in this view</span></div>
+    <div class="card-header"><div><p class="eyebrow">Suite directory</p><h3>Current suite profiles</h3></div><span class="muted">{{ suite_profiles|length + vacant_directory_suites|default([])|length }} suites in this view</span></div>
     <p class="rental-account-note">Latest suite profiles for the selected filters. Rent advances and monthly bills remain separate; earlier tenant payments stay in their own history.</p>
     <div class="rental-suite-grid">
     {% for item in suite_profiles %}
@@ -94,7 +94,16 @@
           <a href="{{ url_for('apartment_agreement', record_id=item.id) }}" target="_blank" rel="noopener">Agreement</a>
         </div>
       </article>
-    {% else %}<p class="muted">No suites match these filters. Reset the filters or add an apartment entry.</p>{% endfor %}
+    {% endfor %}
+    {% for suite in vacant_directory_suites|default([]) %}
+      <article class="rental-suite-card">
+        <div class="rental-suite-top"><h3>{{ suite }}</h3><span class="rental-status">Vacant</span></div>
+        <strong class="rental-tenant">Available for a new tenant</strong>
+        <p class="muted">No tenancy recorded. No rent or bills charged.</p>
+        <a class="button subtle" href="{{ url_for('module_form', module_key='apartments') }}">Add tenancy</a>
+      </article>
+    {% endfor %}
+    {% if not suite_profiles and not vacant_directory_suites|default([]) %}<p class="muted">No suites match these filters. Reset the filters or add an apartment entry.</p>{% endif %}
     </div>
   </section>
   <section id="rental-accounts" class="card-grid four">
