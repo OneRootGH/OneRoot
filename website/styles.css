@@ -2468,6 +2468,11 @@ body.cart-drawer-open {
 
 /* Readable labels must grow with their content rather than overlap counts. */
 .market-site { font-size: 1rem; line-height: 1.6; }
+.food-menu-page #catalogQuickFilters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .65rem; }
+.food-menu-page #catalogQuickFilters .filter-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; height: auto; min-height: 48px; padding: .75rem; font-size: 1rem; line-height: 1.5; white-space: normal; text-align: left; }
+.food-menu-page #catalogQuickFilters .filter-chip span { display: block; width: auto; height: auto; min-width: 0; background: none; border-radius: 0; font-size: inherit; line-height: inherit; letter-spacing: normal; overflow-wrap: anywhere; }
+.food-menu-page #catalogQuickFilters .filter-chip small { font-size: .9rem; white-space: nowrap; }
+.food-menu-page #catalogQuickFilters .filter-chip[aria-pressed="true"] { background: #176346; color: white; }
 .market-utility { font-size: .875rem; }
 .market-site .site-nav { flex-wrap: wrap; gap: .5rem 1.5rem; overflow: visible; }
 .market-site .site-nav a { font-size: 1rem; white-space: normal; }

@@ -363,6 +363,11 @@
       return;
     }
 
+    if (isFoodMenu()) {
+      elements.catalogAreaFilter.innerHTML = '<option value="cold-store-groceries">Cold Store & Kitchen</option>';
+      elements.catalogAreaFilter.value = 'cold-store-groceries';
+      return;
+    }
     elements.catalogAreaFilter.innerHTML = [
       `<option value="">All Areas</option>`,
       ...state.businessAreas.map(
@@ -1592,8 +1597,23 @@
     `;
   }
 
+  function isFoodMenu() {
+    return document.body.classList.contains('food-menu-page');
+  }
+
   function renderCatalogQuickFilters() {
     if (!elements.catalogQuickFilters) {
+      return;
+    }
+
+    if (isFoodMenu()) {
+      const foodItems = state.catalog.filter(item => item.businessAreaId === 'cold-store-groceries');
+      const counts = new Map();
+      foodItems.forEach(item => {
+        const category = normalizeText(item.category);
+        if (category) counts.set(category, (counts.get(category) || 0) + 1);
+      });
+      elements.catalogQuickFilters.innerHTML = `<button class="filter-chip" type="button" data-filter-category="" aria-pressed="${!state.filters.category}"><span>All food items</span><small>${foodItems.length}</small></button>` + [...counts].sort((a,b) => a[0].localeCompare(b[0])).map(([category, count]) => `<button class="filter-chip" type="button" data-filter-category="${escapeHtml(category)}" aria-pressed="${state.filters.category === category}"><span>${escapeHtml(category)}</span><small>${count}</small></button>`).join('');
       return;
     }
 
@@ -1829,11 +1849,12 @@
     const areaValue = state.filters.area;
 
     const filtered = state.catalog.filter((item) => {
+      if (isFoodMenu() && item.businessAreaId !== 'cold-store-groceries') return false;
       if (isShopStorefront() && !shopCatalogItem(item)) return false;
       if (state.filters.offersOnly && !hasOffer(item)) return false;
       if (state.filters.category && item.category !== state.filters.category) return false;
       if (state.filters.inStock && !catalogItemInStock(item)) return false;
-      const matchesArea = areaValue === "" || item.businessAreaId === areaValue;
+      const matchesArea = isFoodMenu() || areaValue === "" || item.businessAreaId === areaValue;
       const haystack = [
         item.name,
         item.category,
@@ -3363,7 +3384,7 @@
     const defaultArea = normalizeText(dataset.catalogDefaultArea);
     const defaultSort = normalizeText(dataset.catalogDefaultSort) || "featured";
     state.filters.search = normalizeText(params.get("q")) || defaultSearch;
-    state.filters.area = normalizeText(params.get("area")) || defaultArea;
+    state.filters.area = isFoodMenu() ? 'cold-store-groceries' : normalizeText(params.get("area")) || defaultArea;
     state.filters.sort = normalizeText(params.get("sort")) || defaultSort;
     state.filters.category = normalizeText(params.get('category'));
     state.filters.offersOnly = params.get('offers') === '1';

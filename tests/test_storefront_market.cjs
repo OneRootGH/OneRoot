@@ -14,7 +14,7 @@ const catalog = Array.from({length: 55}, (_, index) => ({
   imageUrl: '/assets/oneroot-icon-transparent.png'
 }));
 
-async function loadPage(filename, query = '', width = 1440) {
+async function loadPage(filename, query = '', width = 1440, items = catalog) {
   const html = fs.readFileSync(path.join(root, 'website', filename), 'utf8');
   const dom = new JSDOM(html, {url: `https://oneroot.shop/${filename}${query}`, runScripts: 'outside-only'});
   const {window} = dom;
@@ -23,7 +23,7 @@ async function loadPage(filename, query = '', width = 1440) {
   window.matchMedia = () => ({matches: width < 1025, addEventListener() {}, removeEventListener() {}});
   window.HTMLElement.prototype.scrollIntoView = function() {};
   window.fetch = async url => ({ok: true, json: async () => String(url).includes('catalog')
-    ? {items: catalog, businessAreas: [{id:'groceries', label:'Groceries & More', shortLabel:'Groceries'}]}
+    ? {items, businessAreas: [{id:'groceries', label:'Groceries & More', shortLabel:'Groceries'}]}
     : {paymentMethods:['Cash', 'Mobile Money'], supportPhone:'0544995005', whatsappNumbers:['0544995005']}});
   window.eval(fs.readFileSync(path.join(root, 'website/app.js'), 'utf8'));
   // JSDOM delivers DOMContentLoaded once parsing is complete.
@@ -31,6 +31,25 @@ async function loadPage(filename, query = '', width = 1440) {
   assert.deepEqual(failures, [], failures.map(String).join('\n'));
   return dom;
 }
+
+test('food categories exclude other businesses even after clear or an unrelated area URL', async () => {
+  const foods = [
+    {...catalog[0], id:'food-1', name:'Banku', businessAreaId:'cold-store-groceries', category:'Meals'},
+    {...catalog[1], id:'food-2', name:'Fish', businessAreaId:'cold-store-groceries', category:'Proteins'}
+  ];
+  const dom = await loadPage('food.html', '?area=groceries', 390, [...catalog, ...foods]);
+  const doc = dom.window.document;
+  assert.equal(doc.querySelectorAll('#catalogGrid .catalog-card').length, 2);
+  assert.equal(doc.querySelectorAll('#catalogQuickFilters [data-filter-area]').length, 0);
+  assert.match(doc.querySelector('#catalogQuickFilters').textContent, /All food items2/);
+  doc.querySelector('#catalogQuickFilters [data-filter-category="Meals"]').click();
+  assert.equal(doc.querySelectorAll('#catalogGrid .catalog-card').length, 1);
+  assert.match(doc.querySelector('#catalogGrid').textContent, /Banku/);
+  doc.querySelector('#clearCatalogFiltersBtn').click();
+  assert.equal(doc.querySelectorAll('#catalogGrid .catalog-card').length, 2);
+  assert.equal(doc.querySelectorAll('#catalogAreaFilter option').length, 1);
+  dom.window.close();
+});
 
 test('shop displays 24 products per page and accessible numbered navigation', async () => {
   const dom = await loadPage('shop.html');
