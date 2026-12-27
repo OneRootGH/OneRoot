@@ -11126,7 +11126,7 @@ def apartment_receipt_components(payload: dict[str, Any]) -> list[dict[str, Any]
                 payment_date = parse_date(entry.get("paymentDate"))
                 if entry.get("balanceOnly"):
                     payment_date = None
-                elif entry.get("id") == "opening-balance":
+                elif entry.get("id") == "opening-balance" and not normalize_text(entry.get("dateCorrectionReason")):
                     # Older collectors defaulted undated opening balances to today.
                     # A copied date is not evidence that money was received then.
                     saved_date = parse_date(payload.get(date_key))

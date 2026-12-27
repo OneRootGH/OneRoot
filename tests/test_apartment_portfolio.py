@@ -60,6 +60,15 @@ class ApartmentPortfolioTests(unittest.TestCase):
         result = self.register(self.record(apartmentPaymentEntries=[dict(id='opening-rent', balanceOnly=True, paymentDate='2026-12-27', rentAmount=5900)]))
         self.assertEqual(result['todayTotal'], 0)
 
+    def test_audited_legacy_opening_date_is_no_longer_flagged(self):
+        result = self.register(self.record(apartmentPaymentEntries=[
+            dict(id='opening-balance', paymentDate='2026-06-17', rentAmount=5900,
+                 dateCorrectionReason='Owner verified original receipt date'),
+            dict(id='new', paymentDate='2026-12-27', billsAmount=400),
+        ]))
+        self.assertEqual(result['todayTotal'], 400)
+        self.assertEqual(result['undatedCount'], 0)
+
     def test_matching_amounts_without_shared_reference_are_distinct(self):
         result = self.register(self.record(apartmentPaymentEntries=[dict(id='a', paymentDate='2026-12-27', billsAmount=200), dict(id='b', paymentDate='2026-12-27', billsAmount=200)]))
         self.assertEqual(result['todayTotal'], 400)

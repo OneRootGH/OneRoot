@@ -74,6 +74,28 @@ class ApartmentPortfolioRouteTests(unittest.TestCase):
         for label in ('Rent owed', 'Monthly bills owed', '980.00', '1,300.00', '2,280.00'):
             self.assertIn(label, statement.get_data(as_text=True))
 
+    def test_owner_can_correct_individual_date_without_changing_balance(self):
+        self.collect()
+        db = self.sessions()
+        db.expire_all()
+        record = db.get(ModuleRecord, 'demo-tenant')
+        original = dict(record.payload)
+        with patch('oneroot_erp.app.current_local_datetime', return_value=datetime(2026,12,27)):
+            response = self.client.post('/app/apartments/demo-tenant/correct', data=dict(
+                targetId=record.id, version=record.updated_at.isoformat(),
+                correctionType='payment-date', dateField='rentPaymentDate',
+                datePaymentId='opening-rent', correctedPaymentDate='2026-06-17',
+                reason='Owner confirmed historical rent, not a new collection today.'))
+        self.assertEqual(response.status_code, 302)
+        db.expire_all()
+        record = db.get(ModuleRecord, 'demo-tenant')
+        self.assertEqual(record.payload['rentPaid'], original['rentPaid'])
+        self.assertEqual(record.payload['billAmountPaid'], original['billAmountPaid'])
+        self.assertEqual(record.payload['apartmentPaymentEntries'][0]['paymentDate'], '2026-06-17')
+        self.assertIn('Owner confirmed', record.payload['apartmentPaymentEntries'][0]['dateCorrectionReason'])
+        sales = db.scalars(select(ModuleRecord).where(ModuleRecord.module_key == 'sales')).all()
+        self.assertEqual(sum(sale.amount for sale in sales if sale.record_date == date(2026,12,27)), 400)
+
 
 if __name__ == '__main__':
     unittest.main()
