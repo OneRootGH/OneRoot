@@ -1,460 +1,70 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="rental-workspace">
+<div class="rental-workspace rental-portfolio">
   <header class="rental-heading">
-    <div><p class="eyebrow">OneRoot Property Management</p><h2>Your rental portfolio</h2><p class="muted">Suites, tenant accounts and the next action, in one place.</p></div>
-    <nav class="rental-jump" aria-label="Apartment workspace">
-      <a href="#rental-suites">Suites</a><a href="#rental-accounts">Accounts & reports</a><a href="#rental-history">Monthly history</a>
-      <a href="{{ url_for('module_list', module_key='maintenance_records') }}">Maintenance</a>
-    </nav>
-  </header>
-  <section class="card compact-module-hero">
-    <div class="card-header compact-header">
-      <div>
-        <p class="eyebrow">Property Workspace</p>
-        <h3>Find a suite or tenant</h3>
-      </div>
-      <div class="toolbar compact-toolbar">
-        <a class="button subtle" href="{{ url_for('module_export', module_key='apartments', q=search, month=month_filter, status=status_filter, alert=alert_filter) }}">Export CSV</a>
-        <a class="button subtle" href="{{ url_for('apartment_report_print', q=search, month=month_filter, status=status_filter, alert=alert_filter) }}" target="_blank" rel="noopener">Print Report</a>
-        <a class="button subtle" href="{{ url_for('module_list', module_key='security_deposit_records') }}">Deposits & Charges</a>
-        <a class="button subtle" href="{{ url_for('module_list', module_key='maintenance_records') }}">Maintenance</a>
-        <details class="rental-billing"><summary>Issue monthly bills</summary>
-        <form method="post" action="{{ url_for('apartment_apply_monthly_bills') }}" class="toolbar-inline-form compact-inline-form">
-          <input type="hidden" name="q" value="{{ search }}">
-          <input type="hidden" name="status" value="{{ status_filter }}">
-          <input type="hidden" name="alert" value="{{ alert_filter }}">
-          <label>
-            <span>Bill Month</span>
-            <input type="month" name="month" value="{{ month_filter or '' }}" required>
-          </label>
-          <label>
-            <span>Bill Due Date</span>
-            <input type="date" name="bill_due_date">
-          </label>
-          <button class="button subtle" type="submit">Issue Monthly Bills</button>
-        </form>
-        </details>
-        <a class="button primary" href="{{ url_for('module_form', module_key='apartments') }}">New Apartment Entry</a>
-      </div>
+    <div><p class="eyebrow">Property management</p><h2>Apartment portfolio</h2><p class="muted">Occupancy, balances and confirmed collections.</p></div>
+    <div class="toolbar">
+      <a class="button subtle" href="{{ url_for('apartment_report_print', q=search, month=month_filter, status=status_filter, alert=alert_filter) }}" target="_blank" rel="noopener">Print report</a>
+      <a class="button primary" href="{{ url_for('module_form', module_key='apartments') }}">Add tenancy</a>
     </div>
-    <form method="get" class="form-grid apartment-filter-grid compact-filter-grid">
-      <label>
-        <span>Search</span>
-        <input type="search" name="q" value="{{ search }}" placeholder="Search suite, tenant, phone, ID, notes">
-      </label>
-      <label>
-        <span>Month</span>
-        <input type="month" name="month" value="{{ month_filter }}">
-      </label>
-      <label>
-        <span>Occupancy</span>
-        <select name="status">
-          <option value="">All Occupancy States</option>
-          {% for label in occupancy_options %}
-            <option value="{{ label }}" {% if status_filter == label %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>
-        <span>Alert</span>
-        <select name="alert">
-          {% for value, label in alert_options %}
-            <option value="{{ value }}" {% if alert_filter == value %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <div class="form-actions span-2 compact-filter-actions">
-        <button class="button primary" type="submit">Apply Filters</button>
-        <a class="button subtle" href="{{ url_for('module_list', module_key='apartments') }}">Reset</a>
-      </div>
-    </form>
+  </header>
+  <section class="rental-overview" aria-label="Portfolio overview">
+    <article><span>Occupied</span><strong>{{ occupied_count }}</strong><small>{{ vacant_count }} suites vacant in this view</small></article>
+    <article><span>Total outstanding</span><strong>{{ total_outstanding|currency }}</strong><small>Rent and monthly bills, kept separate</small></article>
+    <article><span>Needs attention</span><strong>{{ overdue_count }}</strong><small>{{ due_soon_count }} due soon</small></article>
+    <article><span>Received today</span><strong>{{ collections.todayTotal|currency }}</strong><small>{{ collections.todayCount }} dated entries · {{ today_iso|pretty_date }}</small></article>
   </section>
-
+  <nav class="rental-jump" aria-label="Apartment workspace"><a href="#rental-suites">Suites & tenants</a><a href="#rental-payments">Payments</a><a href="#rental-history">History</a><a href="{{ url_for('module_list', module_key='maintenance_records') }}">Maintenance</a></nav>
+  <section class="card rental-filters">
+    <form method="get" class="rental-filter-form">
+      <label><span>Find a suite or tenant</span><input type="search" name="q" value="{{ search }}" placeholder="Suite, tenant or phone"></label>
+      <label><span>Occupancy</span><select name="status"><option value="">All suites</option>{% for label in occupancy_options %}<option value="{{ label }}" {% if status_filter == label %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label><span>Account status</span><select name="alert">{% for value, label in alert_options %}<option value="{{ value }}" {% if alert_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <div class="rental-filter-actions"><button class="button primary" type="submit">Filter</button><a href="{{ url_for('module_list', module_key='apartments') }}">Reset</a></div>
+      <details class="rental-more-filters"><summary>Historical month</summary><label><span>Show profiles from a specific month</span><input type="month" name="month" value="{{ month_filter }}"></label></details>
+    </form>
+    {% if month_filter %}<p class="rental-account-note">Historical view: {{ month_filter }}. Clear the month to return to the current portfolio.</p>{% endif %}
+  </section>
   <section id="rental-suites" class="rental-suite-section">
-    <div class="card-header"><div><p class="eyebrow">Suite directory</p><h3>Current suite profiles</h3></div><span class="muted">{{ suite_profiles|length + vacant_directory_suites|default([])|length }} suites in this view</span></div>
-    <p class="rental-account-note">Latest suite profiles for the selected filters. Rent advances and monthly bills remain separate; earlier tenant payments stay in their own history.</p>
+    <div class="card-header"><div><p class="eyebrow">Suite directory</p><h3>Suites & tenants</h3></div><span class="muted">{{ suite_profiles|length + vacant_directory_suites|default([])|length }} suites in this view</span></div>
     <div class="rental-suite-grid">
-    {% for item in suite_profiles %}
+      {% for item in suite_profiles %}
       <article class="rental-suite-card">
         <div class="rental-suite-top"><h3>{{ item.suite }}</h3><span class="rental-status">{{ item.occupancyStatus }}</span></div>
-        <strong class="rental-tenant">{{ item.tenant or 'No tenant recorded' }}</strong>
-        <p class="muted">{{ item.tenantPhone or 'No phone saved' }}</p>
+        <strong class="rental-tenant">{{ item.tenant or 'No tenant recorded' }}</strong><p class="muted">{{ item.tenantPhone or 'No phone saved' }}</p>
         <dl class="rental-balances">
-          <div><dt>Outstanding</dt><dd class="{% if item.outstanding > 0 %}negative-text{% endif %}">{{ item.outstanding|currency }}</dd></div>
-          <div><dt>Credit held</dt><dd>{{ item.creditBalance|currency }}</dd></div>
-          <div><dt>Rent due / paid</dt><dd>{{ item.rentDue|currency }} / {{ item.rentPaid|currency }}</dd></div>
-          <div><dt>Bills due / paid</dt><dd>{{ item.billsDue|currency }} / {{ item.billsPaid|currency }}</dd></div>
+          <div><dt>Rent owed</dt><dd>{{ item.rentBalance|currency }}</dd></div>
+          <div><dt>Monthly bills owed</dt><dd>{{ item.billsBalance|currency }}</dd></div>
+          <div class="rental-balance-total"><dt>Total outstanding</dt><dd>{{ item.outstanding|currency }}</dd></div>
+          {% if item.creditBalance > 0 %}<div><dt>Advance / credit held</dt><dd>{{ item.creditBalance|currency }}</dd></div>{% endif %}
         </dl>
-        <p class="rental-suite-alert">{{ item.alertLabel }}{% if item.nextRentDueDate %} · Rent due {{ item.nextRentDueDate }}{% elif item.billDueDate %} · Bills due {{ item.billDueDate }}{% endif %}</p>
-        <div class="rental-suite-actions">
-          <a class="button primary" href="{{ url_for('apartment_payment_form', record_id=item.id) }}">Record payment</a>
-          <a class="button subtle" href="{{ url_for('module_form', module_key='apartments', record_id=item.id) }}">View / edit</a>
-          <a href="{{ url_for('apartment_statement', record_id=item.id) }}" target="_blank" rel="noopener">Statement</a>
-          <a href="{{ url_for('apartment_agreement', record_id=item.id) }}" target="_blank" rel="noopener">Agreement</a>
-        </div>
+        <div class="rental-suite-actions"><a class="button primary" href="{{ url_for('apartment_payment_form', record_id=item.id) }}">Record payment</a><a class="button subtle" href="{{ url_for('apartment_statement', record_id=item.id) }}" target="_blank" rel="noopener">Statement</a></div>
+        <details class="rental-tenant-tools"><summary>Tenancy & documents</summary><p>{{ item.rentCycleLabel }}{% if item.rentCoverageLabel %} · {{ item.rentCoverageLabel }}{% endif %}</p><p class="muted">{{ item.alertLabel }}</p>
+          <div class="row-actions"><a href="{{ url_for('module_form', module_key='apartments', record_id=item.id) }}">View / edit tenancy</a><a href="{{ url_for('apartment_agreement', record_id=item.id) }}" target="_blank" rel="noopener">Agreement</a>{% if item.whatsappUrl %}<a href="{{ item.whatsappUrl }}" target="_blank" rel="noopener">Payment reminder</a>{% endif %}</div>
+        </details>
       </article>
-    {% endfor %}
-    {% for suite in vacant_directory_suites|default([]) %}
-      <article class="rental-suite-card">
-        <div class="rental-suite-top"><h3>{{ suite }}</h3><span class="rental-status">Vacant</span></div>
-        <strong class="rental-tenant">Available for a new tenant</strong>
-        <p class="muted">No tenancy recorded. No rent or bills charged.</p>
-        <a class="button subtle" href="{{ url_for('module_form', module_key='apartments') }}">Add tenancy</a>
-      </article>
-    {% endfor %}
-    {% if not suite_profiles and not vacant_directory_suites|default([]) %}<p class="muted">No suites match these filters. Reset the filters or add an apartment entry.</p>{% endif %}
+      {% endfor %}
     </div>
+    {% if vacant_directory_suites|default([]) %}<div class="rental-vacancies"><div><h3>Available suites</h3><p class="muted">No tenancy or charges recorded for these suites.</p></div><div class="rental-vacancy-list">{% for suite in vacant_directory_suites %}<span>{{ suite }} <small>Vacant</small></span>{% endfor %}</div></div>{% endif %}
+    {% if not suite_profiles and not vacant_directory_suites|default([]) %}<p class="muted">No suites match these filters.</p>{% endif %}
   </section>
-  <section id="rental-accounts" class="card-grid four">
-    <article class="metric-card">
-      <span>Occupied Suites</span>
-      <strong>{{ occupied_count }}</strong>
-      <small>Latest occupied suite profiles in view</small>
-    </article>
-    <article class="metric-card">
-      <span>Vacant Suites</span>
-      <strong>{{ vacant_count }}</strong>
-      <small>Vacant or ready-to-fill suites in view</small>
-    </article>
-    <article class="metric-card warning">
-      <span>Overdue Suites</span>
-      <strong>{{ overdue_count }}</strong>
-      <small>Suites needing rent or bills follow-up now</small>
-    </article>
-    <article class="metric-card warning">
-      <span>Total Outstanding</span>
-      <strong>{{ total_outstanding|currency }}</strong>
-      <small>Open rent, bills, arrears, and late fees</small>
-    </article>
+  <section id="rental-payments" class="card">
+    <div class="card-header"><div><p class="eyebrow">Collection register</p><h3>Payments received</h3></div><strong>Today {{ collections.todayTotal|currency }}</strong></div>
+    <p class="muted">Based on the money-received date, not when a tenancy was edited. Carried-forward balances are not new receipts. Suite filters do not change today's portfolio collection total.</p>
+    {% if collections.undatedCount %}<p class="rental-account-note">{{ collections.undatedCount }} historical payment component(s) need their original receipt date confirmed. These remain in tenant balances but are excluded from today's collections.</p>{% endif %}
+    <div class="table-wrap"><table class="rental-payment-table"><thead><tr><th>Received</th><th>Tenant / suite</th><th>For</th><th>Method</th><th>Amount</th><th></th></tr></thead><tbody>
+      {% for payment in collections.recent %}<tr><td>{{ payment.date|pretty_date }}</td><td><strong>{{ payment.tenant }}</strong><span class="table-secondary">{{ payment.suite }}</span></td><td>{{ payment.kind }}</td><td>{{ payment.method or 'Not recorded' }}</td><td>{{ payment.amount|currency }}</td><td><a href="{{ url_for('apartment_payment_form', record_id=payment.recordId) }}">View payments</a></td></tr>
+      {% else %}<tr><td colspan="6">No dated payment entries recorded.</td></tr>{% endfor %}
+    </tbody></table></div>
   </section>
-
-  <section class="card-grid four">
-    <article class="metric-card">
-      <span>Due Soon</span>
-      <strong>{{ due_soon_count }}</strong>
-      <small>Suites with upcoming due dates</small>
-    </article>
-    <article class="metric-card">
-      <span>Credit Balance</span>
-      <strong>{{ total_credit|currency }}</strong>
-      <small>Advance or excess payment held</small>
-    </article>
-    <article class="metric-card">
-      <span>Rent Collected</span>
-      <strong>{{ total_rent_collected|currency }}</strong>
-      <small>Filtered rent payments captured</small>
-    </article>
-    <article class="metric-card">
-      <span>Bills Collected</span>
-      <strong>{{ total_bills_collected|currency }}</strong>
-      <small>Filtered bills payments captured</small>
-    </article>
-    <article class="metric-card">
-      <span>WhatsApp Ready</span>
-      <strong>{{ whatsapp_ready_count }}</strong>
-      <small>Suites with balances and tenant phone saved</small>
-    </article>
-  </section>
-
-  <section class="card">
-    <div class="card-header compact">
-      <div>
-        <p class="eyebrow">Account Planning</p>
-        <h3>Bills Against Advance Rent</h3>
-      </div>
-      <p class="muted list-summary">{{ advance_rent_alerts|length }} tenant{{ '' if advance_rent_alerts|length == 1 else 's' }} need early payment planning.</p>
-    </div>
-    <p class="muted compact-copy">This is a planning alert only. Rent and bills remain separate balances; no rent payment is automatically transferred to bills.</p>
-    {% if advance_rent_alerts %}
-      <ul class="stack-list compact reminder-stack">
-        {% for item in advance_rent_alerts %}
-          {% set warning = item.advanceBillWarning %}
-          <li class="stack-list-item-row">
-            <div class="stack-list-copy">
-              <strong>{{ item.suite }} · {{ item.tenant }}</strong>
-              <span>{{ warning.title }}</span>
-              <span>Prepaid rent still left {{ warning.remainingRentAdvance|currency }} · unpaid bills {{ warning.unpaidBills|currency }}</span>
-              <span>{% if warning.amountOver > 0 %}Bills are {{ warning.amountOver|currency }} above remaining prepaid rent{% else %}{{ warning.amountRemaining|currency }} of prepaid rent remains after bills{% endif %}</span>
-            </div>
-            <div class="stack-list-actions">
-              <a class="button subtle button-small" href="{{ url_for('module_form', module_key='apartments', record_id=item.id) }}">Open Suite</a>
-              {% if item.advanceBillWhatsappUrl %}
-                <a class="button primary button-small" href="{{ item.advanceBillWhatsappUrl }}" target="_blank" rel="noopener">WhatsApp Notice</a>
-              {% endif %}
-            </div>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="muted">No occupied tenant account currently has unpaid bills at or above 75% of the rent still paid in advance.</p>
-    {% endif %}
-  </section>
-
-  <section class="split-grid">
-    <article class="card">
-      <div class="card-header">
-        <div>
-          <p class="eyebrow">Charts</p>
-          <h3>Occupancy Mix</h3>
-        </div>
-      </div>
-      {% if occupancy_chart %}
-        <div class="chart-stack">
-          {% for row in occupancy_chart %}
-            <div class="chart-row">
-              <div class="chart-row-header">
-                <strong>{{ row.chartLabel }}</strong>
-                <span>{{ row.chartValue|int }}</span>
-              </div>
-              <div class="chart-track">
-                <span class="chart-fill" style="width: {{ row.chartWidth }}%; background: {{ row.chartColor }};"></span>
-              </div>
-            </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="muted">Occupancy data will appear here when apartment records are saved.</p>
-      {% endif %}
-    </article>
-
-    <article class="card">
-      <div class="card-header">
-        <div>
-          <p class="eyebrow">Charts</p>
-          <h3>Top Outstanding Suites</h3>
-        </div>
-      </div>
-      {% if outstanding_chart %}
-        <div class="chart-stack">
-          {% for row in outstanding_chart %}
-            <div class="chart-row">
-              <div class="chart-row-header">
-                <strong>{{ row.chartLabel }}</strong>
-                <span>{{ row.chartValue|currency }}</span>
-              </div>
-              <div class="chart-track">
-                <span class="chart-fill" style="width: {{ row.chartWidth }}%; background: {{ row.chartColor }};"></span>
-              </div>
-            </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="muted">Outstanding suites will appear here when balances are open.</p>
-      {% endif %}
-    </article>
-  </section>
-
-  <section class="split-grid">
-    <article class="card">
-      <div class="card-header">
-        <div>
-          <p class="eyebrow">Current Suite View</p>
-          <h3>Latest Apartment Summary</h3>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Suite</th>
-              <th>Tenant</th>
-              <th>Cycle</th>
-              <th>Rent</th>
-              <th>Bills</th>
-              <th>Balance</th>
-              <th>Alert</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in suite_profiles %}
-              <tr>
-                <td>
-                  <strong>{{ item.suite }}</strong>
-                  <span class="table-secondary">{{ item.month or 'Latest' }}{% if item.rentCoverageLabel %} · {{ item.rentCoverageLabel }}{% endif %}</span>
-                </td>
-                <td>
-                  {{ item.tenant }}
-                  <span class="table-secondary">{% if item.tenantPhone %}{{ item.tenantPhone }}{% else %}No phone saved{% endif %}</span>
-                </td>
-                <td>
-                  {{ item.rentCycleLabel }}
-                  <span class="table-secondary">{{ item.occupancyStatus }}</span>
-                </td>
-                <td>
-                  {{ item.rentDue|currency }}
-                  <span class="table-secondary">Paid {{ item.rentPaid|currency }}</span>
-                </td>
-                <td>
-                  {{ item.billsDue|currency }}
-                  <span class="table-secondary">Paid {{ item.billsPaid|currency }}</span>
-                </td>
-                <td>
-                  <span class="{% if item.outstanding > 0 %}negative-text{% endif %}">{{ item.outstanding|currency }}</span>
-                  {% if item.creditBalance > 0 %}
-                    <span class="table-secondary">Credit {{ item.creditBalance|currency }}</span>
-                  {% endif %}
-                </td>
-                <td>
-                  <strong>{{ item.alertLabel }}</strong>
-                  <span class="table-secondary">{% if item.nextRentDueDate %}Rent {{ item.nextRentDueDate }}{% elif item.billDueDate %}Bills {{ item.billDueDate }}{% else %}No due date saved{% endif %}</span>
-                </td>
-                <td>
-                  <div class="row-actions">
-                    <a class="table-link" href="{{ url_for('apartment_payment_form', record_id=item.id) }}">Collect Rent / Bills</a>
-                    <a class="table-link" href="{{ url_for('module_form', module_key='apartments', record_id=item.id) }}">Open</a>
-                    <a class="table-link" href="{{ url_for('apartment_statement', record_id=item.id) }}" target="_blank" rel="noopener">Statement</a>
-                    <a class="table-link" href="{{ url_for('apartment_agreement', record_id=item.id) }}" target="_blank" rel="noopener">Agreement</a>
-                    {% if item.whatsappUrl %}
-                      <a class="table-link" href="{{ item.whatsappUrl }}" target="_blank" rel="noopener">WhatsApp</a>
-                    {% endif %}
-                  </div>
-                </td>
-              </tr>
-            {% else %}
-              <tr><td colspan="8">No apartment records matched the current filter.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </article>
-
-    <article class="card">
-      <div class="card-header">
-        <div>
-          <p class="eyebrow">Action Queue</p>
-          <h3>What Needs Follow-Up</h3>
-        </div>
-      </div>
-      <ul class="stack-list compact">
-        {% for item in due_watch %}
-          <li>
-            <strong>{{ item.suite }} · {{ item.tenant }}</strong>
-            <span>{{ item.alertLabel }} · {{ item.outstanding|currency }} open</span>
-            <span>{% if item.nextRentDueDate %}Next rent due {{ item.nextRentDueDate }}{% elif item.billDueDate %}Bills due {{ item.billDueDate }}{% else %}No due date saved{% endif %}</span>
-            {% if item.whatsappUrl %}
-              <div class="row-actions">
-                <a class="button subtle button-small" href="{{ url_for('module_form', module_key='apartments', record_id=item.id) }}">Open Suite</a>
-                <a class="button primary button-small" href="{{ item.whatsappUrl }}" target="_blank" rel="noopener">WhatsApp Reminder</a>
-              </div>
-            {% endif %}
-          </li>
-        {% else %}
-          <li><span>No overdue or due-soon suites are in this view right now.</span></li>
-        {% endfor %}
-      </ul>
-
-      <div class="dashboard-subsection">
-        <p class="eyebrow">Bills Balance Chart</p>
-        {% if bills_chart %}
-          <div class="chart-stack">
-            {% for row in bills_chart %}
-              <div class="chart-row">
-                <div class="chart-row-header">
-                  <strong>{{ row.chartLabel }}</strong>
-                  <span>{{ row.chartValue|currency }}</span>
-                </div>
-                <div class="chart-track">
-                  <span class="chart-fill" style="width: {{ row.chartWidth }}%; background: {{ row.chartColor }};"></span>
-                </div>
-              </div>
-            {% endfor %}
-          </div>
-        {% else %}
-          <p class="muted">Bills balance will appear here when unpaid bills exist.</p>
-        {% endif %}
-      </div>
-    </article>
-  </section>
-
-  {% if tenant_reminders %}
-    <section class="card">
-      <div class="card-header compact">
-        <div>
-          <p class="eyebrow">Monthly Follow-Up</p>
-          <h3>Tenant WhatsApp Reminder Queue</h3>
-        </div>
-        <p class="muted list-summary">{{ tenant_reminders|length }} ready for quick follow-up.</p>
-      </div>
-      <ul class="stack-list compact reminder-stack">
-        {% for item in tenant_reminders %}
-          <li class="stack-list-item-row">
-            <div class="stack-list-copy">
-              <strong>{{ item.suite }} · {{ item.tenant }}</strong>
-              <span>{{ item.reminderType }} · {{ item.outstanding|currency }} open</span>
-              <span>{% if item.primaryDueLabel %}{{ item.primaryDueLabel }}{% elif item.dueSummary %}{{ item.dueSummary }}{% else %}No due date saved{% endif %}</span>
-              <span>{{ item.balanceSummary }}</span>
-            </div>
-            <div class="stack-list-actions">
-              <a class="button subtle button-small" href="{{ url_for('module_form', module_key='apartments', record_id=item.id) }}">Open Suite</a>
-              <a class="button primary button-small" href="{{ item.whatsappUrl }}" target="_blank" rel="noopener">WhatsApp</a>
-            </div>
-          </li>
-        {% endfor %}
-      </ul>
-    </section>
-  {% endif %}
-
-  <article id="rental-history" class="card">
-    <div class="card-header">
-      <div>
-        <p class="eyebrow">Monthly History</p>
-        <h3>Apartment Entries</h3>
-      </div>
-    </div>
-    <div class="table-wrap tall">
-      <table>
-        <thead>
-          <tr>
-            <th>Month</th>
-            <th>Suite</th>
-            <th>Tenant</th>
-            <th>Occupancy</th>
-            <th>Rent Due / Paid</th>
-            <th>Bills Due / Paid</th>
-            <th>Outstanding</th>
-            <th>Alert</th>
-            <th>Updated</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for item in history_rows %}
-            <tr>
-              <td>{{ item.month or '—' }}</td>
-              <td>{{ item.suite }}</td>
-              <td>{{ item.tenant }}</td>
-              <td>{{ item.occupancyStatus }}</td>
-              <td>{{ item.rentDue|currency }} / {{ item.rentPaid|currency }}</td>
-              <td>{{ item.billsDue|currency }} / {{ item.billsPaid|currency }}</td>
-              <td class="{% if item.outstanding > 0 %}negative-text{% endif %}">{{ item.outstanding|currency }}</td>
-              <td>{{ item.alertLabel }}</td>
-              <td>{{ item.updatedAt }}</td>
-              <td>
-                <div class="row-actions">
-                  <a class="table-link" href="{{ url_for('apartment_receipt', record_id=item.id) }}" target="_blank" rel="noopener">Receipt</a>
-                  <a class="table-link" href="{{ url_for('apartment_statement', record_id=item.id) }}" target="_blank" rel="noopener">Statement</a>
-                  <a class="table-link" href="{{ url_for('apartment_bill_notice', record_id=item.id) }}" target="_blank" rel="noopener">Bill Notice</a>
-                  <a class="table-link" href="{{ url_for('apartment_agreement', record_id=item.id) }}" target="_blank" rel="noopener">Agreement</a>
-                  <a class="table-link" href="{{ url_for('apartment_payment_form', record_id=item.id) }}">Collect Rent / Bills</a>
-                  <a class="table-link" href="{{ url_for('module_form', module_key='apartments', record_id=item.id) }}">Edit</a>
-                  <form method="post" action="{{ url_for('module_delete', module_key='apartments', record_id=item.id) }}" onsubmit="return confirm('Delete this apartment record?');">
-                    <input type="hidden" name="q" value="{{ search }}">
-                    <input type="hidden" name="month" value="{{ month_filter }}">
-                    <input type="hidden" name="status" value="{{ status_filter }}">
-                    <input type="hidden" name="alert" value="{{ alert_filter }}">
-                    <button class="text-button danger-text" type="submit">Delete</button>
-                  </form>
-                </div>
-              </td>
-            </tr>
-          {% else %}
-            <tr><td colspan="10">No apartment history rows are available for this filter yet.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </article>
+  <details id="rental-history" class="card rental-history"><summary>Monthly history <span class="muted">{{ history_rows|length }} records in this view</span></summary><p class="muted">Historical snapshots, not additional payments. Use a tenant's statement for the current amount owed.</p>
+    <div class="table-wrap tall"><table><thead><tr><th>Month</th><th>Suite / tenant</th><th>Rent due / paid</th><th>Bills due / paid</th><th>Saved balance</th><th></th></tr></thead><tbody>
+      {% for item in history_rows %}<tr><td>{{ item.month }}</td><td><strong>{{ item.suite }}</strong><span class="table-secondary">{{ item.tenant }}</span></td><td>{{ item.rentDue|currency }} / {{ item.rentPaid|currency }}</td><td>{{ item.billsDue|currency }} / {{ item.billsPaid|currency }}</td><td>{{ item.outstanding|currency }}</td><td><a href="{{ url_for('module_form', module_key='apartments', record_id=item.id) }}">Open record</a></td></tr>
+      {% else %}<tr><td colspan="6">No history matches these filters.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
+  <details class="card rental-admin-tools"><summary>Portfolio tools</summary><div class="toolbar"><a class="button subtle" href="{{ url_for('module_export', module_key='apartments', q=search, month=month_filter, status=status_filter, alert=alert_filter) }}">Export records</a><a class="button subtle" href="{{ url_for('module_list', module_key='security_deposit_records') }}">Deposits & charges</a><a class="button subtle" href="{{ url_for('module_list', module_key='tenant_payment_plans') }}">Payment plans</a></div>
+    <details class="rental-billing"><summary>Issue monthly bills</summary><p class="muted">Creates the selected month's charges. This does not record money received.</p><form method="post" action="{{ url_for('apartment_apply_monthly_bills') }}" class="toolbar-inline-form compact-inline-form"><input type="hidden" name="q" value="{{ search }}"><input type="hidden" name="status" value="{{ status_filter }}"><input type="hidden" name="alert" value="{{ alert_filter }}"><label><span>Bill month</span><input type="month" name="month" value="{{ month_filter }}" required></label><label><span>Due date</span><input type="date" name="bill_due_date"></label><button class="button subtle" type="submit">Issue bills</button></form></details>
+  </details>
 </div>
 {% endblock %}

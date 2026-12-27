@@ -11109,6 +11109,77 @@ def apartment_statement_totals(rows: list[dict[str, Any]]) -> dict[str, float]:
     return totals
 
 
+def apartment_receipt_components(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Keep actual collection dates distinct from cumulative paid balances."""
+    entries = payload.get("apartmentPaymentEntries")
+    components: list[dict[str, Any]] = []
+    kinds = (("Rent", "rentAmount", "rentPaymentDate", "rentPaymentMethod"),
+             ("Monthly bills", "billsAmount", "billPaymentDate", "billPaymentMethod"))
+    if isinstance(entries, list) and entries:
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            for kind, amount_key, date_key, method_key in kinds:
+                amount = round(parse_amount(entry.get(amount_key)), 2)
+                if not math.isfinite(amount) or amount <= 0:
+                    continue
+                payment_date = parse_date(entry.get("paymentDate"))
+                if entry.get("balanceOnly"):
+                    payment_date = None
+                elif entry.get("id") == "opening-balance":
+                    # Older collectors defaulted undated opening balances to today.
+                    # A copied date is not evidence that money was received then.
+                    saved_date = parse_date(payload.get(date_key))
+                    later_same_kind = any(
+                        isinstance(other, dict) and other is not entry
+                        and parse_amount(other.get(amount_key)) > 0 for other in entries
+                    )
+                    if later_same_kind or saved_date != payment_date:
+                        payment_date = None
+                components.append({"entryId": normalize_text(entry.get("id")), "kind": kind,
+                                   "amount": amount, "date": payment_date,
+                                   "method": normalize_text(entry.get("paymentMethod")) or normalize_text(payload.get(method_key)),
+                                   "reference": normalize_text(entry.get("paymentReference"))})
+    else:
+        for kind, amount_key, date_key, method_key in kinds:
+            amount = apartment_total_rent_paid(payload) if amount_key == "rentAmount" else parse_amount(payload.get("billAmountPaid"))
+            if math.isfinite(amount) and amount > 0:
+                components.append({"entryId": "", "kind": kind, "amount": round(amount, 2),
+                                   "date": parse_date(payload.get(date_key)),
+                                   "method": normalize_text(payload.get(method_key)),
+                                   "reference": normalize_text(payload.get("rentPaymentReference" if amount_key == "rentAmount" else "billPaymentReference"))})
+    return components
+
+
+def apartment_collection_register(records: list[ModuleRecord], *, today: date) -> dict[str, Any]:
+    receipts: list[dict[str, Any]] = []
+    undated_count = 0
+    seen: set[tuple] = set()
+    for record in records:
+        payload = record.payload or {}
+        for component in apartment_receipt_components(payload):
+            payment_date = component["date"]
+            if not payment_date:
+                undated_count += 1
+                continue
+            # A transaction reference may be copied to monthly snapshots. Do not
+            # merge independent receipts merely because their amounts match.
+            reference = component["reference"]
+            key = (apartment_tenant_identity(payload), component["kind"], payment_date,
+                   component["amount"], reference) if reference else (record.id, component["entryId"], component["kind"])
+            if key in seen:
+                continue
+            seen.add(key)
+            receipts.append({**component, "recordId": record.id,
+                             "tenant": normalize_text(payload.get("tenantName")) or "Tenant",
+                             "suite": normalize_text(payload.get("suite")) or record.reference})
+    receipts.sort(key=lambda row: (row["date"], row["recordId"], row["entryId"]), reverse=True)
+    today_rows = [row for row in receipts if row["date"] == today]
+    return {"todayTotal": round(sum(row["amount"] for row in today_rows), 2),
+            "todayCount": len({(row["recordId"], row["entryId"]) for row in today_rows}),
+            "undatedCount": undated_count, "recent": receipts[:30]}
+
+
 def tenant_prepaid_rent_remaining(source_payload: dict[str, Any], *, as_of: date | None = None) -> dict[str, Any]:
     """Estimate the unused value of a tenant's prepaid suite rent from its coverage dates."""
     comparison_date = as_of or date.today()
@@ -15957,6 +16028,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             tenant = normalize_text(payload.get("tenantName")) or "Tenant"
             payment_entries = payload.get("apartmentPaymentEntries")
             if isinstance(payment_entries, list) and payment_entries:
+                receipt_dates = {(row["entryId"], row["kind"]): row["date"]
+                                 for row in apartment_receipt_components(payload)}
                 rent_prefix = f"apartment-rent-payment|{record.id}"
                 bills_prefix = f"apartment-bill-payment|{record.id}"
                 kept_references: set[str] = set()
@@ -15966,7 +16039,6 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     payment_id = normalize_text(payment.get("id"))
                     if not payment_id:
                         continue
-                    payment_date = parse_date(payment.get("paymentDate")) or record.record_date
                     rent_reference = f"{rent_prefix}|{payment_id}"
                     bills_reference = f"{bills_prefix}|{payment_id}"
                     kept_references.update({rent_reference, bills_reference})
@@ -15975,7 +16047,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     upsert_generated_sale(
                         db,
                         reference=rent_reference,
-                        sale_date=payment_date,
+                        sale_date=receipt_dates.get((payment_id, "Rent")),
                         business_area_id="rentals-apartments",
                         amount=payment.get("rentAmount", 0),
                         source_type="apartment-rent-payment",
@@ -15985,7 +16057,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     upsert_generated_sale(
                         db,
                         reference=bills_reference,
-                        sale_date=payment_date,
+                        sale_date=receipt_dates.get((payment_id, "Monthly bills")),
                         business_area_id="rentals-apartments",
                         amount=payment.get("billsAmount", 0),
                         source_type="apartment-bill-payment",
@@ -16011,7 +16083,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             upsert_generated_sale(
                 db,
                 reference=f"apartment-rent-payment|{record.id}",
-                sale_date=get_apartment_rent_payment_date(payload),
+                sale_date=parse_date(payload.get("rentPaymentDate")),
                 business_area_id="rentals-apartments",
                 amount=apartment_total_rent_paid(payload),
                 source_type="apartment-rent-payment",
@@ -16021,7 +16093,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             upsert_generated_sale(
                 db,
                 reference=f"apartment-bill-payment|{record.id}",
-                sale_date=get_apartment_bill_payment_date(payload),
+                sale_date=parse_date(payload.get("billPaymentDate")),
                 business_area_id="rentals-apartments",
                 amount=parse_amount(payload.get("billAmountPaid")),
                 source_type="apartment-bill-payment",
@@ -21789,6 +21861,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 status_filter=status_filter,
                 alert_filter=alert_filter,
                 suite_profiles=suite_profiles,
+                collections=apartment_collection_register(records, today=current_local_datetime().date()),
+                today_iso=current_local_datetime().date().isoformat(),
                 vacant_directory_suites=vacant_directory_suites,
                 history_rows=history_rows,
                 due_watch=due_watch,
@@ -24246,15 +24320,24 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 if kind == "payment-date":
                     if not user_is_owner(g.current_user):
                         raise ValueError("Only the owner can correct a historical payment date.")
-                    if payload.get("apartmentPaymentEntries"):
-                        raise ValueError("This month has individual payment entries. Correct the relevant receipt instead of its summary date.")
                     field = request.form.get("dateField")
                     corrected = parse_date(request.form.get("correctedPaymentDate"))
                     if field not in {"rentPaymentDate", "billPaymentDate"} or not corrected or corrected > current_local_datetime().date():
                         raise ValueError("Choose rent or bills and enter the actual payment date, not a future date.")
-                    before[field] = payload.get(field, "")
-                    changes[field] = corrected.isoformat()
-                    payload.update(changes)
+                    if entries:
+                        entry = next((item for item in entries if item.get("id") == request.form.get("datePaymentId")), None)
+                        if not entry:
+                            raise ValueError("Choose the receipt whose date needs correction.")
+                        before["paymentDate"] = entry.get("paymentDate", "")
+                        changes["paymentDate"] = corrected.isoformat()
+                        entry["paymentDate"] = corrected.isoformat()
+                        entry["balanceOnly"] = False
+                        entry["dateCorrectionReason"] = reason
+                        payload["apartmentPaymentEntries"] = entries
+                    else:
+                        before[field] = payload.get(field, "")
+                        changes[field] = corrected.isoformat()
+                        payload.update(changes)
                 elif kind == "charges":
                     for key, _ in fields:
                         before[key] = parse_amount(payload.get(key))
@@ -24288,7 +24371,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 sync_generated_sales_for_module_record(locked)
                 audit("apartments", "Apartments", "correction", locked.title, locked.id,
                       json.dumps({"reason": reason, "month": locked.month, "type": kind,
-                                  "paymentId": request.form.get("paymentId") if kind == "payment" else None,
+                                  "paymentId": request.form.get("datePaymentId") if kind == "payment-date" else request.form.get("paymentId") if kind == "payment" else None,
                                   "before": before, "after": changes}, ensure_ascii=True))
                 g.db.commit()
                 flash("Correction saved. Balances, statements and the tenant portal use the corrected amounts.", "success")
@@ -24342,19 +24425,21 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     # before adding payment-by-payment records going forward.
                     existing_rent = apartment_total_rent_paid(payload)
                     existing_bills = parse_amount(payload.get("billAmountPaid"))
-                    if existing_rent > 0 or existing_bills > 0:
-                        entries.append(
-                            {
-                                "id": "opening-balance",
-                                "paymentDate": normalize_text(payload.get("rentPaymentDate")) or normalize_text(payload.get("billPaymentDate")) or date.today().isoformat(),
-                                "rentAmount": existing_rent,
-                                "billsAmount": existing_bills,
-                                "paymentMethod": normalize_text(payload.get("rentPaymentMethod")) or normalize_text(payload.get("billPaymentMethod")),
-                                "paymentReference": normalize_text(payload.get("rentPaymentReference")) or normalize_text(payload.get("billPaymentReference")),
-                                "receivedBy": normalize_text(payload.get("rentReceivedBy")) or normalize_text(payload.get("billReceivedBy")),
-                                "notes": "Balance captured before payment-by-payment records were enabled.",
-                            }
-                        )
+                    for kind, existing_amount, prefix in (("rent", existing_rent, "rent"), ("bills", existing_bills, "bill")):
+                        if existing_amount <= 0:
+                            continue
+                        original_date = normalize_text(payload.get(f"{prefix}PaymentDate"))
+                        entries.append({
+                            "id": f"opening-{kind}",
+                            "paymentDate": original_date,
+                            "balanceOnly": not bool(parse_date(original_date)),
+                            "rentAmount": existing_amount if kind == "rent" else 0,
+                            "billsAmount": existing_amount if kind == "bills" else 0,
+                            "paymentMethod": normalize_text(payload.get(f"{prefix}PaymentMethod")),
+                            "paymentReference": normalize_text(payload.get(f"{prefix}PaymentReference")),
+                            "receivedBy": normalize_text(payload.get(f"{prefix}ReceivedBy")),
+                            "notes": "Existing paid balance preserved; not a new collection.",
+                        })
                 entries.append(
                     {
                         "id": uuid4().hex,

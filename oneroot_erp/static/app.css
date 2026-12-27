@@ -2987,6 +2987,42 @@ thead th {
 .growth-detail-analysis > summary { cursor: pointer; font-weight: 700; padding: 16px; margin-bottom: 16px; border: 1px solid #d9e2dc; border-radius: 8px; }
 #growth-message-draft { width: 100%; box-sizing: border-box; }
 /* Apartment workspace: scoped to preserve other business modules. */
+.rental-portfolio { --rental-line: #dfe5e2; --rental-ink: #193b30; }
+.rental-portfolio .rental-heading { background: #fff; border: 1px solid var(--rental-line); border-left: 0; padding: 24px; border-radius: 12px; }
+.rental-portfolio .rental-heading h2 { font-size: clamp(1.7rem, 2.5vw, 2.15rem); letter-spacing: -.035em; }
+.rental-portfolio .rental-heading p { margin: 4px 0; }
+.rental-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rental-line); border: 1px solid var(--rental-line); border-radius: 12px; overflow: hidden; }
+.rental-overview article { display: grid; gap: 10px; padding: 22px; background: #fff; min-width: 0; }
+.rental-overview span { font-size: .9rem; color: #56675f; }
+.rental-overview strong { font-size: clamp(1.35rem, 2vw, 1.85rem); color: var(--rental-ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.rental-overview small { color: #64736b; line-height: 1.5; }
+.rental-portfolio .rental-jump { gap: 18px; border-bottom: 1px solid var(--rental-line); }
+.rental-portfolio .rental-jump a { background: transparent; border: 0; border-radius: 0; padding: 12px 2px; color: var(--rental-ink); font-weight: 650; }
+.rental-portfolio .rental-jump a:hover { box-shadow: inset 0 -2px var(--rental-ink); }
+.rental-filter-form { display: grid; grid-template-columns: minmax(220px, 2fr) 1fr 1fr auto; align-items: end; gap: 16px; }
+.rental-filter-form label { display: grid; gap: 7px; min-width: 0; }
+.rental-filter-form input, .rental-filter-form select { width: 100%; min-width: 0; box-sizing: border-box; font-size: 1rem; }
+.rental-filter-actions { display: flex; gap: 15px; align-items: center; min-height: 44px; }
+.rental-more-filters { grid-column: 1 / -1; }
+.rental-more-filters label { max-width: 300px; margin-top: 12px; }
+.rental-portfolio summary { cursor: pointer; padding: 12px 0; font-weight: 650; }
+.rental-portfolio summary:focus-visible, .rental-portfolio a:focus-visible { outline: 2px solid #24714f; outline-offset: 4px; }
+.rental-portfolio .rental-suite-card { box-shadow: none; border-color: var(--rental-line); border-radius: 12px; }
+.rental-portfolio .rental-balances div { flex-wrap: nowrap; }
+.rental-portfolio .rental-balances dd { text-align: right; font-variant-numeric: tabular-nums; }
+.rental-balance-total { color: var(--rental-ink); padding-top: 8px; border-top: 1px solid var(--rental-line); }
+.rental-tenant-tools { margin-top: 16px; border-top: 1px solid var(--rental-line); font-size: .9rem; }
+.rental-vacancies { background: #fff; border: 1px solid var(--rental-line); border-radius: 12px; margin-top: 20px; padding: 22px; }
+.rental-vacancy-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.rental-vacancy-list > span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border: 1px solid var(--rental-line); border-radius: 6px; padding: 12px; }
+.rental-vacancy-list small { color: #637569; }
+.rental-portfolio .card { border-radius: 12px; box-shadow: none; }
+.rental-portfolio .table-wrap { max-width: 100%; }
+.rental-portfolio table td, .rental-portfolio table th { font-size: .9rem; }
+.rental-history > summary { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.rental-admin-tools .toolbar { margin: 12px 0; }
+@media (max-width: 1000px) { .rental-overview { grid-template-columns: repeat(2, minmax(0,1fr)); } .rental-filter-form { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 560px) { .rental-overview article { padding: 16px; } .rental-filter-form { grid-template-columns: minmax(0,1fr); } .rental-portfolio .rental-heading { padding: 18px; } .rental-portfolio .rental-balances div { flex-wrap: wrap; } .rental-portfolio .rental-jump { gap: 10px; } }
 .rental-workspace { display: grid; gap: 1.25rem; min-width: 0; }
 .rental-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.4rem; border-left: 5px solid #245940; background: #f4f6ef; border-radius: 8px; }
 .rental-heading h2 { margin: .3rem 0; font-size: clamp(1.7rem, 3vw, 2.4rem); }

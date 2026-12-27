@@ -15,14 +15,19 @@
       <small>{{ profile.rentCoverageLabel or 'Coverage not saved yet' }}</small>
     </article>
     <article class="mini-card">
-      <span>Statement Totals</span>
-      <strong>Rent {{ totals.rentPaid|currency }}</strong>
-      <small>Bills {{ totals.billsPaid|currency }}{% if profile.additionalRentItems %} · Includes bed / mattress rent{% endif %}</small>
+      <span>Rent owed</span>
+      <strong>{{ (statement_rows[-1].rentBalance if statement_rows else 0)|currency }}</strong>
+      <small>Rent and monthly bills remain separate</small>
     </article>
     <article class="mini-card">
       <span>Current Balance</span>
       <strong>{{ totals.balance|currency }}</strong>
       <small>Credit applied {{ totals.creditApplied|currency }}</small>
+    </article>
+    <article class="mini-card">
+      <span>Monthly bills owed</span>
+      <strong>{{ (statement_rows[-1].billsBalance if statement_rows else 0)|currency }}</strong>
+      <small>After recorded bill payments and prior balances</small>
     </article>
   </section>
 
