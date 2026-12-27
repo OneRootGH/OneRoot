@@ -1650,11 +1650,13 @@
     const header = document.querySelector('.site-header');
     if (!header) return;
     const primaryNav = header.querySelector('.site-nav');
-    if (primaryNav && !primaryNav.querySelector('a[href="/apartments"]')) {
-      const apartmentsLink = document.createElement('a');
+    if (primaryNav) {
+      const apartmentsLink = primaryNav.querySelector('a[href="/apartments"]') || document.createElement('a');
       apartmentsLink.href = '/apartments';
       apartmentsLink.textContent = 'Apartments';
-      primaryNav.append(apartmentsLink);
+      const equipmentLink = primaryNav.querySelector('a[href^="/equipment"]');
+      if (equipmentLink) equipmentLink.after(apartmentsLink);
+      else primaryNav.append(apartmentsLink);
     }
     const utility = document.createElement('div');
     utility.className = 'market-utility';
