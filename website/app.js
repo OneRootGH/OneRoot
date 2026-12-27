@@ -491,6 +491,7 @@
             <a href="/food#shop">Food</a>
             <a href="/laundry#book">Laundry</a>
             <a href="/equipment#book">Equipment</a>
+            <a href="/apartments">Apartments</a>
             <a href="/track-order">Track Order</a>
             <a href="/contact">Contact</a>
             <a href="/vacancies">Careers</a>
@@ -1648,6 +1649,13 @@
     document.body.classList.add('market-site');
     const header = document.querySelector('.site-header');
     if (!header) return;
+    const primaryNav = header.querySelector('.site-nav');
+    if (primaryNav && !primaryNav.querySelector('a[href="/apartments"]')) {
+      const apartmentsLink = document.createElement('a');
+      apartmentsLink.href = '/apartments';
+      apartmentsLink.textContent = 'Apartments';
+      primaryNav.append(apartmentsLink);
+    }
     const utility = document.createElement('div');
     utility.className = 'market-utility';
     utility.innerHTML = `<span>OneRoot Essentials <span class="utility-location"> / Amasaman, Medie</span></span>
