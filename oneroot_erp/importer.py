@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from datetime import date, datetime
@@ -14,6 +13,7 @@ from sqlalchemy.orm import Session
 from .config import AppConfig
 from .models import AuditLog, ModuleRecord, PosOrder, PosOrderLine, Product, User
 from .registry import BUSINESS_AREA_LABELS, BUSINESS_AREA_SHORT, LEGACY_TO_MODULE, MODULES
+from .security import hash_password
 
 
 def _normalize_text(value: Any) -> str:
@@ -477,10 +477,6 @@ def _refresh_existing_module_records(session: Session) -> None:
         record.amount = _ensure_amount(record.module_key, payload)
 
 
-def _hash_password(password: str) -> str:
-    return f"sha256:{hashlib.sha256(password.encode('utf-8')).hexdigest()}"
-
-
 def _pick_latest_snapshot(config: AppConfig) -> Path | None:
     candidates = []
     for pattern in (
@@ -567,7 +563,7 @@ def bootstrap_database(session: Session, config: AppConfig) -> bool:
                 role="owner",
                 staff_role="Manager",
                 phone=config.support_phone,
-                password_hash=_hash_password(config.admin_password),
+                password_hash=hash_password(config.admin_password),
                 active=True,
                 login_enabled=True,
                 notes="Bootstrap owner account for the rebuilt OneRoot operations platform.",
@@ -595,7 +591,7 @@ def bootstrap_database(session: Session, config: AppConfig) -> bool:
                 role=_normalize_text(user_payload.get("role")) or "viewer",
                 staff_role=_normalize_text(user_payload.get("staffRole")),
                 phone=_normalize_text(user_payload.get("phone")),
-                password_hash=_normalize_text(user_payload.get("passwordHash")) or _hash_password(config.admin_password),
+                password_hash=_normalize_text(user_payload.get("passwordHash")) or hash_password(config.admin_password),
                 active=bool(user_payload.get("active", True)),
                 login_enabled=bool(user_payload.get("loginEnabled", True)),
                 notes=_normalize_text(user_payload.get("notes")),
