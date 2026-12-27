@@ -18355,6 +18355,17 @@ def create_app(config: AppConfig | None = None) -> Flask:
     def equipment_rentals_page():
         return public_page("equipment-rentals.html")
 
+    @app.route("/apartments")
+    def public_apartment_availability():
+        records = g.db.scalars(select(ModuleRecord).where(ModuleRecord.module_key == "apartments")).all()
+        profiles = {item["suite"]: item for item in latest_apartment_suite_profiles(records)}
+        # Only public suite names cross into this template, never tenant payloads.
+        available = [name for name in SUITE_NAMES
+                     if name not in profiles or profiles[name]["occupancyKey"] == "vacant"]
+        response = app.make_response(render_template("apartment_availability.html", suites=available))
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.route("/vacancies")
     @app.route("/vacancies.html")
     def vacancies_page():
