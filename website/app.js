@@ -1683,6 +1683,10 @@
       const equipmentLink = primaryNav.querySelector('a[href^="/equipment"]');
       if (equipmentLink) equipmentLink.after(apartmentsLink);
       else primaryNav.append(apartmentsLink);
+      const maintenanceLink = primaryNav.querySelector('a[href="/home-maintenance"]') || document.createElement('a');
+      maintenanceLink.href = '/home-maintenance';
+      maintenanceLink.textContent = 'Repairs & Artisans';
+      apartmentsLink.after(maintenanceLink);
     }
     const utility = document.createElement('div');
     utility.className = 'market-utility';

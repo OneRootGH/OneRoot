@@ -5,9 +5,11 @@
   <title>Home Maintenance &amp; Artisans | OneRoot Essentials</title>
   <meta name="description" content="Enquire about OneRoot plumbing, electrical, AC servicing, tiling, painting and home repair coordination in Amasaman, Medie and Ga North.">
   <link rel="canonical" href="https://oneroot.shop/home-maintenance">
-  <link rel="stylesheet" href="/website/styles.css?v=market-20261225">
   <style>
     body{font-family:Verdana,sans-serif;font-size:18px;line-height:1.6;background:#faf9f4;color:#173d30}main,header{max-width:1100px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}nav{display:flex;gap:20px}a{color:inherit}h1{font-size:clamp(32px,5vw,54px);line-height:1.15;max-width:800px}.maintenance-layout{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.maintenance-card{background:white;padding:24px;border:1px solid #d7e1da;border-radius:16px}label{display:grid;gap:6px;margin:16px 0}input,select,textarea,button{font:inherit;width:100%;padding:12px;border:1px solid #b6c5bb;border-radius:8px}button{background:#184e38;color:white;cursor:pointer}small{font-size:15px}.maintenance-tags{display:flex;flex-wrap:wrap;gap:8px}.maintenance-tags span{background:#e7eee8;padding:8px 12px;border-radius:8px}details{margin-top:18px}summary{cursor:pointer;font-weight:bold}@media(max-width:700px){.maintenance-layout{grid-template-columns:1fr}main,header{padding:18px}}
+  </style>
+  <style>
+    *{box-sizing:border-box}body{margin:0}header nav{flex-wrap:wrap;gap:8px 18px}header a{min-height:44px;display:inline-flex;align-items:center}main{padding-bottom:48px}.maintenance-layout>*{min-width:0}h2{font-size:24px;line-height:1.3}input,select,textarea{min-width:0;max-width:100%;background:#fff;color:#173d30}button{min-height:48px}small{display:block;margin-top:12px}a,summary{overflow-wrap:anywhere}ol{padding-left:24px}.maintenance-request-link{display:inline-block;background:#184e38;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;margin-bottom:20px}@media(max-width:700px){.maintenance-card{padding:18px}.maintenance-layout{gap:18px}.maintenance-layout>section:last-child{grid-row:1}h1{font-size:34px}header{gap:4px}header nav{width:100%}body{font-size:17px}}
   </style>
 </head>
 <body>
@@ -16,6 +18,7 @@
   <p>HOME MAINTENANCE &amp; ARTISAN DISPATCH</p>
   <h1>One place to organise your next repair.</h1>
   <p>Tell us what needs attention. OneRoot will discuss the job, confirm technician availability and agree a quote before work starts.</p>
+  <a class="maintenance-request-link" href="#request-technician">Request a technician</a>
   <div class="maintenance-layout">
     <section class="maintenance-card" aria-label="Services and process">
       <h2>How we can help</h2>
@@ -26,7 +29,7 @@
       <details><summary>Pricing &amp; safety</summary><p>Assessment, labour, materials, equipment rental and any OneRoot booking or coordination fee will be disclosed separately before approval. Sending an enquiry is not a confirmed booking and does not take payment.</p><p>This is not an emergency service. For immediate danger, contact the relevant emergency or utility service. Do not touch exposed electrical wiring or attempt unsafe repairs.</p></details>
       <p><a href="/equipment">Need tools only? View equipment rentals.</a></p>
     </section>
-    <section class="maintenance-card">
+    <section class="maintenance-card" id="request-technician">
       <h2>Request a technician</h2>
       <form id="artisanEnquiry">
         <label>Service<select name="service" required><option value="">Choose a service</option><option>Plumbing</option><option>Electrical</option><option>AC servicing</option><option>Tiling</option><option>Painting</option><option>General repairs</option><option>Maintenance package</option></select></label>
