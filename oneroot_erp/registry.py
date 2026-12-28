@@ -6,6 +6,7 @@ from .asset_procurement import SERVICES as ASSET_PROCUREMENT_SERVICES
 
 
 BUSINESS_AREAS = [
+    {"id": "home-maintenance-artisans", "label": "OneRoot Home Maintenance, Repairs & Artisans", "short": "Home Maintenance & Artisans"},
     {"id": "christmas-family-packs", "label": "OneRoot Christmas Hampers & Family Food Packs", "short": "Hampers & Family Packs"},
     {"id": "festive-catering", "label": "OneRoot Festive Catering & Party Trays", "short": "Catering & Party Trays"},
     {"id": "gift-wrapping-delivery", "label": "OneRoot Gift Wrapping & Gift Delivery", "short": "Gift Wrapping & Delivery"},
@@ -31,6 +32,7 @@ BUSINESS_AREA_OPTIONS = [(item["id"], item["label"]) for item in BUSINESS_AREAS]
 BUSINESS_AREA_LABELS = {item["id"]: item["label"] for item in BUSINESS_AREAS}
 BUSINESS_AREA_SHORT = {item["id"]: item["short"] for item in BUSINESS_AREAS}
 INVENTORY_CATEGORY_LIBRARY = {
+    "home-maintenance-artisans": ["Plumbing", "Electrical", "AC Servicing", "Tiling", "Painting", "General Repairs", "Maintenance Packages", "Booking & Coordination Fees"],
     "clothing-cosmetics": [
         "Women's Clothing", "Men's Clothing", "Children's Clothing",
         "Footwear", "Fashion Accessories", "Makeup", "Skincare",

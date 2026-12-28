@@ -18419,6 +18419,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
     def services_page():
         return public_page("services.html")
 
+    @app.route("/home-maintenance")
+    def home_maintenance_page():
+        return public_page("home-maintenance.html")
+
     @app.route("/services/laundry")
     @app.route("/services/laundry.html")
     @app.route("/laundry")

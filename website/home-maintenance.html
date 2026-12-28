@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Home Maintenance &amp; Artisans | OneRoot Essentials</title>
+  <meta name="description" content="Enquire about OneRoot plumbing, electrical, AC servicing, tiling, painting and home repair coordination in Amasaman, Medie and Ga North.">
+  <link rel="canonical" href="https://oneroot.shop/home-maintenance">
+  <link rel="stylesheet" href="/website/styles.css?v=market-20261225">
+  <style>
+    body{font-family:Verdana,sans-serif;font-size:18px;line-height:1.6;background:#faf9f4;color:#173d30}main,header{max-width:1100px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}nav{display:flex;gap:20px}a{color:inherit}h1{font-size:clamp(32px,5vw,54px);line-height:1.15;max-width:800px}.maintenance-layout{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.maintenance-card{background:white;padding:24px;border:1px solid #d7e1da;border-radius:16px}label{display:grid;gap:6px;margin:16px 0}input,select,textarea,button{font:inherit;width:100%;padding:12px;border:1px solid #b6c5bb;border-radius:8px}button{background:#184e38;color:white;cursor:pointer}small{font-size:15px}.maintenance-tags{display:flex;flex-wrap:wrap;gap:8px}.maintenance-tags span{background:#e7eee8;padding:8px 12px;border-radius:8px}details{margin-top:18px}summary{cursor:pointer;font-weight:bold}@media(max-width:700px){.maintenance-layout{grid-template-columns:1fr}main,header{padding:18px}}
+  </style>
+</head>
+<body>
+<header><a href="/">OneRoot Essentials</a><nav aria-label="Primary"><a href="/services">Services</a><a href="/equipment">Equipment</a><a href="/contact">Contact</a></nav></header>
+<main>
+  <p>HOME MAINTENANCE &amp; ARTISAN DISPATCH</p>
+  <h1>One place to organise your next repair.</h1>
+  <p>Tell us what needs attention. OneRoot will discuss the job, confirm technician availability and agree a quote before work starts.</p>
+  <div class="maintenance-layout">
+    <section class="maintenance-card" aria-label="Services and process">
+      <h2>How we can help</h2>
+      <div class="maintenance-tags"><span>Plumbing</span><span>Electrical</span><span>AC servicing</span><span>Tiling</span><span>Painting</span><span>General repairs</span></div>
+      <p>For homes, rental properties, estates and local offices in Amasaman, Medie and Ga North. Coverage and appointment times are confirmed individually.</p>
+      <ol><li>Send your job details.</li><li>Confirm scope, technician and itemised quote.</li><li>Agree the visit and review completed work.</li></ol>
+      <details><summary>Landlord &amp; office maintenance packages</summary><p>Ask about planned inspections, recurring visits and repair coordination. Scope, frequency, exclusions and charges must be agreed in writing. No automatic subscription or charge is created by an enquiry.</p></details>
+      <details><summary>Pricing &amp; safety</summary><p>Assessment, labour, materials, equipment rental and any OneRoot booking or coordination fee will be disclosed separately before approval. Sending an enquiry is not a confirmed booking and does not take payment.</p><p>This is not an emergency service. For immediate danger, contact the relevant emergency or utility service. Do not touch exposed electrical wiring or attempt unsafe repairs.</p></details>
+      <p><a href="/equipment">Need tools only? View equipment rentals.</a></p>
+    </section>
+    <section class="maintenance-card">
+      <h2>Request a technician</h2>
+      <form id="artisanEnquiry">
+        <label>Service<select name="service" required><option value="">Choose a service</option><option>Plumbing</option><option>Electrical</option><option>AC servicing</option><option>Tiling</option><option>Painting</option><option>General repairs</option><option>Maintenance package</option></select></label>
+        <label>Your name<input name="customer" required maxlength="100" autocomplete="name"></label>
+        <label>Area / landmark<input name="area" required maxlength="180" placeholder="For example: Medie, near the main road"></label>
+        <label>What needs fixing?<textarea name="issue" required maxlength="1500" rows="3"></textarea></label>
+        <label>Preferred visit date (optional)<input type="date" name="visit"></label>
+        <button type="submit">Continue in WhatsApp</button>
+        <small>You will review and send the enquiry in WhatsApp. Please do not include tenant IDs, passwords or other private documents.</small>
+      </form>
+      <p><a href="tel:0544995005">Or call OneRoot: 0544995005</a></p>
+    </section>
+  </div>
+</main>
+<script>
+document.getElementById('artisanEnquiry').addEventListener('submit', function(event) {
+  event.preventDefault();
+  const data = new FormData(this);
+  const message = `Hello OneRoot, I would like to enquire about home maintenance.\nService: ${data.get('service')}\nName: ${data.get('customer')}\nArea: ${data.get('area')}\nJob: ${data.get('issue')}\nPreferred date: ${data.get('visit') || 'To agree'}\nPlease confirm availability and an itemised quote, including any booking fee.`;
+  window.location.href = 'https://wa.me/233544995005?text=' + encodeURIComponent(message);
+});
+</script>
+</body></html>
