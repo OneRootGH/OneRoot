@@ -4,6 +4,7 @@
   <header class="rental-heading">
     <div><p class="eyebrow">Property management</p><h2>Apartment portfolio</h2><p class="muted">Occupancy, balances and confirmed collections.</p></div>
     <div class="toolbar">
+      <a class="button subtle" href="{{ url_for('apartment_suite_photos') }}">Suite photos</a>
       <a class="button subtle" href="{{ url_for('apartment_report_print', q=search, month=month_filter, status=status_filter, alert=alert_filter) }}" target="_blank" rel="noopener">Print report</a>
       <a class="button primary" href="{{ url_for('module_form', module_key='apartments') }}">Add tenancy</a>
     </div>

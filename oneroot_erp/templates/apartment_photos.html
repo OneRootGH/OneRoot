@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="card"><div class="card-header"><h2>Suite photos</h2><a href="{{ url_for('module_list', module_key='apartments') }}">Back to portfolio</a></div>
+<form method="get"><label>Suite<select name="suite">{% for name in suite_names %}<option {% if name == suite %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label><button class="button subtle">Open suite</button></form>
+<h3>{{ suite }}</h3><p>Photos belong to the suite, not the tenant. Do not upload people, documents or personal belongings. Image location metadata is removed.</p>
+{% if can_manage %}<form method="post" enctype="multipart/form-data" class="form-grid"><input type="hidden" name="suite" value="{{ suite }}"><label>Photos<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required></label><label><input type="checkbox" name="public" value="yes"> Approve for the public vacant-suite listing</label><p>Private by default. Occupied-suite photos never appear publicly. Maximum eight photos per suite, 5 MB each.</p><button class="button primary">Save photos</button></form>{% endif %}
+<div class="rental-suite-grid">{% for photo in photos %}<figure><img src="{{ photo.image }}" alt="Suite {{ suite }} property photo {{ loop.index }}" style="width:100%;height:220px;object-fit:cover"><figcaption>{{ 'Approved for vacant listing' if photo.public else 'Staff only' }}</figcaption></figure>{% else %}<p>No photos uploaded.</p>{% endfor %}</div></article>
+{% endblock %}

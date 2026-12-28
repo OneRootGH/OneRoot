@@ -18434,9 +18434,57 @@ def create_app(config: AppConfig | None = None) -> Flask:
         # Only public suite names cross into this template, never tenant payloads.
         available = [name for name in SUITE_NAMES
                      if name not in profiles or profiles[name]["occupancyKey"] == "vacant"]
-        response = app.make_response(render_template("apartment_availability.html", suites=available))
+        photos = {}
+        for name in available:
+            saved = g.db.get(AppSetting, "suite-photos|" + name)
+            photos[name] = [p for p in (saved.value or {}).get("photos", []) if p.get("public")] if saved else []
+        response = app.make_response(render_template("apartment_availability.html", suites=available, suite_photos=photos))
         response.headers["Cache-Control"] = "no-store"
         return response
+
+    @app.route("/app/apartments/photos", methods=["GET", "POST"])
+    @access_required("apartments")
+    def apartment_suite_photos():
+        suite = normalize_text(request.values.get("suite"))
+        if suite not in SUITE_NAMES:
+            suite = SUITE_NAMES[0]
+        key = "suite-photos|" + suite
+        saved = g.db.get(AppSetting, key)
+        photos = list((saved.value or {}).get("photos", [])) if saved else []
+        if request.method == "POST":
+            if not user_is_owner(g.current_user):
+                return "Only the owner can manage suite photos.", 403
+            try:
+                from PIL import Image, ImageOps, UnidentifiedImageError
+                uploads = [item for item in request.files.getlist("photos") if item.filename]
+                if not uploads or len(photos) + len(uploads) > 8:
+                    raise ValueError("Choose photos; each suite can have up to eight.")
+                additions = []
+                for upload in uploads:
+                    raw = upload.read(5 * 1024 * 1024 + 1)
+                    if len(raw) > 5 * 1024 * 1024:
+                        raise ValueError("Keep each photo under 5 MB.")
+                    try:
+                        with Image.open(BytesIO(raw)) as source:
+                            if source.format not in {"JPEG", "PNG", "WEBP"} or source.width * source.height > 25000000:
+                                raise ValueError("Use JPG, PNG or WEBP up to 25 megapixels.")
+                            photo = ImageOps.exif_transpose(source).convert("RGB")
+                            photo.thumbnail((1600,1600))
+                            output = BytesIO()
+                            photo.save(output, format="JPEG", quality=82)
+                    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+                        raise ValueError("Invalid photo file.")
+                    additions.append({"id": uuid4().hex, "image": "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii"), "public": request.form.get("public") == "yes"})
+                saved = saved or AppSetting(key=key)
+                saved.value = {"photos": photos + additions}
+                g.db.add(saved)
+                audit("apartments", "Apartments", "suite-photos", suite, key, f"Owner added {len(additions)} suite photos; tenant records unchanged.")
+                g.db.commit()
+                flash("Photos saved. Public photos appear only while the suite is vacant.", "success")
+                return redirect(url_for("apartment_suite_photos", suite=suite))
+            except ValueError as error:
+                flash(str(error), "error")
+        return render_template("apartment_photos.html", page_title="Suite Photos", suite=suite, suite_names=SUITE_NAMES, photos=photos, can_manage=user_is_owner(g.current_user))
 
     @app.route("/vacancies")
     @app.route("/vacancies.html")
@@ -18475,26 +18523,29 @@ def create_app(config: AppConfig | None = None) -> Flask:
         return redirect(url_for("tenant_portal_login"))
 
     def tenant_portal_apartment_records(account: TenantPortalAccount) -> list[ModuleRecord]:
-        return [
+        records = [
             record
             for record in g.db.scalars(
                 select(ModuleRecord)
                 .where(ModuleRecord.module_key == "apartments")
                 .order_by(desc(ModuleRecord.month), desc(ModuleRecord.record_date), desc(ModuleRecord.updated_at))
             ).all()
-            if normalize_text((record.payload or {}).get("suite")) == account.suite
-            and normalize_text((record.payload or {}).get("tenantName")).casefold() == account.tenant_name.casefold()
+            if normalize_text((record.payload or {}).get("tenantName")).casefold() == account.tenant_name.casefold()
         ]
+        anchors = [r for r in records if normalize_text((r.payload or {}).get("suite")) == account.suite]
+        if not anchors:
+            return []
+        identity = apartment_tenant_identity(anchors[0].payload or {})
+        matching = [r for r in records if apartment_tenant_identity(r.payload or {}) == identity]
+        current_suite = normalize_text((matching[0].payload or {}).get("suite")) if matching else account.suite
+        return [r for r in matching if normalize_text((r.payload or {}).get("suite")) == current_suite]
 
     def tenant_portal_document_bundle(record_id: str) -> dict[str, Any] | None:
         account = g.tenant_portal_account
         record = g.db.get(ModuleRecord, record_id)
         if not record or record.module_key != "apartments":
             return None
-        if (
-            normalize_text((record.payload or {}).get("suite")) != account.suite
-            or normalize_text((record.payload or {}).get("tenantName")).casefold() != account.tenant_name.casefold()
-        ):
+        if record.id not in {r.id for r in tenant_portal_apartment_records(account)}:
             return None
         return apartment_document_bundle(record_id)
 
@@ -18502,22 +18553,16 @@ def create_app(config: AppConfig | None = None) -> Flask:
         rows = []
         for record in records:
             profile = apartment_profile(record)
-            rent_paid = parse_amount(profile.get("rentPaid"))
-            bills_paid = parse_amount(profile.get("billsPaid"))
-            total_paid = round(rent_paid + bills_paid, 2)
-            if total_paid <= 0:
-                continue
-            rows.append(
-                {
+            for receipt in apartment_receipt_components(record.payload or {}):
+                rows.append({
                     "id": record.id,
                     "month": profile.get("month") or "Payment record",
-                    "rentPaid": rent_paid,
-                    "billsPaid": bills_paid,
-                    "totalPaid": total_paid,
-                    "paymentDate": profile.get("rentPaymentDate") or profile.get("billPaymentDate") or "",
-                    "reference": profile.get("rentPaymentReference") or profile.get("billPaymentReference") or "",
-                }
-            )
+                    "rentPaid": receipt["amount"] if receipt["kind"] == "Rent" else 0,
+                    "billsPaid": receipt["amount"] if receipt["kind"] == "Monthly bills" else 0,
+                    "totalPaid": receipt["amount"],
+                    "paymentDate": receipt["date"].isoformat() if receipt["date"] else "",
+                    "reference": receipt["reference"],
+                })
         return rows
 
     @app.route("/tenant")
