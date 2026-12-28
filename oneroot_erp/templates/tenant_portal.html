@@ -47,7 +47,8 @@
         <section class="card-grid four tenant-summary-grid">
           <article class="metric-card"><span>Rent Balance</span><strong>{{ profile.rentBalance|currency }}</strong><small>Next due {{ profile.nextRentDueDate or 'Not set' }}</small></article>
           <article class="metric-card"><span>Bills Balance</span><strong>{{ profile.billsBalance|currency }}</strong><small>Bill due {{ profile.billDueDate or 'Not set' }}</small></article>
-          <article class="metric-card warning"><span>Total Outstanding</span><strong>{{ profile.outstanding|currency }}</strong><small>{{ profile.alertLabel }}</small></article>
+          <article class="metric-card"><span>Bill credit held</span><strong>{{ profile.billCreditHeld|currency }}</strong><small>Not reallocated to rent</small></article>
+          <article class="metric-card warning"><span>Net Outstanding</span><strong>{{ profile.outstanding|currency }}</strong><small>Rent and bills less credit held; payments unchanged</small></article>
           <article class="metric-card"><span>Credit Held</span><strong>{{ profile.creditBalance|currency }}</strong><small>Advance payment on account</small></article>
           <article class="metric-card"><span>Paid So Far</span><strong>{{ statement_totals.totalPaid|currency }}</strong><small>Rent {{ statement_totals.rentPaid|currency }} · Bills {{ statement_totals.billsPaid|currency }}</small></article>
         </section>

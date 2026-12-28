@@ -14,6 +14,30 @@ from oneroot_erp.registry import MODULES
 
 
 class ApartmentPortfolioRouteTests(unittest.TestCase):
+    def test_bill_credit_offsets_net_display_without_changing_records(self):
+        db = self.sessions()
+        record = db.get(ModuleRecord, 'demo-tenant')
+        payload = dict(record.payload, rentDue=50, rentPaid=0, billArrearsBroughtForward=0,
+                       waterBill=75, toiletBill=0, sweepingBill=0, billAmountPaid=125)
+        set_module_record_metadata(record, MODULES['apartments'], payload)
+        db.add(TenantPortalAccount(id='portal', suite='Grace', tenant_name='Demo Tenant', username='demo', active=True))
+        db.commit()
+        before = dict(record.payload)
+        with self.client.session_transaction() as session:
+            session['tenant_portal_account_id'] = 'portal'
+        from oneroot_erp.app import apartment_statement_rows, apartment_profile
+        row = apartment_statement_rows(record, [record])[-1]
+        self.assertEqual(row['rentBalance'], 50)
+        self.assertEqual(row['billCreditHeld'], 50)
+        self.assertEqual(row['runningBalance'], 0)
+        self.assertEqual(apartment_profile(record)['outstanding'], 0)
+        for path in ('/app/modules/apartments', '/tenant', '/app/apartments/demo-tenant/statement', '/tenant/documents/statement/demo-tenant'):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn('Bill credit held', response.get_data(as_text=True))
+        db.expire_all()
+        self.assertEqual(db.get(ModuleRecord, 'demo-tenant').payload, before)
+
     def test_suite_photos_private_by_default_and_occupied_never_public(self):
         from PIL import Image
         def picture():

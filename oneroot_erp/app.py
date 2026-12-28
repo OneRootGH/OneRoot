@@ -10651,6 +10651,7 @@ def apartment_profile(record: ModuleRecord) -> dict[str, Any]:
         "billsDue": apartment_bills_due(payload),
         "billsPaid": parse_amount(payload.get("billAmountPaid")),
         "billsBalance": apartment_bills_balance(payload),
+        "billCreditHeld": round(max(parse_amount(payload.get("billAmountPaid")) - apartment_bill_arrears_brought_forward(payload) - apartment_bills_due(payload), 0), 2),
         "billDueDate": normalize_text(payload.get("billDueDate")),
         "billPaymentDate": normalize_text(payload.get("billPaymentDate")),
         "billPaymentMethod": normalize_text(payload.get("billPaymentMethod")),
@@ -11072,7 +11073,10 @@ def apartment_statement_rows(reference_record: ModuleRecord, suite_records: list
             2,
         )
         bills_running_balance = round(max(opening_bill_arrears + bills_due - bills_paid, 0), 2)
-        running_balance = round(rent_running_balance + bills_running_balance, 2)
+        bill_credit_held = round(max(bills_paid - opening_bill_arrears - bills_due, 0), 2)
+        rent_credit_held = round(max(rent_paid + credit_applied - opening_rent_arrears - late_fee - rent_due, 0), 2)
+        # Display the net position without reallocating payments between ledgers.
+        running_balance = round(max(rent_running_balance + bills_running_balance - bill_credit_held - rent_credit_held, 0), 2)
         rows.append(
             {
                 "record": record,
@@ -11090,6 +11094,8 @@ def apartment_statement_rows(reference_record: ModuleRecord, suite_records: list
                 "lateFee": late_fee,
                 "rentBalance": rent_running_balance,
                 "billsBalance": bills_running_balance,
+                "billCreditHeld": bill_credit_held,
+                "creditHeld": round(bill_credit_held + rent_credit_held, 2),
                 "runningBalance": running_balance,
             }
         )
@@ -18578,6 +18584,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             profile["rentBalance"] = final_position["rentBalance"]
             profile["billsBalance"] = final_position["billsBalance"]
             profile["outstanding"] = final_position["runningBalance"]
+            profile["billCreditHeld"] = final_position["billCreditHeld"]
+            profile["creditBalance"] = max(final_position["creditHeld"] - final_position["rentBalance"] - final_position["billsBalance"], 0)
             if final_position["rentBalance"] > 0 and final_position["billsBalance"] > 0:
                 profile["alertLabel"] = "Rent & Bills Outstanding"
             elif final_position["rentBalance"] > 0:

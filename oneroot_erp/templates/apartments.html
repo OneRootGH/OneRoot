@@ -36,7 +36,8 @@
         <dl class="rental-balances">
           <div><dt>Rent owed</dt><dd>{{ item.rentBalance|currency }}</dd></div>
           <div><dt>Monthly bills owed</dt><dd>{{ item.billsBalance|currency }}</dd></div>
-          <div class="rental-balance-total"><dt>Total outstanding</dt><dd>{{ item.outstanding|currency }}</dd></div>
+          {% if item.billCreditHeld > 0 %}<div><dt>Bill credit held</dt><dd>{{ item.billCreditHeld|currency }}</dd></div>{% endif %}
+          <div class="rental-balance-total"><dt>Net outstanding</dt><dd>{{ item.outstanding|currency }}</dd></div>
           {% if item.creditBalance > 0 %}<div><dt>Advance / credit held</dt><dd>{{ item.creditBalance|currency }}</dd></div>{% endif %}
         </dl>
         <div class="rental-suite-actions"><a class="button primary" href="{{ url_for('apartment_payment_form', record_id=item.id) }}">Record payment</a><a class="button subtle" href="{{ url_for('apartment_statement', record_id=item.id) }}" target="_blank" rel="noopener">Statement</a></div>

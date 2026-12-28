@@ -20,7 +20,7 @@
       <small>Rent and monthly bills remain separate</small>
     </article>
     <article class="mini-card">
-      <span>Current Balance</span>
+      <span>Net outstanding</span>
       <strong>{{ totals.balance|currency }}</strong>
       <small>Credit applied {{ totals.creditApplied|currency }}</small>
     </article>
@@ -30,6 +30,8 @@
       <small>After recorded bill payments and prior balances</small>
     </article>
   </section>
+
+  <section class="document-note"><strong>Bill credit held: {{ (statement_rows[-1].billCreditHeld if statement_rows else 0)|currency }}</strong><p>Net outstanding includes credit held for comparison only. Rent and bill payments remain in their original categories; no payment or charge has been changed.</p></section>
 
   <div class="table-wrap">
     <table>
