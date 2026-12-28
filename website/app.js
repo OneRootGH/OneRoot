@@ -1204,7 +1204,14 @@
       return;
     }
 
-    container.innerHTML = items
+    const signature = items.map((item) => item.id).join("|");
+    if (container.dataset.catalogSignature !== signature) {
+      container.dataset.catalogSignature = signature;
+      container.dataset.catalogPage = "0";
+    }
+    const pageCount = Math.ceil(items.length / 6);
+    const page = Math.min(Number(container.dataset.catalogPage || 0), pageCount - 1);
+    container.innerHTML = items.slice(page * 6, page * 6 + 6)
       .map((item) => {
         const isActive = normalizeText(item.id) === normalizeText(selectedId);
         const salesPrice = Number(item.salesPrice || 0);
@@ -1230,6 +1237,25 @@
         `;
       })
       .join("");
+    if (pageCount > 1) {
+      const pager = document.createElement("div");
+      pager.className = "service-catalog-pager";
+      const previous = document.createElement("button");
+      const next = document.createElement("button");
+      const status = document.createElement("span");
+      previous.type = next.type = "button";
+      previous.className = next.className = "button button-secondary";
+      previous.textContent = "Previous";
+      next.textContent = "Next items";
+      previous.disabled = page === 0;
+      next.disabled = page === pageCount - 1;
+      status.textContent = `${page * 6 + 1}-${Math.min(page * 6 + 6, items.length)} of ${items.length}`;
+      status.setAttribute("aria-live", "polite");
+      previous.onclick = () => { container.dataset.catalogPage = String(page - 1); renderServiceQuickPicks(container, items, selectedId, serviceType); };
+      next.onclick = () => { container.dataset.catalogPage = String(page + 1); renderServiceQuickPicks(container, items, selectedId, serviceType); };
+      pager.append(previous, status, next);
+      container.append(pager);
+    }
   }
 
   function renderEquipmentQuickPicks() {

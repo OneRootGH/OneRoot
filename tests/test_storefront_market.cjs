@@ -32,6 +32,35 @@ async function loadPage(filename, query = '', width = 1440, items = catalog) {
   return dom;
 }
 
+for (const [file, prefix, selectId] of [['laundry.html', 'laundry', 'laundryServiceSelect'], ['equipment-rentals.html', 'equipment', 'equipmentItemSelect']]) {
+  test(`${prefix} booking has three short steps, validates details and preserves Back navigation`, async () => {
+    const dom = await loadPage(file, '', 390);
+    const {document: doc} = dom.window;
+    dom.window.eval(fs.readFileSync(path.join(root, 'website/service-flow.js'), 'utf8'));
+    const form = doc.getElementById(`${prefix}BookingForm`);
+    const select = doc.getElementById(selectId);
+    select.innerHTML = '<option value="demo">Demo service</option>';
+    const next = form.querySelector('.service-flow-actions .button-primary:not([type=submit])');
+    const back = form.querySelector('.service-flow-actions .button-secondary');
+    const submit = form.querySelector('[type=submit]');
+    assert.equal(submit.hidden, true);
+    assert.equal(form.querySelector('.service-request-builder').hidden, false);
+    next.click();
+    assert.equal(form.querySelector('.service-request-builder').hidden, true);
+    next.click();
+    assert.equal(submit.hidden, true, 'required details must be completed');
+    doc.getElementById(`${prefix}CustomerName`).value = 'Test customer';
+    doc.getElementById(`${prefix}CustomerPhone`).value = '0500000000';
+    next.click();
+    assert.equal(submit.hidden, false);
+    assert.match(form.querySelector('.service-flow-review').textContent, /Test customer/);
+    back.click();
+    assert.equal(doc.getElementById(`${prefix}CustomerName`).value, 'Test customer');
+    assert.equal(submit.hidden, true);
+    dom.window.close();
+  });
+}
+
 test('food categories exclude other businesses even after clear or an unrelated area URL', async () => {
   const foods = [
     {...catalog[0], id:'food-1', name:'Banku', businessAreaId:'cold-store-groceries', category:'Meals'},
