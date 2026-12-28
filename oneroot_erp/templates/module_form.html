@@ -164,6 +164,15 @@
             <small class="muted form-helper">Choose a saved supplier to reuse their name and business area, or type a new name and add them to Supplier Directory later.</small>
           {% elif definition.key == 'kitchen_recipe_plans' and field.name == 'recipeName' %}
             <input id="kitchen-recipe-name" type="hidden" name="{{ field.name }}" value="{{ payload.get(field.name, '') }}">
+          {% elif definition.key == 'maintenance_records' and field.name == 'assignedTo' %}
+            {% set saved_artisan = payload.get('assignedTo', '') %}
+            <select name="assignedTo" id="maintenance-artisan">
+              <option value="">Select artisan / leave unassigned</option>
+              <option value="Emmanuel" {% if saved_artisan == 'Emmanuel' %}selected{% endif %}>Emmanuel - Electrical - 0541589956</option>
+              <option value="Samuel" {% if saved_artisan == 'Samuel' %}selected{% endif %}>Samuel - Plumbing - 0249577103</option>
+              {% if saved_artisan and saved_artisan not in ['Emmanuel', 'Samuel'] %}<option value="{{ saved_artisan }}" selected>{{ saved_artisan }} (existing assignment)</option>{% endif %}
+            </select>
+            <small class="muted form-helper">Choose Emmanuel for electrical work or Samuel for plumbing. Confirm their availability before scheduling; saving does not call or message them.</small>
           {% elif field.field_type == 'select' %}
             <select name="{{ field.name }}" {% if field.required %}required{% endif %}>
               <option value="">Select {{ field.label }}</option>
@@ -947,6 +956,12 @@
   {% if definition.key == 'maintenance_records' %}
     <script>
       (function () {
+        const artisan = document.getElementById('maintenance-artisan');
+        const vendor = document.querySelector('input[name="vendor"]');
+        const contacts = {Emmanuel: 'Emmanuel - Electrical - 0541589956', Samuel: 'Samuel - Plumbing - 0249577103'};
+        artisan?.addEventListener('change', () => {
+          if (vendor && contacts[artisan.value]) vendor.value = contacts[artisan.value];
+        });
         const laborField = document.querySelector('input[name="laborCost"]');
         const partsField = document.querySelector('input[name="partsCost"]');
         const otherField = document.querySelector('input[name="otherCost"]');

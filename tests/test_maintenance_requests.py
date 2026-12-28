@@ -104,3 +104,16 @@ class MaintenanceRequestTests(unittest.TestCase):
         from oneroot_erp.app import maintenance_amount
         self.assertEqual(maintenance_amount(dict(businessAreaId='home-maintenance-artisans',estimatedCost=90)),0)
         self.assertEqual(maintenance_amount(payload),20)
+        html=self.client.get(f'/app/modules/maintenance_records/{identity}/edit').get_data(as_text=True)
+        self.assertIn('Emmanuel - Electrical - 0541589956',html)
+        self.assertIn('Samuel - Plumbing - 0249577103',html)
+        self.assertIn('Test Artisan (existing assignment)',html)
+        for artisan, phone in [('Emmanuel','0541589956'),('Samuel','0249577103')]:
+            self.client.post(f'/app/modules/maintenance_records/{identity}/edit',data=dict(
+                reportedDate=date.today().isoformat(),businessAreaId='home-maintenance-artisans',
+                issue='Leaking tap',customerCharge=100,priority='Medium',status='In Progress',assignedTo=artisan))
+            db.expire_all()
+            saved=db.get(ModuleRecord,identity).payload
+            self.assertEqual(saved['assignedTo'],artisan)
+            self.assertIn(phone,saved['vendor'])
+            self.assertEqual(sum(e['amount'] for e in saved['maintenancePayments']),100)

@@ -22879,6 +22879,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 asset_rollup(payload)
             elif module_key == "maintenance_records":
                 maintenance_rollup(payload)
+                artisan_contacts = {"Emmanuel": "Emmanuel - Electrical - 0541589956", "Samuel": "Samuel - Plumbing - 0249577103"}
+                if payload.get("assignedTo") in artisan_contacts:
+                    payload["vendor"] = artisan_contacts[payload["assignedTo"]]
                 charge = parse_amount(payload.get("customerCharge"))
                 received = sum(parse_amount(e.get("amount")) for e in payload.get("maintenancePayments", []))
                 if not math.isfinite(charge) or charge < received or charge < 0:
