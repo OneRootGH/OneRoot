@@ -497,6 +497,15 @@
         </button>
       </div>
     </form>
+    {% if definition.key == 'maintenance_records' %}
+    <section class="card" aria-labelledby="artisan-dispatch-heading">
+      <h3 id="artisan-dispatch-heading">Send job to artisan</h3>
+      <p id="artisan-dispatch-help" role="status">Select an artisan and enter the task, location and scheduled date.</p>
+      <label>WhatsApp message preview<textarea id="artisan-dispatch-preview" rows="8" readonly style="width:100%;box-sizing:border-box;overflow-wrap:anywhere"></textarea></label>
+      <a id="artisan-whatsapp" class="button primary" aria-disabled="true" target="_blank" rel="noopener noreferrer">WhatsApp selected artisan</a>
+      <p class="muted">Save the job first if you changed its details. This prepares a message using the form above; it does not save the job, send a message automatically, or confirm the artisan's acceptance. Review the details and press Send in WhatsApp.</p>
+    </section>
+    {% endif %}
 
     {% if payload %}
       <details class="card muted-box">
@@ -507,6 +516,7 @@
   </article>
 {% endblock %}
 {% block scripts %}
+  {% if definition.key == 'maintenance_records' %}<script src="{{ url_for('static', filename='artisan-dispatch.js', v=static_asset_version) }}" defer></script>{% endif %}
   {% if dynamic_category_field %}
     <script>
       (function () {

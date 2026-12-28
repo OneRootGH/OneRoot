@@ -1,0 +1,33 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {JSDOM} = require('jsdom');
+const path = require('node:path');
+
+test('artisan message uses selected phone, current job fields, and excludes private fields', () => {
+  const dom = new JSDOM(`<form id="generic-module-form"><select name="assignedTo"><option></option><option>Emmanuel</option><option>Samuel</option><option>Other</option></select>${['issue','location','scheduledDate','workOrderNumber','customerPhone','notes','customerCharge'].map(n=>`<input name="${n}">`).join('')}</form><a id="artisan-whatsapp"></a><textarea id="artisan-dispatch-preview"></textarea><p id="artisan-dispatch-help"></p>`, {runScripts:'outside-only'});
+  const w=dom.window;
+  const d=w.document;
+  w.eval(fs.readFileSync(path.join(__dirname,'../oneroot_erp/static/artisan-dispatch.js'),'utf8'));
+  const form=d.querySelector('form');
+  const set=(name,value)=>{form.elements.namedItem(name).value=value;form.dispatchEvent(new w.Event('change'));};
+  const link=d.getElementById('artisan-whatsapp');
+  assert.equal(link.hasAttribute('href'),false);
+  set('assignedTo','Emmanuel');set('issue','Repair light & switch');set('location','Medie, Suite A');
+  set('customerPhone','private-phone');set('notes','private-note');set('customerCharge','999');set('workOrderNumber','WO-123');
+  assert.equal(link.hasAttribute('href'),false);
+  set('scheduledDate','2026-12-30');
+  let url=new URL(link.href);
+  assert.equal(url.pathname,'/233541589956');
+  let message=url.searchParams.get('text');
+  for (const text of ['WO-123','Repair light & switch','Medie, Suite A','30/12/2026']) assert.ok(message.includes(text));
+  for (const text of ['private-phone','private-note','999']) assert.ok(!message.includes(text));
+  assert.equal(d.getElementById('artisan-dispatch-preview').value,message);
+  set('assignedTo','Samuel');
+  url=new URL(link.href);
+  assert.equal(url.pathname,'/233249577103');
+  assert.ok(url.searchParams.get('text').includes('plumbing'));
+  set('location','');assert.equal(link.hasAttribute('href'),false);
+  set('location','Medie');set('assignedTo','Other');assert.equal(link.hasAttribute('href'),false);
+  dom.window.close();
+});
