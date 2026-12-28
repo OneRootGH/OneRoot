@@ -34,22 +34,41 @@
       <form id="artisanEnquiry">
         <label>Service<select name="service" required><option value="">Choose a service</option><option>Plumbing</option><option>Electrical</option><option>AC servicing</option><option>Tiling</option><option>Painting</option><option>General repairs</option><option>Maintenance package</option></select></label>
         <label>Your name<input name="customer" required maxlength="100" autocomplete="name"></label>
+        <label>Phone number<input name="phone" type="tel" required maxlength="20" autocomplete="tel"></label>
+        <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
         <label>Area / landmark<input name="area" required maxlength="180" placeholder="For example: Medie, near the main road"></label>
         <label>What needs fixing?<textarea name="issue" required maxlength="1500" rows="3"></textarea></label>
         <label>Preferred visit date (optional)<input type="date" name="visit"></label>
-        <button type="submit">Continue in WhatsApp</button>
-        <small>You will review and send the enquiry in WhatsApp. Please do not include tenant IDs, passwords or other private documents.</small>
+        <button type="submit">Send request to OneRoot</button>
+        <p id="requestStatus" role="status" aria-live="polite"></p>
+        <small>Your contact and job details will be saved privately for OneRoot staff to arrange a quote and follow up. This is an enquiry, not a confirmed booking or payment. Please do not include tenant IDs, passwords or other private documents.</small>
       </form>
       <p><a href="tel:0544995005">Or call OneRoot: 0544995005</a></p>
     </section>
   </div>
 </main>
 <script>
-document.getElementById('artisanEnquiry').addEventListener('submit', function(event) {
+const requestId = crypto.randomUUID().replaceAll('-', '');
+let saved = false;
+document.getElementById('artisanEnquiry').addEventListener('submit', async function(event) {
   event.preventDefault();
+  if (saved) return;
+  const button = this.querySelector('button');
+  const status = document.getElementById('requestStatus');
   const data = new FormData(this);
-  const message = `Hello OneRoot, I would like to enquire about home maintenance.\nService: ${data.get('service')}\nName: ${data.get('customer')}\nArea: ${data.get('area')}\nJob: ${data.get('issue')}\nPreferred date: ${data.get('visit') || 'To agree'}\nPlease confirm availability and an itemised quote, including any booking fee.`;
-  window.location.href = 'https://wa.me/233544995005?text=' + encodeURIComponent(message);
+  button.disabled = true;
+  status.textContent = 'Sending your request...';
+  try {
+    const response = await fetch('/api/public/maintenance', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...Object.fromEntries(data),requestId})});
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.message || 'Request could not be saved.');
+    saved = true;
+    status.textContent = `Request received: ${result.reference}. OneRoot will contact you to confirm the quote and visit. No payment has been taken.`;
+    button.textContent = 'Request received';
+  } catch (error) {
+    status.textContent = error.message + ' Please try again or call OneRoot. Retrying this request will not create a duplicate.';
+    button.disabled = false;
+  }
 });
 </script>
 </body></html>

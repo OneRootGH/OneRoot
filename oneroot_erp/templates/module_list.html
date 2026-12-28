@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
+{% if definition.key == 'maintenance_records' %}
+<section class="card"><h3>Customer repairs & artisan jobs</h3><p>Website requests arrive here automatically. Open Edit to assign an artisan, schedule work and update progress. Agree the Customer Charge before collecting payment. Actual Cost is a job cost, not a customer payment; do not record the same cost again as an expense.</p><a class="button subtle" href="{{ url_for('module_list', module_key='maintenance_records', area='home-maintenance-artisans') }}">Customer maintenance requests</a></section>
+{% endif %}
 {% if definition.key == 'asset_procurement_services' %}{% include 'asset_procurement_intro.html' %}{% endif %}
   {% if definition.key == 'workforce_attendance' %}
   <section class="card"><div class="card-header"><h3>Staff Reporting Today</h3><a class="button subtle" href="{{ url_for('module_list', module_key='staff_reporting_schedule') }}">Weekly Reporting Timetable</a></div>
@@ -776,6 +779,7 @@
                   <span class="table-secondary">Cost {{ (record.payload.get('purchaseCost', 0))|currency }} · Dep {{ (record.payload.get('accumulatedDepreciation', 0))|currency }}</span>
                 {% elif definition.key == 'maintenance_records' %}
                   <span class="table-secondary">{{ record.payload.get('workOrderNumber', 'No work order ref') }} · Est {{ (record.payload.get('estimatedCost', 0))|currency }}</span>
+                  {% if record.business_area_id == 'home-maintenance-artisans' %}<span class="table-secondary">{{ record.payload.get('customerName', '') }} · {{ record.payload.get('customerPhone', '') }} · Artisan: {{ record.payload.get('assignedTo') or record.payload.get('vendor') or 'Not assigned' }} · Agreed charge {{ record.payload.get('customerCharge', 0)|currency }}</span>{% endif %}
                 {% elif definition.key == 'tenant_portal_requests' %}
                   <span class="table-secondary">{{ record.payload.get('suite', 'Suite') }} · {{ record.payload.get('requestType', 'Request') }} · {{ record.payload.get('priority', 'Medium') }}</span>
                 {% elif definition.key == 'customer_service_cases' %}
@@ -841,6 +845,9 @@
                 {% if definition.editable %}
                   <div class="row-actions">
                     <a class="table-link" href="{{ url_for('module_form', module_key=definition.key, record_id=record.id) }}">Edit</a>
+                    {% if definition.key == 'maintenance_records' and record.business_area_id == 'home-maintenance-artisans' %}
+                    <a class="table-link" href="{{ url_for('maintenance_payments', record_id=record.id) }}">Payments / Receipt</a>
+                    {% endif %}
                     {% if definition.key == 'staff_documents' %}
                       {% set onboarding_profile_id = record.payload.get('onboardingProfileId') %}
                       {% if onboarding_profile_id %}

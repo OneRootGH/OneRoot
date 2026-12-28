@@ -7755,7 +7755,7 @@ def daily_shop_mobile_money_collections(db, day):
         ModuleRecord.module_key.in_(["kitchen_orders", "laundry_tickets", "equipment_rental_bookings"]),
         and_(ModuleRecord.record_date == day, ModuleRecord.module_key.in_(["sales", "customer_credit_accounts"]))
     ))).all()
-    generated = {"pos-summary", "bread-pos-summary", "laundry-payment", "equipment-rental-payment", "kitchen-order-payment", "mobile-money-transaction"}
+    generated = {"pos-summary", "bread-pos-summary", "laundry-payment", "equipment-rental-payment", "kitchen-order-payment", "mobile-money-transaction", "maintenance-payment"}
     for record in records:
         p = record.payload or {}
         if record.module_key in {"kitchen_orders", "laundry_tickets", "equipment_rental_bookings"}:
@@ -7907,7 +7907,7 @@ def daily_cash_movement_context(db, day):
         for payment in service_payment_entries(service.module_key, service.payload or {}):
             if parse_date(payment.get("paymentDate")) == day and normalize_text(payment.get("paymentMethod")).lower() in POS_CASH_PAYMENT_METHODS:
                 add("Service cash collected", "foodCash", parse_amount(payment.get("amountPaid")), service.id)
-    generated = {"pos-summary", "bread-pos-summary", "laundry-payment", "equipment-rental-payment", "kitchen-order-payment", "mobile-money-transaction"}
+    generated = {"pos-summary", "bread-pos-summary", "laundry-payment", "equipment-rental-payment", "kitchen-order-payment", "mobile-money-transaction", "maintenance-payment"}
     for sale in [r for r in records if r.module_key == "sales"]:
         p = sale.payload or {}
         source = normalize_text(p.get("sourceType"))
@@ -9528,6 +9528,8 @@ def recurring_control_status(payload: dict[str, Any]) -> str:
 def maintenance_amount(payload: dict[str, Any]) -> float:
     maintenance_rollup(payload)
     actual_cost = parse_amount(payload.get("actualCost"))
+    if payload.get("businessAreaId") == "home-maintenance-artisans":
+        return max(actual_cost, 0)
     return actual_cost if actual_cost > 0 else parse_amount(payload.get("estimatedCost"))
 
 
@@ -18880,6 +18882,118 @@ def create_app(config: AppConfig | None = None) -> Flask:
             }
         )
 
+    @app.route("/api/public/maintenance", methods=["POST"])
+    def public_maintenance_request():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify(ok=False, message="Enter your request details."), 400
+        origin = request.headers.get("Origin")
+        if origin and origin.rstrip("/") != request.host_url.rstrip("/"):
+            return jsonify(ok=False, message="Please use the OneRoot website."), 403
+        token = normalize_text(data.get("requestId"))
+        services = {"Plumbing", "Electrical", "AC servicing", "Tiling", "Painting", "General repairs", "Maintenance package"}
+        values = {key: normalize_text(data.get(key)) for key in ("service", "customer", "phone", "area", "issue", "visit")}
+        if (not re.fullmatch(r"[a-f0-9]{32}", token) or data.get("website")
+                or values["service"] not in services
+                or not 1 <= len(values["customer"]) <= 100
+                or not re.fullmatch(r"\+?[0-9 ()-]{9,20}", values["phone"])
+                or not 1 <= len(values["area"]) <= 180 or not 1 <= len(values["issue"]) <= 1500
+                or (values["visit"] and (not parse_date(values["visit"]) or parse_date(values["visit"]) < current_local_datetime().date()))):
+            return jsonify(ok=False, message="Check the service, name, phone, location, job details and visit date."), 400
+        identity = "maintenance-web-" + token
+        existing = g.db.get(ModuleRecord, identity)
+        if existing:
+            return jsonify(ok=True, reference=(existing.payload or {}).get("workOrderNumber"))
+        recent = g.db.scalars(select(ModuleRecord).where(ModuleRecord.module_key == "maintenance_records",
+            ModuleRecord.created_at >= datetime.utcnow() - timedelta(hours=1))).all()
+        if sum(1 for row in recent if (row.payload or {}).get("customerPhone") == values["phone"]) >= 5:
+            return jsonify(ok=False, message="Several requests are already received. Please call OneRoot for help."), 429
+        payload = dict(id=identity, reportedDate=current_local_datetime().date().isoformat(),
+            workOrderNumber=f"WO-{current_local_datetime().strftime('%Y%m%d')}-{token[:8].upper()}",
+            businessAreaId="home-maintenance-artisans", requestSource="Customer", workOrderType="Corrective",
+            customerName=values["customer"], customerPhone=values["phone"], location=values["area"],
+            assetItem=values["service"], issue=values["issue"][:240], priority="Medium", status="Open",
+            notes="Website enquiry. Preferred visit: " + (values["visit"] or "To agree") + ". Confirm scope, artisan, appointment and quote with customer.\nJob details: " + values["issue"])
+        maintenance_rollup(payload)
+        record = ModuleRecord(id=identity, module_key="maintenance_records", created_at=datetime.utcnow())
+        set_module_record_metadata(record, MODULES["maintenance_records"], payload)
+        g.db.add(record)
+        audit("maintenance_records", "Maintenance & Work Orders", "create", record.title, record.id, "Public website enquiry; no payment or booking confirmed.")
+        try:
+            g.db.commit()
+        except IntegrityError:
+            g.db.rollback()
+            saved = g.db.get(ModuleRecord, identity)
+            if not saved:
+                raise
+        return jsonify(ok=True, reference=payload["workOrderNumber"])
+
+    @app.route("/app/maintenance/<record_id>/payments", methods=["GET", "POST"])
+    @login_required
+    def maintenance_payments(record_id):
+        access_response = enforce_module_access("maintenance_records")
+        if access_response:
+            return access_response
+        record = g.db.scalar(select(ModuleRecord).where(ModuleRecord.id == record_id,
+            ModuleRecord.module_key == "maintenance_records").with_for_update().execution_options(populate_existing=True))
+        if not record or record.business_area_id != "home-maintenance-artisans":
+            abort(404)
+        payload = dict(record.payload or {})
+        entries = list(payload.get("maintenancePayments") or [])
+        total = round(sum(parse_amount(e.get("amount")) for e in entries), 2)
+        due = round(parse_amount(payload.get("customerCharge")), 2)
+        session.setdefault("maintenanceCsrf", uuid4().hex)
+        if request.method == "POST":
+            if request.form.get("csrf") != session["maintenanceCsrf"]:
+                abort(400)
+            token = normalize_text(request.form.get("paymentId"))
+            if not re.fullmatch(r"[a-f0-9]{32}", token):
+                abort(400)
+            identity = "maintenance-payment-" + token
+            if g.db.get(ModuleRecord, identity):
+                flash("This payment was already recorded; no duplicate was added.", "success")
+                return redirect(url_for("maintenance_payments", record_id=record.id))
+            amount = round(parse_amount(request.form.get("amount")), 2)
+            paid_date = parse_date(request.form.get("paymentDate"))
+            method = normalize_text(request.form.get("paymentMethod"))
+            desk = normalize_text(request.form.get("cashDesk"))
+            if (not math.isfinite(amount) or amount <= 0 or not math.isfinite(due) or amount > round(due-total, 2)
+                    or not paid_date or paid_date > current_local_datetime().date()
+                    or method not in {"Cash", "Mobile Money", "Bank Transfer"}
+                    or (method == "Cash" and desk not in {"groceries", "food"})
+                    or request.form.get("confirmed") != "yes"):
+                flash("Enter a positive payment within the agreed balance, a valid collection date, payment method and receiving shop for cash. Confirm the money was received.", "error")
+                return redirect(url_for("maintenance_payments", record_id=record.id))
+            entry = dict(id=token, amount=amount, paymentDate=paid_date.isoformat(), paymentMethod=method,
+                receivedBy=g.current_user.full_name or g.current_user.username,
+                reference=normalize_text(request.form.get("reference"))[:200], createdAt=datetime.utcnow().isoformat())
+            entries.append(entry)
+            payload["maintenancePayments"] = entries
+            set_module_record_metadata(record, MODULES["maintenance_records"], payload)
+            cash = ModuleRecord(id=identity, module_key="cashbook_entries", created_at=datetime.utcnow())
+            cash_payload = dict(id=identity, date=paid_date.isoformat(), businessAreaId="home-maintenance-artisans",
+                accountName=pos_payment_cashbook_account(method), entryType="Cash In", amount=amount,
+                paymentMethod=method, cashDesk=desk if method == "Cash" else "", reference=identity,
+                sourceType="maintenance-payment", notes=f"Maintenance collection {payload.get('workOrderNumber')} · {entry['receivedBy']}")
+            set_module_record_metadata(cash, MODULES["cashbook_entries"], cash_payload)
+            g.db.add(cash)
+            upsert_generated_sale(g.db, reference=identity, sale_date=paid_date,
+                business_area_id="home-maintenance-artisans", amount=amount, source_type="maintenance-payment",
+                source_label="Maintenance Customer Payment", note=f"Collection for {payload.get('workOrderNumber')}. Job costs tracked separately in Maintenance; do not enter this collection again.")
+            audit("maintenance_records", "Maintenance & Work Orders", "payment", record.title, record.id,
+                f"Received {amount:.2f} by {method} on {paid_date}; payment {token}.")
+            try:
+                g.db.commit()
+            except IntegrityError:
+                g.db.rollback()
+                if not g.db.get(ModuleRecord, identity):
+                    raise
+            flash("Payment recorded once in the job, Sales and Cashbook.", "success")
+            return redirect(url_for("maintenance_payments", record_id=record.id))
+        return render_template("maintenance_payments.html", page_title="Maintenance Payments / Receipt",
+            record=record, entries=entries, total=total, due=due, balance=max(round(due-total, 2), 0),
+            csrf=session["maintenanceCsrf"], payment_id=uuid4().hex, today=current_local_datetime().date().isoformat())
+
     @app.route("/api/leads", methods=["POST"])
     @app.route("/api/public/leads", methods=["POST"])
     def public_capture_lead():
@@ -22673,7 +22787,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if module_key == "customer_prepaid" and record:
                 flash("Posted prepaid entries cannot be edited. Record an owner-approved refund or a new transaction instead.", "error")
                 return redirect(url_for("module_list", module_key=module_key))
-            if module_key == "cashbook_entries" and record and normalize_text(record.reference).startswith(("prepaid|", "cash-control|")):
+            if module_key == "cashbook_entries" and record and normalize_text(record.reference).startswith(("prepaid|", "cash-control|", "maintenance-payment-")):
                 flash("This Cashbook entry is linked to customer prepaid money and cannot be edited independently.", "error")
                 return redirect(url_for("module_list", module_key=module_key))
             for field in definition.fields:
@@ -22765,6 +22879,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 asset_rollup(payload)
             elif module_key == "maintenance_records":
                 maintenance_rollup(payload)
+                charge = parse_amount(payload.get("customerCharge"))
+                received = sum(parse_amount(e.get("amount")) for e in payload.get("maintenancePayments", []))
+                if not math.isfinite(charge) or charge < received or charge < 0:
+                    return "The agreed customer charge must be non-negative and cannot be less than payments received.", 400
+                if received and payload.get("businessAreaId") != "home-maintenance-artisans":
+                    return "A paid customer work order must keep its maintenance business area.", 400
             elif module_key == "knowledge_base":
                 knowledge_rollup(payload)
             elif module_key == "workforce_attendance":
@@ -23877,7 +23997,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
         if not record or record.module_key != module_key:
             flash("That record could not be found.", "error")
             return redirect(url_for("module_list", module_key=module_key))
-        if module_key == "cashbook_entries" and normalize_text(record.reference).startswith(("prepaid|", "cash-control|")):
+        if module_key == "maintenance_records" and (record.payload or {}).get("maintenancePayments"):
+            flash("Paid maintenance jobs are retained for audit. Update the job rather than deleting payment history.", "error")
+            return redirect(url_for("module_list", module_key=module_key))
+        if module_key == "cashbook_entries" and normalize_text(record.reference).startswith(("prepaid|", "cash-control|", "maintenance-payment-")):
             flash("Linked controlled Cashbook entries cannot be deleted independently.", "error")
             return redirect(url_for("module_list", module_key=module_key))
         if (record.payload or {}).get("linkedCashMovementId"):

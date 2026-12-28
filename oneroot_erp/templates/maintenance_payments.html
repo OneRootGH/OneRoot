@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card" id="maintenance-receipt">
+  <p class="eyebrow">Maintenance customer account</p>
+  <h2>{{ record.payload.get('workOrderNumber') }}</h2>
+  <p>{{ record.payload.get('customerName', '') }} · {{ record.payload.get('customerPhone', '') }}</p>
+  <p>{{ record.payload.get('issue') }} · {{ record.payload.get('location', '') }}</p>
+  <p>Status: {{ record.payload.get('status') }} · Artisan: {{ record.payload.get('assignedTo') or record.payload.get('vendor') or 'Not assigned' }}</p>
+  <p>Agreed charge: <strong>{{ due|currency }}</strong> · Received: <strong>{{ total|currency }}</strong> · Balance: <strong>{{ balance|currency }}</strong></p>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Amount</th><th>Method / Reference</th><th>Received by</th></tr></thead><tbody>
+  {% for entry in entries %}<tr><td>{{ entry.paymentDate }}</td><td>{{ entry.amount|currency }}</td><td>{{ entry.paymentMethod }} {{ entry.reference }}</td><td>{{ entry.receivedBy }}</td></tr>{% else %}<tr><td colspan="4">No payments recorded.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="card no-print">
+  <div class="toolbar"><a class="button subtle" href="{{ url_for('module_list', module_key='maintenance_records', area='home-maintenance-artisans') }}">Work orders</a><a class="button subtle" href="{{ url_for('module_form', module_key='maintenance_records', record_id=record.id) }}">Edit job / agreed charge</a><button class="button subtle" type="button" onclick="window.print()">Print account / receipt</button></div>
+  <h3>Record money received</h3>
+  <p>Only record money actually received by OneRoot. Cash goes to the selected shop; Mobile Money goes to the collection merchant wallet; Bank Transfer goes to the business bank. Do not re-enter this payment in Sales or Cashbook.</p>
+  <p>Record the job's actual costs in the work order, not again as an expense. This screen does not pay the artisan or transfer money.</p>
+  {% if balance > 0 %}
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="paymentId" value="{{ payment_id }}">
+    <label>Collection date<input type="date" name="paymentDate" value="{{ today }}" max="{{ today }}" required></label>
+    <label>Amount received<input type="number" name="amount" min="0.01" step="0.01" max="{{ balance }}" required></label>
+    <label>Payment method<select name="paymentMethod" required><option value="">Select method</option><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></label>
+    <label>Cash received at (required for cash)<select name="cashDesk"><option value="">Not cash</option><option value="groceries">Groceries & More</option><option value="food">Cold Store & Kitchen</option></select></label>
+    <label>Reference<input name="reference" maxlength="200"></label>
+    <label><span><input type="checkbox" name="confirmed" value="yes" required> I confirm this money was received.</span></label>
+    <button class="button primary" type="submit">Save payment once</button>
+  </form>
+  {% else %}<p>Set the agreed customer charge in Edit before collecting a payment, or this account is fully paid.</p>{% endif %}
+</section>
+<style>@media print{body .sidebar,body .topbar,body .no-print{display:none!important}#maintenance-receipt{box-shadow:none;width:100%;max-width:100%;overflow-wrap:anywhere}#maintenance-receipt table{width:100%;table-layout:fixed}#maintenance-receipt td{white-space:normal;overflow-wrap:anywhere}}</style>
+{% endblock %}
