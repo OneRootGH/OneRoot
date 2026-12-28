@@ -80,6 +80,32 @@ test('food categories exclude other businesses even after clear or an unrelated 
   dom.window.close();
 });
 
+test('food uses six-item pages and short checkout steps without sending an order', async () => {
+  const items = catalog.slice(0, 14).map(item => ({...item, businessAreaId:'cold-store-groceries', category:'Meals'}));
+  const dom = await loadPage('food.html', '', 390, items);
+  const doc = dom.window.document;
+  assert.equal(doc.querySelectorAll('#catalogGrid .catalog-card').length, 6);
+  doc.querySelector('[data-catalog-page="2"]').click();
+  assert.match(doc.querySelector('#catalogResultsMeta').textContent, /7.*12/);
+  dom.window.eval(fs.readFileSync(path.join(root, 'website/food-flow.js'), 'utf8'));
+  const form = doc.getElementById('checkoutForm');
+  const next = form.querySelector('.food-checkout-actions .button-primary:not([type=submit])');
+  const submit = doc.getElementById('submitOrderBtn');
+  next.click();
+  assert.match(form.querySelector('.food-checkout-progress').textContent, /Step 1/);
+  doc.getElementById('customerNameInput').value = 'Test customer';
+  doc.getElementById('customerPhoneInput').value = '0500000000';
+  next.click();
+  assert.match(form.querySelector('.food-checkout-progress').textContent, /Step 2/);
+  next.click();
+  assert.equal(submit.hidden, false);
+  assert.match(form.querySelector('.food-review-summary').textContent, /Test customer/);
+  form.querySelector('.food-checkout-actions .button-secondary').click();
+  assert.equal(submit.hidden, true);
+  assert.equal(doc.getElementById('customerNameInput').value, 'Test customer');
+  dom.window.close();
+});
+
 test('shop displays 24 products per page and accessible numbered navigation', async () => {
   const dom = await loadPage('shop.html');
   const doc = dom.window.document;

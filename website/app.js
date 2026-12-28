@@ -1946,8 +1946,8 @@
     }
 
     const filteredItems = getFilteredCatalog();
-    const pageSize = 24;
-    const paginated = isShopStorefront();
+    const pageSize = isFoodMenu() ? 6 : 24;
+    const paginated = isShopStorefront() || isFoodMenu();
     const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
     state.catalogPage = Math.min(state.catalogPage, pageCount);
     if (paginated) {
