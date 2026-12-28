@@ -18,5 +18,12 @@
 .food-menu-page .checkout-block{padding:16px}
 .food-menu-page .checkout-block .step-number{display:none}
 .food-menu-page .catalog-toolbar label:has(#catalogAreaFilter){display:none}
+.food-menu-page h1,.food-menu-page h2,.food-menu-page h3,.food-menu-page strong,.food-menu-page .button,.food-menu-page .filter-chip{font-family:'Atkinson Hyperlegible',Verdana,sans-serif}
+.food-menu-page .shop-layout>.order-guide-panel{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;grid-column:1/-1;position:static}
+.food-menu-page .order-guide-panel>.order-guide-card:first-child{flex:1 0 100%;min-width:0}
+.food-menu-page .order-guide-panel>details{flex:1 1 240px;min-height:0;align-self:flex-start}
+.food-menu-page #catalogQuickFilters{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:10px;padding-bottom:8px;max-width:100%}
+.food-menu-page #catalogQuickFilters .filter-chip{display:flex;flex:0 0 auto;width:auto;max-width:250px;gap:18px;font-size:18px}
+.food-menu-page .catalog-card,.food-menu-page .catalog-panel,.food-menu-page .cart-panel{font-family:'Atkinson Hyperlegible',Verdana,sans-serif}
 @media(max-width:1024px){.food-menu-page .order-guide-panel{position:static}.food-menu-page .filter-chip-row{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;max-width:100%;padding-bottom:10px}.food-menu-page .filter-chip-row button{flex:0 0 auto;width:auto;max-width:240px}.food-menu-page .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.food-menu-page .catalog-grid{gap:10px}.food-menu-page .catalog-card{min-width:0}.food-menu-page .checkout-fields{grid-template-columns:1fr}.food-menu-page .catalog-card h3{font-size:18px}.food-menu-page .page-hero{padding:18px}.food-menu-page .market-pagination{flex-wrap:wrap}}
