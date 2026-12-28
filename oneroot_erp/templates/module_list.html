@@ -779,6 +779,7 @@
                   <span class="table-secondary">Cost {{ (record.payload.get('purchaseCost', 0))|currency }} · Dep {{ (record.payload.get('accumulatedDepreciation', 0))|currency }}</span>
                 {% elif definition.key == 'maintenance_records' %}
                   <span class="table-secondary">{{ record.payload.get('workOrderNumber', 'No work order ref') }} · Est {{ (record.payload.get('estimatedCost', 0))|currency }}</span>
+                  <span class="table-secondary">Artisan dispatch: {{ record.payload.get('artisanDispatchStatus') or 'Not Sent' }}{% if record.payload.get('artisanDispatchUpdatedBy') %} · {{ record.payload.get('artisanDispatchUpdatedBy') }}{% endif %}</span>
                   {% if record.business_area_id == 'home-maintenance-artisans' %}<span class="table-secondary">{{ record.payload.get('customerName', '') }} · {{ record.payload.get('customerPhone', '') }} · Artisan: {{ record.payload.get('assignedTo') or record.payload.get('vendor') or 'Not assigned' }} · Agreed charge {{ record.payload.get('customerCharge', 0)|currency }}</span>{% endif %}
                 {% elif definition.key == 'tenant_portal_requests' %}
                   <span class="table-secondary">{{ record.payload.get('suite', 'Suite') }} · {{ record.payload.get('requestType', 'Request') }} · {{ record.payload.get('priority', 'Medium') }}</span>

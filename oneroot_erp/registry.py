@@ -2248,6 +2248,8 @@ MODULES: dict[str, ModuleDefinition] = {
             FieldDefinition("priority", "Priority", "select", True, MAINTENANCE_PRIORITIES),
             FieldDefinition("status", "Status", "select", True, MAINTENANCE_STATUSES),
             FieldDefinition("assignedTo", "Assigned To", "text"),
+            FieldDefinition("artisanDispatchStatus", "Artisan Dispatch / Response", "select", False, [("Not Sent", "Not Sent"), ("Sent", "Sent"), ("Accepted", "Accepted"), ("Declined", "Declined")]),
+            FieldDefinition("artisanDispatchNote", "Dispatch / Response Note", "textarea"),
             FieldDefinition("scheduledDate", "Scheduled Date", "date"),
             FieldDefinition("dueDate", "Due Date", "date"),
             FieldDefinition("completedDate", "Completed Date", "date"),

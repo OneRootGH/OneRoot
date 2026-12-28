@@ -504,6 +504,9 @@
       <label>WhatsApp message preview<textarea id="artisan-dispatch-preview" rows="8" readonly style="width:100%;box-sizing:border-box;overflow-wrap:anywhere"></textarea></label>
       <a id="artisan-whatsapp" class="button primary" aria-disabled="true" target="_blank" rel="noopener noreferrer">WhatsApp selected artisan</a>
       <p class="muted">Save the job first if you changed its details. This prepares a message using the form above; it does not save the job, send a message automatically, or confirm the artisan's acceptance. Review the details and press Send in WhatsApp.</p>
+      <p><strong>Recorded dispatch: {{ payload.get('artisanDispatchStatus') or 'Not Sent' }}</strong>{% if payload.get('artisanDispatchUpdatedAt') %} · {{ payload.get('artisanDispatchUpdatedAt') }} · {{ payload.get('artisanDispatchUpdatedBy') }}{% endif %}</p>
+      <p>After actually sending the message, set <strong>Artisan Dispatch / Response</strong> above to <strong>Sent</strong> and save. When the artisan replies, select <strong>Accepted</strong> or <strong>Declined</strong>, add their response and save. Reassigning a dispatched job resets it to Not Sent without removing history. Opening WhatsApp alone never updates this status.</p>
+      {% if payload.get('artisanDispatchHistory') %}<details><summary>Dispatch history</summary><div class="table-wrap"><table><thead><tr><th>Recorded</th><th>Artisan</th><th>Status</th><th>Staff</th><th>Note</th></tr></thead><tbody>{% for event in payload.get('artisanDispatchHistory') %}<tr><td>{{ event.recordedAt }}</td><td>{{ event.artisan }}</td><td>{{ event.status }}</td><td>{{ event.recordedBy }}</td><td>{{ event.note }}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}
     </section>
     {% endif %}
 

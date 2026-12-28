@@ -22,7 +22,7 @@ from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
 from zoneinfo import ZoneInfo
 
-from flask import Flask, Response, flash, g, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
+from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from sqlalchemy import and_, create_engine, desc, func, inspect, or_, select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
@@ -30,6 +30,7 @@ from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 from .config import AppConfig, load_config
 from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, quote as black_friday_quote
 from .asset_procurement import calculate_case
+from .maintenance_dispatch import record_dispatch
 from .asset_procurement import SERVICE_FIELDS as ASSET_SERVICE_FIELDS
 from .ai_closing import prepare_due_closings
 from .staff_roster import ensure_reporting_schedule, reporting_rows, reporting_form_errors
@@ -22879,6 +22880,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 asset_rollup(payload)
             elif module_key == "maintenance_records":
                 maintenance_rollup(payload)
+                dispatch_error = record_dispatch(payload, record_payload,
+                    g.current_user.full_name or g.current_user.username, current_local_datetime().isoformat())
+                if dispatch_error:
+                    return dispatch_error, 400
                 artisan_contacts = {"Emmanuel": "Emmanuel - Electrical - 0541589956", "Samuel": "Samuel - Plumbing - 0249577103"}
                 if payload.get("assignedTo") in artisan_contacts:
                     payload["vendor"] = artisan_contacts[payload["assignedTo"]]
@@ -23161,6 +23166,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             asset_rollup(record_payload)
         elif module_key == "maintenance_records":
             maintenance_rollup(record_payload)
+            record_payload.setdefault("artisanDispatchStatus", "Not Sent")
         elif module_key == "knowledge_base":
             knowledge_rollup(record_payload)
         elif module_key == "workforce_attendance":

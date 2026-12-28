@@ -117,3 +117,16 @@ class MaintenanceRequestTests(unittest.TestCase):
             self.assertEqual(saved['assignedTo'],artisan)
             self.assertIn(phone,saved['vendor'])
             self.assertEqual(sum(e['amount'] for e in saved['maintenancePayments']),100)
+        before=dict(saved)
+        for status in ('Sent','Accepted','Declined'):
+            update=dict(before,artisanDispatchStatus=status,artisanDispatchNote='Staff verified response',
+                        location='Medie',scheduledDate=date.today().isoformat())
+            response=self.client.post(f'/app/modules/maintenance_records/{identity}/edit',data={k:v for k,v in update.items() if not isinstance(v,(dict,list))})
+            self.assertEqual(response.status_code,302)
+            db.expire_all()
+            current=db.get(ModuleRecord,identity).payload
+            self.assertEqual(current['artisanDispatchStatus'],status)
+            self.assertEqual(current['artisanDispatchUpdatedBy'],'Test Owner')
+            self.assertEqual(current['maintenancePayments'],before['maintenancePayments'])
+            self.assertEqual(current['customerCharge'],before['customerCharge'])
+        self.assertEqual(len(current['artisanDispatchHistory']),3)
