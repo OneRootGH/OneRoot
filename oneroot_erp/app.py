@@ -18937,6 +18937,25 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 raise
         return jsonify(ok=True, reference=payload["workOrderNumber"])
 
+    @app.route("/app/wholesale/<record_id>/<document_kind>")
+    @access_required("wholesale_orders")
+    def wholesale_document(record_id, document_kind):
+        if document_kind not in {"quotation", "delivery-note"}:
+            abort(404)
+        record = g.db.get(ModuleRecord, record_id)
+        if not record or record.module_key != 'wholesale_orders':
+            abort(404)
+        payload = record.payload or {}
+        creator = g.db.scalar(select(AuditLog).where(AuditLog.module_key=='wholesale_orders',
+            AuditLog.record_id==record.id, AuditLog.action=='create').order_by(AuditLog.created_at.asc()))
+        served_by = payload.get('servedBy') or (creator.actor_name if creator else '') or 'Not recorded'
+        title = 'Wholesale Quotation' if document_kind == 'quotation' else 'Wholesale Delivery Note'
+        return render_template('wholesale_document.html', page_title=title, document_title=title,
+            document_label=title, document_subtitle=payload.get('reference') or record.id,
+            record=record, payload=payload, items=payload.get('wholesaleItems') or [],
+            served_by=served_by, delivery=document_kind=='delivery-note',
+            back_url=url_for('module_list',module_key='wholesale_orders'))
+
     @app.route("/app/maintenance/follow-ups")
     @access_required("maintenance_records")
     def maintenance_followups_page():
@@ -23167,6 +23186,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 for message in form_errors:
                     flash(message, "error")
             else:
+                if module_key == 'wholesale_orders':
+                    payload.setdefault('servedBy', g.current_user.full_name or g.current_user.username)
                 if not record:
                     record = ModuleRecord(id=payload["id"], module_key=module_key, created_at=datetime.utcnow())
                     g.db.add(record)

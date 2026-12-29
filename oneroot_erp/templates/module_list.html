@@ -849,6 +849,10 @@
                 {% if definition.editable %}
                   <div class="row-actions">
                     <a class="table-link" href="{{ url_for('module_form', module_key=definition.key, record_id=record.id) }}">Edit</a>
+                    {% if definition.key == 'wholesale_orders' %}
+                    <a class="table-link" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='quotation') }}">Print Quotation</a>
+                    <a class="table-link" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='delivery-note') }}">Print Delivery Note</a>
+                    {% endif %}
                     {% if definition.key == 'maintenance_records' and record.business_area_id == 'home-maintenance-artisans' %}
                     <a class="table-link" href="{{ url_for('maintenance_payments', record_id=record.id) }}">Payments / Receipt</a>
                     {% endif %}

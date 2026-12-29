@@ -71,3 +71,26 @@ class WholesaleTests(unittest.TestCase):
         self.assertEqual(calculate_order(updated,[dict(productId='bottle',packs=2,unitsPerPack=1,packPrice=2)],products,original,owner=False),[])
         self.assertEqual(updated['status'],'Awaiting Owner Approval')
         self.assertNotIn('approvedBy',updated)
+
+    def test_print_documents_keep_finance_and_order_unchanged(self):
+        self.client.post('/app/modules/wholesale_orders/new',data=self.data)
+        db=self.sessions()
+        record=db.scalar(select(ModuleRecord).where(ModuleRecord.module_key=='wholesale_orders'))
+        before=deepcopy(record.payload)
+        self.assertEqual(before['servedBy'],'owner')
+        for kind in ('quotation','delivery-note'):
+            response=self.client.get(f'/app/wholesale/{record.id}/{kind}')
+            self.assertEqual(response.status_code,200)
+            html=response.get_data(as_text=True)
+            for text in ('Test Retailer','0500000000','Bottle Water','W1','48.00','Served by:','owner','Not a payment receipt','Print'):
+                self.assertIn(text,html)
+            if kind=='delivery-note':self.assertIn('DRAFT DELIVERY NOTE',html)
+        db.expire_all()
+        self.assertEqual(db.get(ModuleRecord,record.id).payload,before)
+        self.assertEqual(db.get(Product,'bottle').quantity_on_hand,100)
+        self.assertEqual(db.scalars(select(ModuleRecord).where(ModuleRecord.module_key.in_(['sales','cashbook_entries']))).all(),[])
+        listing=self.client.get('/app/modules/wholesale_orders').get_data(as_text=True)
+        self.assertIn('Print Quotation',listing);self.assertIn('Print Delivery Note',listing)
+        self.assertEqual(self.client.get('/app/wholesale/missing/quotation').status_code,404)
+        with self.client.session_transaction() as session:session.clear()
+        self.assertEqual(self.client.get(f'/app/wholesale/{record.id}/quotation').status_code,302)

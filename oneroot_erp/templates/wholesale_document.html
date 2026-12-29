@@ -1,0 +1,22 @@
+{% extends 'document_base.html' %}
+{% block document_head %}
+<style>
+@page{size:A4;margin:12mm}.document-body{background:#eee;color:#000}.document-sheet{color:#000;max-width:190mm;box-sizing:border-box}.wholesale-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}.wholesale-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}.wholesale-table th,.wholesale-table td{border:1px solid #666;padding:8px;white-space:normal;overflow-wrap:anywhere;color:#000;vertical-align:top}.wholesale-table th{background:#f2f2f2}.wholesale-total{text-align:right;font-size:20px;font-weight:bold}.wholesale-signatures{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:32px}p,div{overflow-wrap:anywhere}@media(max-width:600px){.wholesale-meta{grid-template-columns:1fr}.wholesale-table th,.wholesale-table td{padding:4px;font-size:10px}}@media print{.document-toolbar{display:none!important}.document-shell{margin:0;padding:0;width:100%}.document-sheet{width:100%;max-width:none;margin:0;padding:0;border:0;box-shadow:none}thead{display:table-header-group}tr{break-inside:avoid}.wholesale-signatures{break-inside:avoid}body{background:#fff!important}}
+</style>
+{% endblock %}
+{% block document_body %}
+<p>Amasaman, Medie, Ghana · Call 0544995005</p>
+{% if payload.get('status') == 'Cancelled' %}<h3>CANCELLED ORDER — NOT VALID FOR SUPPLY</h3>{% elif delivery and payload.get('status') not in ['Dispatched','Delivered'] %}<h3>DRAFT DELIVERY NOTE — NOT PROOF OF DISPATCH OR DELIVERY</h3>{% elif not delivery and payload.get('status') == 'Draft' %}<h3>DRAFT QUOTATION</h3>{% endif %}
+<div class="wholesale-meta">
+<p><strong>Customer / shop:</strong> {{ payload.get('customerName') }}<br><strong>Phone:</strong> {{ payload.get('customerPhone') }}</p>
+<p><strong>Order date:</strong> {{ payload.get('orderDate') }}<br><strong>Status:</strong> {{ payload.get('status') }}</p>
+<p><strong>Fulfilment:</strong> {{ payload.get('deliveryMode') }}<br><strong>Location:</strong> {{ payload.get('deliveryAddress') or 'Pickup at OneRoot / to be agreed' }}<br><strong>Scheduled date:</strong> {{ payload.get('scheduledDate') or 'To be agreed' }}</p>
+<p><strong>Served by:</strong> {{ served_by }}<br><strong>Responsible officer / driver:</strong> {{ payload.get('assignedTo') or 'Not assigned' }}<br><strong>POS receipt:</strong> {{ payload.get('posReceiptNumber') or 'Not linked' }}{% if delivery %}<br><strong>Dispatch reference:</strong> {{ payload.get('deliveryReference') or 'Not recorded' }}{% endif %}</p>
+</div>
+<table class="wholesale-table"><colgroup><col style="width:29%"><col style="width:11%"><col style="width:14%"><col style="width:12%"><col style="width:17%"><col style="width:17%"></colgroup><thead><tr><th>Item / SKU</th><th>Packs</th><th>Sale units per pack</th><th>Total units</th><th>Pack price (GHS)</th><th>Line total (GHS)</th></tr></thead><tbody>
+{% for item in items %}<tr><td>{{ item.name }}<br>{{ item.sku }}</td><td>{{ item.packs }}</td><td>{{ item.unitsPerPack }}</td><td>{{ item.quantity }}</td><td>{{ '%.2f'|format(item.packPrice) }}</td><td>{{ '%.2f'|format(item.lineTotal) }}</td></tr>{% else %}<tr><td colspan="6">No saved item lines.</td></tr>{% endfor %}
+</tbody></table>
+<p class="wholesale-total">{{ 'Order value' if delivery else 'Quoted total' }}: {{ payload.get('quoteTotal',0)|currency }}</p>
+<p><strong>Not a payment receipt.</strong> {% if delivery %}Prices are the saved order values, not confirmation of payment. Confirm quantities physically received; record discrepancies separately. Printing does not dispatch stock, confirm delivery or collect money.{% else %}This is a quotation only, subject to owner approval and stock availability. No stock is reserved and no payment or credit is recorded by printing. Use the actual POS receipt for the sale and payment record.{% endif %}</p>
+{% if delivery %}<div class="wholesale-signatures"><p>Delivered / handed over by:<br><br>________________________<br>Date: __________________</p><p>Received by:<br><br>________________________<br>Signature / date: __________________</p></div><p>Quantity discrepancies / remarks: __________________________________________________</p>{% endif %}
+{% endblock %}
