@@ -1,4 +1,4 @@
-const CACHE_NAME = "oneroot-platform-v76";
+const CACHE_NAME = "oneroot-platform-v77";
 const APP_SHELL_ASSETS = [
   "/",
   "/shop",
@@ -57,7 +57,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (event.request.mode === "navigate") {
-    const isPrivateWorkspace = requestUrl.pathname.startsWith("/app") || requestUrl.pathname.startsWith("/operations");
+    const isPrivateWorkspace = requestUrl.pathname.startsWith("/app") || requestUrl.pathname.startsWith("/operations") || requestUrl.pathname === "/wholesale";
     event.respondWith(
       fetch(event.request)
         .then((response) => {

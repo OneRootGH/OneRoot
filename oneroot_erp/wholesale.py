@@ -4,6 +4,18 @@ import math
 STATUSES = ['Draft', 'Quoted', 'Awaiting Owner Approval', 'Approved', 'Picking', 'Dispatched', 'Delivered', 'Cancelled']
 
 
+def public_wholesale_eligible(product, today):
+    """Only list confirmed physical stock; packs are sale units, not new stock."""
+    size = product.wholesale_pack_size or 0
+    price = product.wholesale_pack_price or 0
+    quantity = product.quantity_on_hand or 0
+    return (product.wholesale_enabled and product.active and product.item_type == 'stock'
+            and product.track_inventory and product.quantity_known and not product.stock_source_product_id
+            and (not product.expiry_date or product.expiry_date >= today)
+            and all(math.isfinite(n) for n in (size, price, quantity))
+            and size >= 1 and int(size) == size and price > 0 and quantity >= size)
+
+
 def calculate_order(payload, raw_items, products, previous=None, owner=False, actor='', timestamp=''):
     previous = previous or {}
     errors, items = [], []
@@ -39,6 +51,10 @@ def calculate_order(payload, raw_items, products, previous=None, owner=False, ac
     changed = (commercial(items) != commercial(previous.get('wholesaleItems') or [])
                or payload.get('customerPhone') != previous.get('customerPhone')
                or payload.get('businessAreaId') != previous.get('businessAreaId'))
+    if previous.get('linkedPosOrderId') and (changed
+            or payload.get('posReceiptNumber') != previous.get('posReceiptNumber')
+            or status not in {'Approved', 'Picking', 'Dispatched', 'Delivered'}):
+        return ['This order already has a POS sale. Keep its commercial details and receipt unchanged; correct the original POS sale through the owner-controlled process.']
     if previous.get('status') in {'Dispatched', 'Delivered'} and (changed or status not in {'Dispatched','Delivered'} or payload.get('posReceiptNumber') != previous.get('posReceiptNumber')):
         return ['Dispatched commercial details are locked. Correct the original POS sale through the existing owner-controlled process.']
     if status != 'Draft' and any(row['packPrice'] <= 0 for row in items):

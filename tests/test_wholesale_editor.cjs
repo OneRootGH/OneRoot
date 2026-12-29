@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 test('wholesale editor calculates quote, preserves lines and adds/removes items without posting',()=>{
   const items=[{productId:'water',packs:2,unitsPerPack:12,packPrice:24}];
-  const dom=new JSDOM(`<form id="generic-module-form"><div id="wholesale-lines"></div><input id="wholesale-items-json"><input name="quoteTotal"><input name="totalUnits"><button id="wholesale-add" type="button">Add</button><p id="wholesale-preview"></p></form><script id="wholesale-products" type="application/json">[{"id":"water","name":"Water & bottles","active":true,"sku":"W1"}]</script>`,{runScripts:'outside-only'});
+  const dom=new JSDOM(`<form id="generic-module-form"><div id="wholesale-lines"></div><input id="wholesale-items-json"><input name="quoteTotal"><input name="totalUnits"><button id="wholesale-add" type="button">Add</button><p id="wholesale-preview"></p></form><script id="wholesale-products" type="application/json">[{"id":"water","name":"Water & bottles","active":true,"sku":"W1","unitsPerPack":24,"packPrice":40}]</script>`,{runScripts:'outside-only'});
   const w=dom.window,d=w.document;
   d.getElementById('wholesale-items-json').value=JSON.stringify(items);
   w.eval(fs.readFileSync(path.join(__dirname,'../oneroot_erp/static/wholesale.js'),'utf8'));
@@ -17,5 +17,9 @@ test('wholesale editor calculates quote, preserves lines and adds/removes items 
   const packs=d.querySelector('[data-key="packs"]');packs.value='3';packs.dispatchEvent(new w.Event('input',{bubbles:true}));
   assert.equal(d.querySelector('[name="quoteTotal"]').value,'72.00');
   assert.equal(d.querySelector('[name="totalUnits"]').value,'36.0000');
+  const product=d.querySelector('[data-key="productId"]');product.dispatchEvent(new w.Event('change',{bubbles:true}));
+  assert.equal(d.querySelector('[data-key="unitsPerPack"]').value,'24');
+  assert.equal(d.querySelector('[data-key="packPrice"]').value,'40');
+  assert.equal(d.querySelector('[name="quoteTotal"]').value,'120.00');
   dom.window.close();
 });

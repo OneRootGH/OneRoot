@@ -30,7 +30,7 @@ from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 from .config import AppConfig, load_config
 from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, quote as black_friday_quote
 from .asset_procurement import calculate_case
-from .wholesale import calculate_order as calculate_wholesale_order
+from .wholesale import calculate_order as calculate_wholesale_order, public_wholesale_eligible
 from .maintenance_dispatch import record_dispatch, followup_jobs
 from .asset_procurement import SERVICE_FIELDS as ASSET_SERVICE_FIELDS
 from .ai_closing import prepare_due_closings
@@ -1072,6 +1072,14 @@ def ensure_schema_columns(engine) -> None:
         statements.append("ALTER TABLE products ADD COLUMN purchase_pack_size FLOAT DEFAULT 1")
     if "products" in table_names and "purchase_pack_label" not in product_columns:
         statements.append("ALTER TABLE products ADD COLUMN purchase_pack_label VARCHAR(60) DEFAULT 'unit'")
+    for column, definition in {
+        "wholesale_enabled": "BOOLEAN DEFAULT FALSE",
+        "wholesale_pack_size": "INTEGER DEFAULT 1",
+        "wholesale_pack_label": "VARCHAR(60) DEFAULT 'pack'",
+        "wholesale_pack_price": "FLOAT DEFAULT 0",
+    }.items():
+        if "products" in table_names and column not in product_columns:
+            statements.append(f"ALTER TABLE products ADD COLUMN {column} {definition}")
     if "products" in table_names and "stock_location" not in product_columns:
         statements.append("ALTER TABLE products ADD COLUMN stock_location VARCHAR(120) DEFAULT ''")
     if "products" in table_names and "shelf_location" not in product_columns:
@@ -18374,6 +18382,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         pages = [
             ("/", "weekly", "1.0"),
             ("/shop", "daily", "0.9"),
+            ("/wholesale", "daily", "0.8"),
             ("/food", "daily", "0.9"),
             ("/laundry", "weekly", "0.8"),
             ("/equipment", "weekly", "0.8"),
@@ -18417,6 +18426,87 @@ def create_app(config: AppConfig | None = None) -> Flask:
     @app.route("/shop.html")
     def shop_page():
         return public_page("shop.html")
+
+    @app.route("/wholesale", methods=["GET", "POST"])
+    def public_wholesale():
+        session.setdefault("wholesaleCsrf", uuid4().hex)
+        today = current_local_datetime().date()
+        products = g.db.scalars(select(Product).where(Product.wholesale_enabled.is_(True)).order_by(Product.name)).all()
+        products = [p for p in products if public_wholesale_eligible(p, today) and is_pos_eligible_product(p)
+                    and any(product_matches_pos_desk(p, desk) for desk in ("groceries", "food"))]
+        errors = []
+        token = uuid4().hex
+        if request.method == "POST":
+            if request.form.get("csrf") != session["wholesaleCsrf"]:
+                abort(400)
+            token = normalize_text(request.form.get("requestId"))
+            if not re.fullmatch(r"[a-f0-9]{32}", token) or request.form.get("website"):
+                abort(400)
+            # A primary-key constraint makes retries safe, including concurrent requests.
+            identity = hashlib.sha256((session["wholesaleCsrf"] + token).encode()).hexdigest()
+            existing = g.db.get(ModuleRecord, identity)
+            if existing:
+                session["wholesaleReceived"] = existing.reference
+                return redirect(url_for("public_wholesale", received="1"))
+            name = normalize_text(request.form.get("customerName"))[:100]
+            phone = normalize_text(request.form.get("customerPhone"))[:25]
+            delivery = normalize_text(request.form.get("deliveryMode"))
+            address = normalize_text(request.form.get("deliveryAddress"))[:500]
+            if not name or not re.fullmatch(r"[+\d ()-]{7,25}", phone) or not 7 <= len(re.sub(r"\D", "", phone)) <= 15:
+                errors.append("Enter your name and a valid phone number.")
+            if delivery not in {"Pickup", "Delivery"} or (delivery == "Delivery" and not address):
+                errors.append("Choose pickup or delivery and enter a delivery address if needed.")
+            available = {p.id: p for p in products}
+            items = []
+            for key in request.form:
+                if not key.startswith("packs_"):
+                    continue
+                value = request.form.get(key, "").strip()
+                if value in {"", "0"}:
+                    continue
+                product = available.get(key[6:])
+                if not product or not re.fullmatch(r"[1-9]\d{0,5}", value):
+                    errors.append("Choose available products and use whole positive pack quantities.")
+                    continue
+                packs = int(value)
+                if request.form.get("offer_" + product.id) != f"{product.wholesale_pack_size}|{product.wholesale_pack_price:.2f}":
+                    errors.append(f"{product.name}: pack details changed. Review the updated pack size and price below, then send again.")
+                    continue
+                if packs * product.wholesale_pack_size > product.quantity_on_hand:
+                    errors.append(f"{product.name}: requested packs exceed the current recorded availability. Please reduce the quantity or contact us.")
+                    continue
+                items.append(dict(productId=product.id, packs=packs, unitsPerPack=product.wholesale_pack_size,
+                                  packPrice=product.wholesale_pack_price))
+            if items and not any(all(product_matches_pos_desk(available[row["productId"]], desk) for row in items)
+                                 for desk in ("groceries", "food")):
+                errors.append("Please send separate requests for Groceries & More and Cold Store & Kitchen so each shop can account for its stock and payment correctly.")
+            payload = dict(id=identity, orderDate=today.isoformat(), customerName=name, customerPhone=phone,
+                customerType="Retailer", deliveryMode=delivery, deliveryAddress=address, status="Draft",
+                source="Website Wholesale", servedBy="Website customer request - staff not yet assigned",
+                notes="Website request. Confirm stock, pricing and owner approval before supply. No payment taken.",
+                businessAreaId=available[items[0]["productId"]].business_area_id if items else "")
+            if not errors:
+                errors.extend(calculate_wholesale_order(payload, items, available))
+            if not errors:
+                record = ModuleRecord(id=identity, module_key="wholesale_orders", created_at=datetime.utcnow())
+                set_module_record_metadata(record, MODULES["wholesale_orders"], payload)
+                g.db.add(record)
+                audit("wholesale_orders", "Wholesale Distribution", "create", name, identity,
+                      "Website request only; no stock, sales, credit or payment posting.")
+                try:
+                    g.db.commit()
+                except IntegrityError:
+                    g.db.rollback()
+                    if not g.db.get(ModuleRecord, identity):
+                        raise
+                session["wholesaleReceived"] = payload["reference"]
+                return redirect(url_for("public_wholesale", received="1"))
+        response = app.make_response(render_template("public_wholesale.html", products=products, errors=errors,
+            shop_labels={p.id: "Groceries & More" if product_matches_pos_desk(p, "groceries") else "Cold Store & Kitchen" for p in products},
+            csrf=session["wholesaleCsrf"], request_id=token,
+            received=session.get("wholesaleReceived") if request.args.get("received") == "1" else None))
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.route("/food")
     @app.route("/food.html")
@@ -18958,6 +19048,19 @@ def create_app(config: AppConfig | None = None) -> Flask:
             record=record, payload=payload, items=payload.get('wholesaleItems') or [],
             served_by=served_by, delivery=document_kind=='delivery-note',
             back_url=url_for('module_list',module_key='wholesale_orders'))
+
+    @app.route("/app/wholesale/<record_id>/collect")
+    @access_required("wholesale_orders")
+    def wholesale_collect(record_id):
+        if not user_has_access(g.current_user, "pos"):
+            abort(403)
+        record = g.db.get(ModuleRecord, record_id)
+        if not record or record.module_key != "wholesale_orders":
+            abort(404)
+        session.setdefault("wholesaleCollectCsrf", uuid4().hex)
+        return render_template("wholesale_collect.html", page_title="Collect Wholesale Order", record=record,
+            payload=record.payload or {}, today=current_local_datetime().date().isoformat(),
+            csrf=session["wholesaleCollectCsrf"], owner=user_is_owner(g.current_user))
 
     @app.route("/app/maintenance/follow-ups")
     @access_required("maintenance_records")
@@ -22872,6 +22975,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 if record and record.status in {'Approved', 'Active', 'Completed'} and not user_is_owner(g.current_user):
                     form_errors.append('Only the owner can change an approved case.')
             if module_key == 'wholesale_orders':
+                if payload.get('servedBy') == 'Website customer request - staff not yet assigned':
+                    payload['servedBy'] = g.current_user.full_name or g.current_user.username
                 try:
                     raw_items = json.loads(request.form.get('wholesaleItemsJson', '[]'))
                 except (ValueError, TypeError):
@@ -23678,7 +23783,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             ]
         return render_template(
             "module_form.html",
-            wholesale_products=[dict(id=p.id,name=p.name,sku=p.sku,active=p.active) for p in g.db.scalars(
+            wholesale_products=[dict(id=p.id,name=p.name,sku=p.sku,active=p.active,
+                unitsPerPack=p.wholesale_pack_size,packPrice=p.wholesale_pack_price) for p in g.db.scalars(
                 select(Product).where(Product.item_type=='stock').order_by(Product.name)).all()] if module_key=='wholesale_orders' else [],
             page_title=f"{definition.label} Form",
             definition=definition,
@@ -25171,6 +25277,23 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 product.min_stock_level = int(parse_amount(request.form.get("min_stock_level")))
                 product.sales_price = parse_amount(request.form.get("sales_price"))
                 product.cost_price = parse_amount(request.form.get("cost_price"))
+                # Wholesale settings do not create stock or alter retail pricing.
+                if "wholesale_settings" in request.form:
+                    product.wholesale_enabled = request.form.get("wholesale_enabled") == "on"
+                    size_text = request.form.get("wholesale_pack_size", "1")
+                    if not re.fullmatch(r"[1-9]\d{0,5}", size_text):
+                        raise ValueError("Wholesale units per pack must be a whole number from 1 to 999999.")
+                    product.wholesale_pack_size = int(size_text)
+                    product.wholesale_pack_label = normalize_text(request.form.get("wholesale_pack_label"))[:60] or "pack"
+                    try:
+                        price = float(request.form.get("wholesale_pack_price") or 0)
+                    except (ValueError, TypeError):
+                        raise ValueError("Enter a valid wholesale pack price.")
+                    if not math.isfinite(price) or price < 0 or price > 100000000 or (product.wholesale_enabled and price <= 0):
+                        raise ValueError("Enter a positive wholesale pack price before listing the item.")
+                    product.wholesale_pack_price = round(price, 2)
+                    if product.wholesale_enabled and (product.item_type != "stock" or product_uses_shared_stock(product)):
+                        raise ValueError("Wholesale listings must use the main physical stock item, not services or shared sale options.")
                 product.expiry_date = parse_date(request.form.get("expiry_date"))
                 product.active = request.form.get("active") == "on"
                 product.notes = normalize_text(request.form.get("notes"))
@@ -26011,6 +26134,45 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 "receiptUrl": url_for("pos_receipt", order_id=saved_order.id),
             }
 
+        wholesale_record = None
+        wholesale_payload = {}
+        wholesale_id = normalize_text(payload.get("wholesaleOrderId"))
+        if wholesale_id:
+            if not user_has_access(g.current_user, "wholesale_orders"):
+                abort(403)
+            if payload.get("csrf") != session.get("wholesaleCollectCsrf") or not session.get("wholesaleCollectCsrf"):
+                return jsonify(ok=False, error="Open the wholesale collection page again before collecting."), 400
+            wholesale_record = g.db.scalar(select(ModuleRecord).where(ModuleRecord.id == wholesale_id,
+                ModuleRecord.module_key == "wholesale_orders").with_for_update().execution_options(populate_existing=True))
+            if not wholesale_record:
+                abort(404)
+            wholesale_payload = dict(wholesale_record.payload or {})
+            linked_id = wholesale_payload.get("linkedPosOrderId")
+            if linked_id:
+                linked = g.db.get(PosOrder, linked_id)
+                if not linked:
+                    return jsonify(ok=False, error="The linked receipt needs owner review. Do not collect again."), 400
+                return jsonify(ok=True, alreadySaved=True, order=saved_order_payload(linked))
+            if (kitchen_issue_mode or wholesale_payload.get("status") not in {"Approved", "Picking"}
+                    or not wholesale_payload.get("approvedBy") or wholesale_payload.get("posReceiptNumber")):
+                return jsonify(ok=False, error="Owner approval is required. Existing receipt references must be reviewed, not collected again."), 400
+            if payload.get("confirmedReceived") is not True or payload.get("paymentMethod") not in {"Cash", "Mobile Money", "Bank Transfer", "Card", "Credit"}:
+                return jsonify(ok=False, error="Confirm the payment method and that the money was received (or owner-approved credit)."), 400
+            if order_date > current_local_datetime().date():
+                return jsonify(ok=False, error="Use the actual collection date, not a future date."), 400
+            # Use approved server-side lines, never client totals. One locked order
+            # yields one POS receipt even if different request IDs are retried.
+            items = wholesale_payload.get("wholesaleItems") or []
+            if not items:
+                return jsonify(ok=False, error="The approved order has no item lines."), 400
+            if any(not math.isfinite(float(r.get("quantity") or 0)) or float(r.get("quantity") or 0) < 1
+                   or float(r.get("quantity") or 0) != int(float(r.get("quantity") or 0)) for r in items):
+                return jsonify(ok=False, error="Wholesale POS collection requires whole product sale units. Review the approved pack sizes first."), 400
+            payload = dict(payload, items=[dict(productId=r["productId"], quantity=r["quantity"],
+                wholesaleLineTotal=r["lineTotal"]) for r in items],
+                customerName=wholesale_payload.get("customerName"), customerPhone=wholesale_payload.get("customerPhone"))
+            client_request_id = "wholesale|" + wholesale_id
+
         # A connection can fail after the database commits. Reusing the browser's
         # request id returns the original receipt instead of reducing stock twice.
         if client_request_id:
@@ -26091,6 +26253,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
             return jsonify({"ok": False, "error": "One or more items could not be found."}), 400
         if not kitchen_issue_mode and any(not is_pos_eligible_product(product) for product in products.values()):
             return jsonify({"ok": False, "error": "One or more items are not available for POS checkout."}), 400
+        if wholesale_record and any(p.item_type != "stock" or not p.track_inventory or not p.quantity_known
+                                    or product_expiry_status(p)["isExpired"] for p in products.values()):
+            return jsonify(ok=False, error="Wholesale collection needs confirmed, unexpired stock. Review inventory before collecting."), 400
         if not kitchen_issue_mode and any(
             product.id.startswith("kitchen-breakfast-") and parse_amount(product.sales_price) <= 0
             for product in products.values()
@@ -26169,6 +26334,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
             unit_cost = parse_amount(product.cost_price)
             cost_amount = round(quantity * unit_cost, 2)
             line_total = round(quantity * unit_price, 2)
+            if wholesale_record:
+                line_total = round(float(item["wholesaleLineTotal"]), 2)
+                unit_price = line_total / quantity
             line_tracks_inventory = product_tracks_inventory(product)
             source_product = stock_source_product(g.db, product) if line_tracks_inventory else None
             stock_units = product_stock_units_per_sale(product) if line_tracks_inventory else 1.0
@@ -26200,7 +26368,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 adjust_product_stock(g.db, product, quantity, direction=-1)
 
         promotion_savings = 0.0
-        if not kitchen_issue_mode:
+        if not kitchen_issue_mode and not wholesale_record:
             excluded_offer_ids = offer_excluded_product_ids()
             quoted = black_friday_quote([
                 dict(name=line.name, sku=line.sku, area=line.business_area_id,
@@ -26216,7 +26384,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if promotion_savings > 0:
                 order.notes = (order.notes or '') + f' | December offer saving {promotion_savings:.2f}; no gift stacking.'
         # Gifts are stock movements and costs, never extra sales revenue.
-        if not kitchen_issue_mode and promotion_savings <= 0 and subtotal >= 100 and payment_method in {"Cash", "Mobile Money", "Bank Transfer", "Card"}:
+        if not kitchen_issue_mode and not wholesale_record and promotion_savings <= 0 and subtotal >= 100 and payment_method in {"Cash", "Mobile Money", "Bank Transfer", "Card"}:
             candidates = g.db.scalars(select(Product).where(
                 Product.active.is_(True), Product.track_inventory.is_(True),
                 Product.quantity_known.is_(True),
@@ -26310,6 +26478,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 order.id,
                 "; ".join(price_overrides),
             )
+        if wholesale_record:
+            wholesale_payload.update(linkedPosOrderId=order.id, posReceiptNumber=order.order_number,
+                servedBy=g.current_user.full_name or g.current_user.username)
+            set_module_record_metadata(wholesale_record, MODULES["wholesale_orders"], wholesale_payload)
+            audit("wholesale_orders", "Wholesale Distribution", "collect", wholesale_record.title, wholesale_record.id,
+                f"Collected through existing POS {order.order_number}; exact approved pack total {order.total_amount:.2f}. No second stock or financial posting.")
         g.db.commit()
         saved_order = saved_order_payload(order)
         return jsonify(

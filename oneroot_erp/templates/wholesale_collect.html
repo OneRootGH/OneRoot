@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card"><p class="eyebrow">Wholesale collection through POS</p><h2>{{ payload.get('reference') }} · {{ payload.get('customerName') }}</h2>
+<p>Approved goods total: <strong>{{ payload.get('quoteTotal', 0)|currency }}</strong></p>
+<p>One POS receipt records this sale, stock movement and collection. Do not record the same money separately in Daily Cash, Sales or another POS. Delivery charges are not included in this goods total.</p>
+{% if payload.get('linkedPosOrderId') %}<p>This order is already linked to POS receipt {{ payload.get('posReceiptNumber') }}.</p><a class="button primary" href="{{ url_for('pos_receipt', order_id=payload.get('linkedPosOrderId')) }}">View / Print POS Receipt</a>
+{% elif payload.get('posReceiptNumber') %}<p>Review the existing receipt reference before collecting. Do not take payment twice.</p>
+{% elif payload.get('status') in ['Approved', 'Picking'] and payload.get('approvedBy') %}
+<form id="wholesaleCollect" data-order="{{ record.id }}" data-csrf="{{ csrf }}">
+  <label>Collection date<input name="orderDate" type="date" required value="{{ today }}"></label>
+  <label>Receiving counter<select name="desk"><option value="groceries">Groceries &amp; More</option><option value="food">Cold Store &amp; Kitchen</option></select></label>
+  <label>Payment method<select name="paymentMethod"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option><option>Card</option>{% if owner %}<option>Credit</option>{% endif %}</select></label>
+  <label class="checkbox-row"><input name="confirmed" type="checkbox" required><span>I confirm the money was received using this method, or I am the owner authorising a credit sale. This is the full goods total, not a part-payment.</span></label>
+  <button class="button primary" type="submit">Record once through POS</button><p role="status" id="collectionStatus"></p>
+</form>
+{% else %}<p>The owner must approve the saved quotation before collection. No sale or payment has been recorded here.</p>{% endif %}
+<p><a href="{{ url_for('module_form', module_key='wholesale_orders', record_id=record.id) }}">Review / Edit Wholesale Order</a></p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='wholesale-collect.js', v=static_asset_version) }}" defer></script>{% endblock %}

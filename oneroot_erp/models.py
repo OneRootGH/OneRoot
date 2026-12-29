@@ -99,6 +99,10 @@ class Product(Base):
     stock_unit_label: Mapped[str] = mapped_column(String(60), default="piece")
     purchase_pack_size: Mapped[float] = mapped_column(Float, default=1)
     purchase_pack_label: Mapped[str] = mapped_column(String(60), default="unit")
+    wholesale_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    wholesale_pack_size: Mapped[int] = mapped_column(Integer, default=1)
+    wholesale_pack_label: Mapped[str] = mapped_column(String(60), default="pack")
+    wholesale_pack_price: Mapped[float] = mapped_column(Float, default=0)
     # Physical placement is separate from business-area accounting. This lets a
     # Groceries item remain in the correct profit centre while staff can find it.
     stock_location: Mapped[str] = mapped_column(String(120), default="")

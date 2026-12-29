@@ -1677,6 +1677,12 @@
     if (!header) return;
     const primaryNav = header.querySelector('.site-nav');
     if (primaryNav) {
+      if (!primaryNav.querySelector('a[href="/wholesale"]')) {
+        const wholesaleLink = document.createElement('a');
+        wholesaleLink.href = '/wholesale';
+        wholesaleLink.textContent = 'Wholesale';
+        primaryNav.append(wholesaleLink);
+      }
       const apartmentsLink = primaryNav.querySelector('a[href="/apartments"]') || document.createElement('a');
       apartmentsLink.href = '/apartments';
       apartmentsLink.textContent = 'Apartments';

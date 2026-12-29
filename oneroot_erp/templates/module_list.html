@@ -779,6 +779,7 @@
                 {% elif definition.key == 'asset_records' %}
                   <span class="table-secondary">Cost {{ (record.payload.get('purchaseCost', 0))|currency }} · Dep {{ (record.payload.get('accumulatedDepreciation', 0))|currency }}</span>
                 {% elif definition.key == 'wholesale_orders' %}
+                  {% if record.payload.get('source') == 'Website Wholesale' %}<span class="status-chip is-highlight">Website wholesale request</span>{% endif %}
                   <span class="table-secondary">Quote only · {{ record.payload.get('reference') }} · {{ record.payload.get('deliveryMode') }} · {{ record.payload.get('scheduledDate') or 'Date to agree' }} · {{ record.payload.get('posReceiptNumber') or 'No POS receipt linked' }}</span>
                 {% elif definition.key == 'maintenance_records' %}
                   <span class="table-secondary">{{ record.payload.get('workOrderNumber', 'No work order ref') }} · Est {{ (record.payload.get('estimatedCost', 0))|currency }}</span>
@@ -850,6 +851,7 @@
                   <div class="row-actions">
                     <a class="table-link" href="{{ url_for('module_form', module_key=definition.key, record_id=record.id) }}">Edit</a>
                     {% if definition.key == 'wholesale_orders' %}
+                    <a class="table-link" href="{{ url_for('wholesale_collect', record_id=record.id) }}">Collect / View POS Receipt</a>
                     <a class="table-link" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='quotation') }}">Print Quotation</a>
                     <a class="table-link" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='delivery-note') }}">Print Delivery Note</a>
                     <a class="table-link" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='quotation',paper='80') }}">POS Quotation</a>

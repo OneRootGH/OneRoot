@@ -27,7 +27,14 @@
       input.required=true;input.value=data[key] ?? (key==='packs'||key==='unitsPerPack'?'1':'');wrapper.append(input);row.append(wrapper);
     }
     const remove=document.createElement('button');remove.type='button';remove.className='button subtle';remove.textContent='Remove';remove.addEventListener('click',()=>{row.remove();update();});row.append(remove);
-    row.addEventListener('input',update);row.addEventListener('change',update);host.append(row);update();
+    row.addEventListener('input',update);row.addEventListener('change',event=>{
+      if(event.target.dataset.key==='productId') {
+        const product=products.find(p=>p.id===event.target.value);
+        row.querySelector('[data-key="unitsPerPack"]').value=product?.unitsPerPack || 1;
+        row.querySelector('[data-key="packPrice"]').value=product?.packPrice || '';
+      }
+      update();
+    });host.append(row);update();
   }
   let rows=[];try{rows=JSON.parse(hidden.value);}catch{}
   (rows.length?rows:[{}]).forEach(add);
