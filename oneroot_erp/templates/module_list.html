@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+{% if definition.key == 'wholesale_orders' %}{% include 'wholesale_intro.html' %}{% endif %}
 {% if definition.key == 'maintenance_records' %}
 <section class="card"><h3>Customer repairs & artisan jobs</h3><p>Website requests arrive here automatically. Open Edit to assign an artisan, schedule work and update progress. Agree the Customer Charge before collecting payment. Actual Cost is a job cost, not a customer payment; do not record the same cost again as an expense.</p><a class="button subtle" href="{{ url_for('module_list', module_key='maintenance_records', area='home-maintenance-artisans') }}">Customer maintenance requests</a> <a class="button subtle" href="{{ url_for('maintenance_followups_page') }}">Artisan & overdue follow-ups</a></section>
 {% endif %}
@@ -777,6 +778,8 @@
                   <span class="table-secondary">Net {{ (record.payload.get('netPay', 0))|currency }} · Paid {{ (record.payload.get('amountPaid', 0))|currency }} · Bal {{ (record.payload.get('balanceDue', 0))|currency }}</span>
                 {% elif definition.key == 'asset_records' %}
                   <span class="table-secondary">Cost {{ (record.payload.get('purchaseCost', 0))|currency }} · Dep {{ (record.payload.get('accumulatedDepreciation', 0))|currency }}</span>
+                {% elif definition.key == 'wholesale_orders' %}
+                  <span class="table-secondary">Quote only · {{ record.payload.get('reference') }} · {{ record.payload.get('deliveryMode') }} · {{ record.payload.get('scheduledDate') or 'Date to agree' }} · {{ record.payload.get('posReceiptNumber') or 'No POS receipt linked' }}</span>
                 {% elif definition.key == 'maintenance_records' %}
                   <span class="table-secondary">{{ record.payload.get('workOrderNumber', 'No work order ref') }} · Est {{ (record.payload.get('estimatedCost', 0))|currency }}</span>
                   <span class="table-secondary">Artisan dispatch: {{ record.payload.get('artisanDispatchStatus') or 'Not Sent' }}{% if record.payload.get('artisanDispatchUpdatedBy') %} · {{ record.payload.get('artisanDispatchUpdatedBy') }}{% endif %}</span>

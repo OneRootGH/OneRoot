@@ -30,6 +30,7 @@ from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 from .config import AppConfig, load_config
 from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, quote as black_friday_quote
 from .asset_procurement import calculate_case
+from .wholesale import calculate_order as calculate_wholesale_order
 from .maintenance_dispatch import record_dispatch, followup_jobs
 from .asset_procurement import SERVICE_FIELDS as ASSET_SERVICE_FIELDS
 from .ai_closing import prepare_due_closings
@@ -8876,6 +8877,13 @@ def build_module_overview(definition: ModuleDefinition, records: list[ModuleReco
             {"label": "Net Pay", "value": format_currency(net_pay_total), "note": "Take-home pay captured in view"},
             {"label": "Balance Due", "value": format_currency(balance_total), "note": f"Paid so far: {format_currency(paid_total)}"},
         ]
+    elif definition.key == "wholesale_orders":
+        cards = [
+            {"label":"Wholesale Orders","value":str(len(records)),"note":"Quotes and distribution records, not extra sales"},
+            {"label":"Quoted Order Value","value":format_currency(total_amount),"note":"Not cash collected or additional revenue"},
+            {"label":"Awaiting Owner Approval","value":str(sum(1 for r in records if r.status in {'Quoted','Awaiting Owner Approval'})),"note":"Owner must approve before picking"},
+            {"label":"Ready / In Distribution","value":str(sum(1 for r in records if r.status in {'Approved','Picking','Dispatched'})),"note":"Dispatch requires the matching existing POS receipt"},
+        ]
     elif definition.key == "maintenance_records":
         completed_count = sum(1 for record in records if normalize_text((record.payload or {}).get("status")) == "Completed")
         open_count = sum(1 for record in records if normalize_text((record.payload or {}).get("status")) in {"Open", "Scheduled", "In Progress"})
@@ -14591,7 +14599,7 @@ def build_sidebar(user: User | None = None):
     if not workspace_manager:
         # Frontline staff get only the tools they need, without the full management workspace.
         daily_work_sections = [
-            ("Counter & Orders", ["pos", "food_pos", "mobile_money_transactions", "online_orders", "delivery_dispatch"]),
+            ("Counter & Orders", ["pos", "food_pos", "mobile_money_transactions", "online_orders", "wholesale_orders", "delivery_dispatch"]),
             ("Service Desk", ["laundry_tickets", "equipment_rental_bookings", "kitchen_orders"]),
             ("Stock & Shift", ["inventory", "inventory_barcode", "workforce_attendance", "staff_reporting_schedule", "morning_opening", "daily_handovers", "business_calendar"]),
         ]
@@ -22782,6 +22790,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
             record_payload.setdefault('groupSize', 2)
             record_payload.setdefault('status', 'Requested')
             record_payload.setdefault('assignedTo', g.current_user.full_name or g.current_user.username)
+        if module_key == 'wholesale_orders' and not record:
+            record_payload.setdefault('orderDate', current_local_datetime().date().isoformat())
+            record_payload.setdefault('status', 'Draft')
+            record_payload.setdefault('customerType', 'Retailer')
+            record_payload.setdefault('deliveryMode', 'Pickup')
+            record_payload.setdefault('assignedTo', g.current_user.full_name or g.current_user.username)
         if request.method == "POST":
             payload = dict(record_payload)
             if module_key == "customer_credit_accounts" and not user_is_owner(g.current_user):
@@ -22835,6 +22849,38 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 form_errors.extend(calculate_case(payload, owner=user_is_owner(g.current_user)))
                 if record and record.status in {'Approved', 'Active', 'Completed'} and not user_is_owner(g.current_user):
                     form_errors.append('Only the owner can change an approved case.')
+            if module_key == 'wholesale_orders':
+                try:
+                    raw_items = json.loads(request.form.get('wholesaleItemsJson', '[]'))
+                except (ValueError, TypeError):
+                    raw_items = []
+                products = {p.id:p for p in g.db.scalars(select(Product)).all()}
+                wholesale_errors = calculate_wholesale_order(payload, raw_items, products, record_payload,
+                    owner=user_is_owner(g.current_user), actor=g.current_user.full_name or g.current_user.username,
+                    timestamp=current_local_datetime().isoformat())
+                receipt_number = normalize_text(payload.get('posReceiptNumber'))
+                if not wholesale_errors and (receipt_number or payload.get('status') in {'Dispatched','Delivered'}):
+                    sale = g.db.scalar(select(PosOrder).options(selectinload(PosOrder.lines)).where(
+                        PosOrder.order_number == receipt_number).with_for_update()) if receipt_number else None
+                    if not sale:
+                        wholesale_errors.append('Choose an existing POS receipt before dispatch or delivery. This order does not post a sale itself.')
+                    else:
+                        expected, actual = defaultdict(float), defaultdict(float)
+                        for item in payload.get('wholesaleItems', []):
+                            expected[item['productId']] += item['quantity']
+                        for item in sale.lines:
+                            actual[item.product_id] += item.quantity
+                        if (set(expected) != set(actual) or any(abs(expected[key]-actual[key]) > .0001 for key in expected)
+                                or abs(sale.total_amount-payload.get('quoteTotal',0)) > .005):
+                            wholesale_errors.append('The POS receipt items, quantities and total must match this wholesale order.')
+                        if sale.customer_phone and re.sub(r'\D','',sale.customer_phone)[-9:] != re.sub(r'\D','',payload.get('customerPhone',''))[-9:]:
+                            wholesale_errors.append('The POS receipt belongs to a different customer phone number.')
+                        other_orders = g.db.scalars(select(ModuleRecord).where(ModuleRecord.module_key=='wholesale_orders')).all()
+                        if any(other.id != payload['id'] and (other.payload or {}).get('linkedPosOrderId') == sale.id for other in other_orders):
+                            wholesale_errors.append('That POS receipt is already linked to another wholesale order.')
+                        payload['linkedPosOrderId'] = sale.id
+                elif not receipt_number:
+                    payload.pop('linkedPosOrderId',None)
             if module_key == "kitchen_recipe_plans":
                 raw_meals = normalize_text(request.form.get("mealItemsJson"))
                 try:
@@ -23024,6 +23070,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 payload["documentAttachmentType"] = document_attachment_type
             payload["updatedAt"] = datetime.utcnow().isoformat()
             form_errors = mobile_money_form_errors(module_key, payload)
+            if module_key == 'wholesale_orders':
+                form_errors.extend(wholesale_errors)
             if module_key == "salary_records":
                 form_errors.extend(validate_salary_payment(payload, normalize_text(request.form.get("status")), current_local_datetime().date()))
             if module_key == "daily_handovers" and payload.get("handoverTimeError"):
@@ -23606,6 +23654,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             ]
         return render_template(
             "module_form.html",
+            wholesale_products=[dict(id=p.id,name=p.name,sku=p.sku,active=p.active) for p in g.db.scalars(
+                select(Product).where(Product.item_type=='stock').order_by(Product.name)).all()] if module_key=='wholesale_orders' else [],
             page_title=f"{definition.label} Form",
             definition=definition,
             record=record,
@@ -24015,6 +24065,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
             return redirect(url_for("module_list", module_key=module_key))
         if module_key == "maintenance_records" and (record.payload or {}).get("maintenancePayments"):
             flash("Paid maintenance jobs are retained for audit. Update the job rather than deleting payment history.", "error")
+            return redirect(url_for("module_list", module_key=module_key))
+        if module_key == "wholesale_orders" and (record.payload or {}).get("linkedPosOrderId"):
+            flash("Keep linked wholesale distribution history. Correct the original POS sale through its existing controls; do not delete this link.", "error")
             return redirect(url_for("module_list", module_key=module_key))
         if module_key == "cashbook_entries" and normalize_text(record.reference).startswith(("prepaid|", "cash-control|", "maintenance-payment-")):
             flash("Linked controlled Cashbook entries cannot be deleted independently.", "error")

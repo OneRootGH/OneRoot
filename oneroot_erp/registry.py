@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from .asset_procurement import SERVICES as ASSET_PROCUREMENT_SERVICES
+from .wholesale import STATUSES as WHOLESALE_STATUSES
 
 
 
@@ -1167,7 +1168,34 @@ class ModuleDefinition:
 for _asset_role in ('owner', 'operations', 'operations-controls-lead'):
     ROLE_ACCESS_KEYS[_asset_role].add('asset_procurement_services')
 
+for _permissions in ROLE_ACCESS_KEYS.values():
+    if 'pos' in _permissions:
+        _permissions.add('wholesale_orders')
+
 MODULES: dict[str, ModuleDefinition] = {
+    'wholesale_orders': ModuleDefinition(
+        key='wholesale_orders', label='Wholesale Distribution', legacy_collection='wholesaleOrders',
+        menu_group='Sales & Services', date_field='orderDate', title_field='customerName', status_field='status', amount_field='quoteTotal',
+        fields=[
+            FieldDefinition('orderDate','Order Date','date',True),
+            FieldDefinition('reference','Wholesale Order Reference','text'),
+            FieldDefinition('businessAreaId','Supplying Shop / Business Area','select',True,BUSINESS_AREA_OPTIONS),
+            FieldDefinition('customerName','Customer / Retail Shop Name','text',True),
+            FieldDefinition('customerPhone','Customer Phone','text',True),
+            FieldDefinition('customerType','Customer Type','select',True,[(s,s) for s in ['Retailer','Reseller','Business / Institution','Bulk Household']]),
+            FieldDefinition('quoteTotal','Quote Total - Not Additional Sales (GHS)','number'),
+            FieldDefinition('totalUnits','Total Product Sale Units','number'),
+            FieldDefinition('itemSummary','Bulk Item Summary','textarea'),
+            FieldDefinition('status','Order Status','select',True,[(s,s) for s in WHOLESALE_STATUSES]),
+            FieldDefinition('deliveryMode','Fulfilment','select',True,[('Pickup','Pickup'),('Delivery','Delivery')]),
+            FieldDefinition('deliveryAddress','Delivery Address / Landmark','textarea'),
+            FieldDefinition('scheduledDate','Pickup / Delivery Date','date'),
+            FieldDefinition('assignedTo','Officer / Driver Responsible','text'),
+            FieldDefinition('posReceiptNumber','Existing POS Receipt Number','text'),
+            FieldDefinition('deliveryReference','Delivery Dispatch Reference','text'),
+            FieldDefinition('notes','Order / Delivery Notes','textarea'),
+        ],
+    ),
     'asset_procurement_services': ModuleDefinition(
         key='asset_procurement_services', label='Asset & Procurement Services',
         legacy_collection='assetProcurementServices', menu_group='Operations',
@@ -2617,7 +2645,7 @@ MENU_GROUPS = [
     ),
     ("Sales & Services", [
         ("Counters", ["pos", "food_pos", "mobile_money_transactions"]),
-        ("Orders & Delivery", ["online_orders", "delivery_dispatch"]),
+        ("Orders & Delivery", ["online_orders", "wholesale_orders", "delivery_dispatch"]),
         ("Service Desk", ["laundry_tickets", "equipment_rental_bookings", "kitchen_orders", "kitchen_recipe_plans", "catering_quotes"]),
     ]),
     ("Stock & Suppliers", [

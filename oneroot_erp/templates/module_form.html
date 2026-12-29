@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+{% if definition.key == 'wholesale_orders' %}{% include 'wholesale_intro.html' %}{% endif %}
 {% if definition.key == 'asset_procurement_services' %}{% include 'asset_procurement_intro.html' %}{% endif %}
 {% if definition.key in ['kitchen_orders','kitchen_recipe_plans'] %}{% include 'kitchen_weekly_schedule.html' %}{% endif %}
 {% if definition.key == 'customer_credit_accounts' %}<section class="card"><h3>Credit Item Part Payments</h3><p>Open the customer's unpaid account and choose Receive Full / Part Payment. Keep the linked credit sale, enter only the amount received and its actual date and payment method, then save. For a GH₵100 credit item with GH₵30 paid, record GH₵30, not GH₵100; GH₵70 remains owed. Record each later payment separately. Do not edit the original sale amount or create another credit sale.</p></section>{% endif %}
@@ -100,6 +101,7 @@
     {% endif %}
 
     <form method="post" enctype="multipart/form-data" class="form-grid module-form-grid" id="generic-module-form"{% if definition.key in ['mobile_money_transactions', 'customer_credit_accounts'] %} data-offline-queue data-offline-label="{{ definition.label }}"{% if definition.key == 'mobile_money_transactions' %} data-offline-reset="salesAmount,costAmount,reference,notes"{% else %} data-offline-reset="amount,reference,notes"{% endif %}{% endif %}>
+      {% if definition.key == 'wholesale_orders' %}{% include 'wholesale_lines.html' %}{% endif %}
       {% if definition.key == 'kitchen_recipe_plans' %}
         <input type="hidden" name="ingredientItemsJson" id="kitchen-ingredient-items-json">
         <input type="hidden" name="mealItemsJson" id="kitchen-meal-items-json">
@@ -116,7 +118,11 @@
         {% if definition.key != 'kitchen_recipe_plans' or field.name not in ['recipeSummary', 'notes'] %}
         <label class="{% if field.field_type == 'textarea' %}span-2{% endif %}{% if definition.key == 'kitchen_recipe_plans' and field.name in kitchen_auto_fields %} kitchen-auto-field{% endif %}{% if definition.key == 'kitchen_recipe_plans' and field.name in ['recipeSummary', 'notes'] %} kitchen-optional-field{% endif %}">
           <span>{{ field.label }}</span>
-          {% if definition.key == 'daily_handovers' and field.name in ['groceriesCashTotal', 'groceriesMomoTotal', 'foodCashTotal', 'foodMomoTotal', 'groceriesPettyCashRemaining', 'foodPettyCashRemaining', 'momoHandledTotal', 'momoCommissionTotal', 'allDailySales', 'cashExpected', 'cashVariance', 'openOrders'] %}
+          {% if definition.key == 'wholesale_orders' and field.name in ['quoteTotal','totalUnits','reference'] %}
+            <input type="{{ 'text' if field.name == 'reference' else 'number' }}" name="{{ field.name }}" value="{{ payload.get(field.name,'') }}" readonly step="0.0001" placeholder="Calculated on save">
+          {% elif definition.key == 'wholesale_orders' and field.name == 'itemSummary' %}
+            <textarea name="itemSummary" readonly rows="3">{{ payload.get('itemSummary','') }}</textarea>
+          {% elif definition.key == 'daily_handovers' and field.name in ['groceriesCashTotal', 'groceriesMomoTotal', 'foodCashTotal', 'foodMomoTotal', 'groceriesPettyCashRemaining', 'foodPettyCashRemaining', 'momoHandledTotal', 'momoCommissionTotal', 'allDailySales', 'cashExpected', 'cashVariance', 'openOrders'] %}
             <input type="number" step="0.01" name="{{ field.name }}" value="{{ payload.get(field.name, '') }}" readonly placeholder="Calculated on save">
           {% elif field.field_type == 'textarea' %}
             <textarea name="{{ field.name }}" rows="{{ field.rows }}" placeholder="{{ field.placeholder or field.label }}">{{ payload.get(field.name, '') }}</textarea>
@@ -519,6 +525,7 @@
   </article>
 {% endblock %}
 {% block scripts %}
+  {% if definition.key == 'wholesale_orders' %}<script src="{{ url_for('static',filename='wholesale.js',v=static_asset_version) }}" defer></script>{% endif %}
   {% if definition.key == 'maintenance_records' %}<script src="{{ url_for('static', filename='artisan-dispatch.js', v=static_asset_version) }}" defer></script>{% endif %}
   {% if dynamic_category_field %}
     <script>

@@ -1,0 +1,4 @@
+<section class="span-2 card"><h3>Bulk items</h3><div id="wholesale-lines"></div><button class="button subtle" type="button" id="wholesale-add">Add item</button><p id="wholesale-preview" role="status"></p>
+<input type="hidden" name="wholesaleItemsJson" id="wholesale-items-json" value="{{ payload.get('wholesaleItems',[])|tojson|forceescape }}"></section>
+<script type="application/json" id="wholesale-products">{{ wholesale_products|tojson }}</script>
+<style>.wholesale-line{display:grid;grid-template-columns:2fr repeat(3,1fr) auto;gap:12px;align-items:end;border-bottom:1px solid #ddd;padding:16px 0;min-width:0}.wholesale-line label{min-width:0}.wholesale-line input,.wholesale-line select{width:100%;min-width:0;box-sizing:border-box}@media(max-width:700px){.wholesale-line{grid-template-columns:1fr 1fr}.wholesale-line label:first-child{grid-column:1/-1}}</style>

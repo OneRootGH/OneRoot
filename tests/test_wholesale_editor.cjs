@@ -1,0 +1,21 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {JSDOM}=require('jsdom');
+const fs=require('node:fs');
+const path=require('node:path');
+test('wholesale editor calculates quote, preserves lines and adds/removes items without posting',()=>{
+  const items=[{productId:'water',packs:2,unitsPerPack:12,packPrice:24}];
+  const dom=new JSDOM(`<form id="generic-module-form"><div id="wholesale-lines"></div><input id="wholesale-items-json"><input name="quoteTotal"><input name="totalUnits"><button id="wholesale-add" type="button">Add</button><p id="wholesale-preview"></p></form><script id="wholesale-products" type="application/json">[{"id":"water","name":"Water & bottles","active":true,"sku":"W1"}]</script>`,{runScripts:'outside-only'});
+  const w=dom.window,d=w.document;
+  d.getElementById('wholesale-items-json').value=JSON.stringify(items);
+  w.eval(fs.readFileSync(path.join(__dirname,'../oneroot_erp/static/wholesale.js'),'utf8'));
+  assert.equal(d.querySelector('[name="quoteTotal"]').value,'48.00');
+  assert.equal(d.querySelector('[name="totalUnits"]').value,'24.0000');
+  assert.equal(JSON.parse(d.getElementById('wholesale-items-json').value)[0].productId,'water');
+  d.getElementById('wholesale-add').click();assert.equal(d.getElementById('wholesale-lines').children.length,2);
+  d.querySelectorAll('.wholesale-line button')[1].click();assert.equal(d.getElementById('wholesale-lines').children.length,1);
+  const packs=d.querySelector('[data-key="packs"]');packs.value='3';packs.dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.equal(d.querySelector('[name="quoteTotal"]').value,'72.00');
+  assert.equal(d.querySelector('[name="totalUnits"]').value,'36.0000');
+  dom.window.close();
+});
