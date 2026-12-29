@@ -68,6 +68,13 @@
           </div>
           <div class="topbar-actions">
             <div class="topbar-utilities">
+              {% if maintenance_followups is not none %}
+              <details class="utility-menu"><summary class="utility-status"><strong>Job Follow-ups · {{ maintenance_followups.reminders|length }}</strong></summary>
+                <div class="utility-panel"><strong>Maintenance reminders</strong>
+                {% for job in maintenance_followups.reminders[:5] %}<p><a href="{{ url_for('module_form', module_key='maintenance_records', record_id=job.id) }}">{{ job.reference }} · {{ job.artisan }}</a><br>{% if job.awaiting %}Awaiting artisan acceptance{% endif %}{% if job.awaiting and job.overdue %} · {% endif %}{% if job.overdue %}{{ job.daysLate }} day{% if job.daysLate != 1 %}s{% endif %} overdue{% endif %}</p>{% else %}<p>No maintenance follow-ups due.</p>{% endfor %}
+                <a href="{{ url_for('maintenance_followups_page') }}">Open all job follow-ups</a></div>
+              </details>
+              {% endif %}
               {% if 'business_calendar' in current_access_keys %}
                 <details class="utility-menu">
                   <summary class="utility-status"><strong>Task Reminders{% if calendar_reminders %} · {{ calendar_reminders|length }}{% endif %}</strong></summary>

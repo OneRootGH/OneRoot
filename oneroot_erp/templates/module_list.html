@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 {% if definition.key == 'maintenance_records' %}
-<section class="card"><h3>Customer repairs & artisan jobs</h3><p>Website requests arrive here automatically. Open Edit to assign an artisan, schedule work and update progress. Agree the Customer Charge before collecting payment. Actual Cost is a job cost, not a customer payment; do not record the same cost again as an expense.</p><a class="button subtle" href="{{ url_for('module_list', module_key='maintenance_records', area='home-maintenance-artisans') }}">Customer maintenance requests</a></section>
+<section class="card"><h3>Customer repairs & artisan jobs</h3><p>Website requests arrive here automatically. Open Edit to assign an artisan, schedule work and update progress. Agree the Customer Charge before collecting payment. Actual Cost is a job cost, not a customer payment; do not record the same cost again as an expense.</p><a class="button subtle" href="{{ url_for('module_list', module_key='maintenance_records', area='home-maintenance-artisans') }}">Customer maintenance requests</a> <a class="button subtle" href="{{ url_for('maintenance_followups_page') }}">Artisan & overdue follow-ups</a></section>
 {% endif %}
 {% if definition.key == 'asset_procurement_services' %}{% include 'asset_procurement_intro.html' %}{% endif %}
   {% if definition.key == 'workforce_attendance' %}

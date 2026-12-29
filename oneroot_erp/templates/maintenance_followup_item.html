@@ -1,0 +1,7 @@
+<li style="min-width:0;overflow-wrap:anywhere">
+  <strong>{{ job.reference }} · {{ job.issue }}</strong>
+  <span>{{ job.artisan }} · {{ job.status }} · Artisan: {{ job.dispatch }}</span>
+  <span>Scheduled: {{ job.scheduled or 'Not set' }}{% if job.due %} · Follow-up deadline: {{ job.due }}{% endif %}{% if job.overdue %} · {{ job.daysLate }} day{% if job.daysLate != 1 %}s{% endif %} overdue{% endif %}</span>
+  <span>{{ job.reminder }}{% if job.awaiting and job.overdue %} Also check why the work is overdue.{% endif %}</span>
+  <a class="button subtle" href="{{ url_for('module_form', module_key='maintenance_records', record_id=job.id) }}">Follow up / update job</a>
+</li>

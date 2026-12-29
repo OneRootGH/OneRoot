@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import re
@@ -130,3 +130,26 @@ class MaintenanceRequestTests(unittest.TestCase):
             self.assertEqual(current['maintenancePayments'],before['maintenancePayments'])
             self.assertEqual(current['customerCharge'],before['customerCharge'])
         self.assertEqual(len(current['artisanDispatchHistory']),3)
+
+    def test_dashboard_followups_render_without_changing_jobs(self):
+        identity=self.request_job()
+        db=self.sessions()
+        record=db.get(ModuleRecord,identity)
+        set_module_record_metadata(record,MODULES['maintenance_records'],dict(record.payload,
+            assignedTo='Emmanuel',artisanDispatchStatus='Sent',scheduledDate=(date.today()-timedelta(days=2)).isoformat()))
+        db.commit()
+        before=dict(record.payload)
+        self.assertEqual(self.client.get('/app/maintenance/follow-ups').status_code,302)
+        with self.client.session_transaction() as session:
+            session['user_id']='owner'
+        for path in ('/app/','/app/maintenance/follow-ups'):
+            response=self.client.get(path)
+            self.assertEqual(response.status_code,200)
+            html=response.get_data(as_text=True)
+            self.assertIn('Awaiting Artisan Acceptance',html)
+            self.assertIn('Overdue Maintenance Jobs',html)
+            self.assertIn('2 days overdue',html)
+            self.assertIn(f'/app/modules/maintenance_records/{identity}/edit',html)
+            self.assertIn('Job Follow-ups',html)
+        db.expire_all()
+        self.assertEqual(db.get(ModuleRecord,identity).payload,before)

@@ -1,4 +1,43 @@
 """Explicit staff-confirmed dispatch events, separate from job and payment status."""
+from datetime import date
+
+
+def followup_jobs(records, today):
+    """Derive reminders without writing tasks, job status or financial records."""
+    def day(value):
+        try:
+            return date.fromisoformat(str(value or '')[:10])
+        except ValueError:
+            return None
+
+    awaiting, overdue, reminders = [], [], []
+    for record in records:
+        if record.module_key != 'maintenance_records':
+            continue
+        p = record.payload or {}
+        status = str(p.get('status') or record.status or '').strip()
+        if status in {'Completed', 'Cancelled', 'Closed'} or day(p.get('completedDate')):
+            continue
+        deadline = day(p.get('dueDate')) or day(p.get('scheduledDate'))
+        waiting = p.get('artisanDispatchStatus') == 'Sent'
+        late = bool(deadline and deadline < today)
+        if not waiting and not late:
+            continue
+        row = dict(id=record.id, reference=p.get('workOrderNumber') or 'Work order',
+                   issue=p.get('issue') or record.title, artisan=p.get('assignedTo') or p.get('vendor') or 'Not assigned',
+                   dispatch=p.get('artisanDispatchStatus') or 'Not Sent', status=status,
+                   scheduled=p.get('scheduledDate') or '', due=deadline.isoformat() if deadline else '',
+                   daysLate=(today-deadline).days if late else 0, awaiting=waiting, overdue=late,
+                   reminder='Confirm artisan acceptance and record their reply.' if waiting else 'Contact the artisan, check progress and update the job.',
+                   sortDate=(deadline or day(p.get('reportedDate')) or date.max).isoformat())
+        if waiting:
+            awaiting.append(row)
+        if late:
+            overdue.append(row)
+        reminders.append(row)
+    for rows in (awaiting, overdue, reminders):
+        rows.sort(key=lambda row: (not row['overdue'], row['sortDate'], row['id']))
+    return dict(awaiting=awaiting, overdue=overdue, reminders=reminders)
 
 
 def record_dispatch(payload, previous, actor, timestamp):

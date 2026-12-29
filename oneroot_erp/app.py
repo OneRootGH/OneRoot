@@ -30,7 +30,7 @@ from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 from .config import AppConfig, load_config
 from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, quote as black_friday_quote
 from .asset_procurement import calculate_case
-from .maintenance_dispatch import record_dispatch
+from .maintenance_dispatch import record_dispatch, followup_jobs
 from .asset_procurement import SERVICE_FIELDS as ASSET_SERVICE_FIELDS
 from .ai_closing import prepare_due_closings
 from .staff_roster import ensure_reporting_schedule, reporting_rows, reporting_form_errors
@@ -18929,6 +18929,11 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 raise
         return jsonify(ok=True, reference=payload["workOrderNumber"])
 
+    @app.route("/app/maintenance/follow-ups")
+    @access_required("maintenance_records")
+    def maintenance_followups_page():
+        return render_template("maintenance_followups.html", page_title="Maintenance Follow-ups")
+
     @app.route("/app/maintenance/<record_id>/payments", methods=["GET", "POST"])
     @login_required
     def maintenance_payments(record_id):
@@ -19559,6 +19564,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if record.module_key == "maintenance_records"
             and normalize_text((record.payload or {}).get("status")) in {"Open", "Scheduled", "In Progress"}
         ]
+        if user_has_access(g.current_user, "maintenance_records"):
+            g.maintenance_followups = followup_jobs(all_records, today)
         training_due = [
             record
             for record in all_records
@@ -26526,6 +26533,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
             reporting_today = reporting_rows(g.db.scalars(select(ModuleRecord).where(
                 ModuleRecord.module_key == "staff_reporting_schedule")).all(), current_local_datetime().date())
         calendar_reminders = []
+        maintenance_followups = None
+        if current_user and user_has_access(current_user, "maintenance_records") and getattr(g, "db", None):
+            if not hasattr(g, "maintenance_followups"):
+                jobs = g.db.scalars(select(ModuleRecord).where(ModuleRecord.module_key == "maintenance_records")).all()
+                g.maintenance_followups = followup_jobs(jobs, current_local_datetime().date())
+            maintenance_followups = g.maintenance_followups
         if current_user and user_has_access(current_user, "business_calendar") and getattr(g, "db", None):
             tasks = g.db.scalars(select(ModuleRecord).where(
                 ModuleRecord.module_key == "business_calendar", ModuleRecord.status == "Active")).all()
@@ -26535,6 +26548,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         return {
             "reporting_schedule_today": reporting_today,
             "calendar_reminders": calendar_reminders,
+            "maintenance_followups": maintenance_followups,
             "current_user": current_user,
             "cash_mode": cash_mode,
             "current_access_keys": user_access_keys(current_user),

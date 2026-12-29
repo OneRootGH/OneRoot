@@ -1,9 +1,31 @@
 from copy import deepcopy
+from datetime import date
+from types import SimpleNamespace
 import unittest
-from oneroot_erp.maintenance_dispatch import record_dispatch
+from oneroot_erp.maintenance_dispatch import record_dispatch, followup_jobs
 
 
 class DispatchTests(unittest.TestCase):
+    def test_followups_deadlines_responses_and_deduplication(self):
+        def job(identity, **changes):
+            p=dict(status='Scheduled',issue=identity,scheduledDate='2026-12-27',assignedTo='Samuel',artisanDispatchStatus='Sent')
+            p.update(changes)
+            return SimpleNamespace(id=identity,module_key='maintenance_records',payload=p,status=p['status'],title=identity)
+        records=[job('both'),job('accepted',artisanDispatchStatus='Accepted'),
+                 job('declined',artisanDispatchStatus='Declined'),job('complete',status='Completed'),
+                 job('complete-date',completedDate='2026-12-27'),
+                 job('today',scheduledDate='2026-12-28'),
+                 job('future-deadline',dueDate='2026-12-30'),
+                 job('missing',artisanDispatchStatus='Not Sent',scheduledDate=''),
+                 job('invalid-date',artisanDispatchStatus='Not Sent',scheduledDate='bad')]
+        before=deepcopy([r.payload for r in records])
+        result=followup_jobs(records,date(2026,12,28))
+        self.assertEqual({r['id'] for r in result['awaiting']},{'both','today','future-deadline'})
+        self.assertEqual({r['id'] for r in result['overdue']},{'both','accepted','declined'})
+        self.assertEqual(len(result['reminders']),5)
+        self.assertEqual(next(r for r in result['overdue'] if r['id']=='both')['daysLate'],1)
+        self.assertEqual([r.payload for r in records],before)
+
     def job(self):
         return dict(assignedTo='Emmanuel', issue='Light repair', location='Medie', scheduledDate='2026-12-30',
                     status='Scheduled', customerCharge=100, maintenancePayments=[dict(amount=40)], actualCost=20)

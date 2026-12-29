@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card"><h2>Maintenance Follow-ups</h2><p>Live reminders from saved jobs. Record calls or messages in Dispatch / Response Note, update the artisan response or work status, then save. These reminders do not send messages or create duplicate calendar tasks.</p><a class="button subtle" href="{{ url_for('module_list', module_key='maintenance_records') }}">All maintenance work orders</a></section>
+{% include 'maintenance_followup_cards.html' %}
+{% endblock %}

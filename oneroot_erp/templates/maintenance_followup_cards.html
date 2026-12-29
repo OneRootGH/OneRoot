@@ -1,0 +1,18 @@
+<section class="split-grid" id="maintenance-follow-ups" aria-label="Maintenance follow-up reminders">
+  {% for kind, heading in [('awaiting', 'Awaiting Artisan Acceptance'), ('overdue', 'Overdue Maintenance Jobs')] %}
+  {% set jobs = maintenance_followups[kind] %}
+  <article class="card">
+    <div class="card-header"><h3>{{ heading }} · {{ jobs|length }}</h3><a class="button subtle" href="{{ url_for('maintenance_followups_page') }}">View all follow-ups</a></div>
+    <p class="muted">{% if kind == 'awaiting' %}Sent jobs with no recorded acceptance or decline. Contact the artisan and record their reply.{% else %}Unfinished work past its due date, or scheduled date when no due date is set. Dates use Ghana time; jobs due today are not yet overdue.{% endif %}</p>
+    <ul class="stack-list compact">
+    {% set displayed_jobs = jobs[:followup_limit] if followup_limit is defined else jobs %}
+    {% for job in displayed_jobs %}
+      {% include 'maintenance_followup_item.html' %}
+    {% else %}
+      <li>No jobs in this follow-up queue.</li>
+    {% endfor %}
+    </ul>
+    {% if followup_limit is defined and jobs|length > followup_limit %}<p>{{ jobs|length - followup_limit }} more jobs. Open all follow-ups to review them.</p>{% endif %}
+  </article>
+  {% endfor %}
+</section>

@@ -111,6 +111,7 @@
     <article class="metric-card"><span>Open Work Orders</span><strong>{{ maintenance_open_count }}</strong><small>Maintenance tasks still active</small></article>
   </section>
 
+  {% if maintenance_followups is not none %}{% set followup_limit = 8 %}{% include 'maintenance_followup_cards.html' %}{% endif %}
   {% if show_people_alerts %}
     <section class="split-grid">
       <article class="card">
