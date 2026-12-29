@@ -1,4 +1,14 @@
 (function () {
+  document.querySelectorAll('[data-image-fallback]').forEach(image => {
+    const fallback = () => {
+      if (image.dataset.fallbackUsed) return;
+      image.dataset.fallbackUsed = '1';
+      image.src = image.dataset.imageFallback;
+      image.closest('figure').querySelector('figcaption').textContent = 'Illustrative image. Confirm the pack contents below.';
+    };
+    image.addEventListener('error', fallback, {once:true});
+    if (image.complete && image.naturalWidth === 0) fallback();
+  });
   const form = document.getElementById('wholesaleOrder');
   if (!form) return;
   const quantities = [...form.querySelectorAll('[data-price]')];

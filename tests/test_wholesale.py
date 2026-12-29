@@ -144,6 +144,24 @@ class WholesaleTests(unittest.TestCase):
         self.assertIn('Website Retailer', listing)
         self.assertEqual(self.client.get(f'/app/modules/wholesale_orders/{record.id}/edit').status_code, 200)
 
+    def test_wholesale_images_use_saved_inventory_photo_and_fallback(self):
+        self.enable_website_pack()
+        db = self.sessions()
+        product = db.get(Product, 'bottle')
+        product.image_url = '/assets/test-bottle-photo.jpg'
+        db.commit()
+        html = self.client.get('/wholesale').get_data(as_text=True)
+        self.assertIn('src="/assets/test-bottle-photo.jpg"', html)
+        self.assertIn('alt="Bottle Water"', html)
+        self.assertIn('data-image-fallback=', html)
+        self.assertIn('object-fit:contain', html)
+        product = db.get(Product, 'bottle')
+        product.image_url = ''
+        db.commit()
+        html = self.client.get('/wholesale').get_data(as_text=True)
+        self.assertIn('class="wholesale-photo"', html)
+        self.assertEqual(db.get(Product, 'bottle').quantity_on_hand, 100)
+
     def test_public_validation_and_ineligible_products(self):
         self.enable_website_pack()
         data = self.website_request()

@@ -18502,6 +18502,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 session["wholesaleReceived"] = payload["reference"]
                 return redirect(url_for("public_wholesale", received="1"))
         response = app.make_response(render_template("public_wholesale.html", products=products, errors=errors,
+            product_images={p.id: normalize_text(p.image_url) or product_image_src(p) for p in products},
             shop_labels={p.id: "Groceries & More" if product_matches_pos_desk(p, "groceries") else "Cold Store & Kitchen" for p in products},
             csrf=session["wholesaleCsrf"], request_id=token,
             received=session.get("wholesaleReceived") if request.args.get("received") == "1" else None))

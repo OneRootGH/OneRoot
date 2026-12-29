@@ -4,6 +4,18 @@ const {JSDOM} = require('jsdom');
 const fs = require('node:fs');
 const path = require('node:path');
 
+test('broken inventory photos use one clearly labelled fallback', () => {
+  const dom = new JSDOM('<figure><img src="/missing.jpg" data-image-fallback="/placeholder.svg"><figcaption>Product image.</figcaption></figure>', {runScripts:'outside-only', url:'https://oneroot.shop/wholesale'});
+  dom.window.eval(fs.readFileSync(path.join(__dirname, '../oneroot_erp/static/public-wholesale.js'), 'utf8'));
+  const image = dom.window.document.querySelector('img');
+  image.dispatchEvent(new dom.window.Event('error'));
+  assert.equal(image.getAttribute('src'), '/placeholder.svg');
+  assert.match(dom.window.document.querySelector('figcaption').textContent, /Illustrative image/);
+  image.dispatchEvent(new dom.window.Event('error'));
+  assert.equal(image.getAttribute('src'), '/placeholder.svg');
+  dom.window.close();
+});
+
 test('website pack totals, filtering, delivery and submit validation', () => {
   const dom = new JSDOM(`<form id="wholesaleOrder"><input id="wholesaleSearch"><p id="searchStatus"></p>
     <article class="product" data-search="water"><input type="number" data-price="20" data-name="Water & bottles" value="0"></article>

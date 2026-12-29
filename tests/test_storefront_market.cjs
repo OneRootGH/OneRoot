@@ -158,6 +158,9 @@ test('home loads real departments and product links and retains staff and tenant
   assert.ok(doc.querySelector('.portal-menu a[href="/operations/"]'));
   assert.ok(doc.querySelector('.portal-menu a[href="/tenant/login"]'));
   assert.ok(doc.querySelector('#homeCategoryGrid a[href*="groceries"]'));
+  const wholesale = doc.querySelector('.site-nav a[href="/wholesale"]');
+  assert.equal(wholesale.nextElementSibling.getAttribute('href'), '/contact');
+  assert.equal(doc.querySelectorAll('.site-nav a[href="/wholesale"]').length, 1);
   dom.window.close();
 });
 
