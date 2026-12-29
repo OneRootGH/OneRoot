@@ -852,6 +852,8 @@
                     {% if definition.key == 'wholesale_orders' %}
                     <a class="table-link" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='quotation') }}">Print Quotation</a>
                     <a class="table-link" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='delivery-note') }}">Print Delivery Note</a>
+                    <a class="table-link" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='quotation',paper='80') }}">POS Quotation</a>
+                    <a class="table-link" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='delivery-note',paper='80') }}">POS Delivery Note</a>
                     {% endif %}
                     {% if definition.key == 'maintenance_records' and record.business_area_id == 'home-maintenance-artisans' %}
                     <a class="table-link" href="{{ url_for('maintenance_payments', record_id=record.id) }}">Payments / Receipt</a>

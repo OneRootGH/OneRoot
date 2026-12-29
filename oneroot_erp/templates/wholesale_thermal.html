@@ -1,0 +1,31 @@
+{% extends 'thermal_receipt_base.html' %}
+{% block extra_actions %}
+<a class="button subtle" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='delivery-note' if delivery else 'quotation',paper='a4') }}">A4</a>
+<a class="button subtle" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='delivery-note' if delivery else 'quotation',paper='80') }}">POS 80 mm</a>
+<a class="button subtle" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='delivery-note' if delivery else 'quotation',paper='58') }}">POS 58 mm</a>
+{% endblock %}
+{% block document_head %}
+{{ super() }}
+<style>
+@page{size:{{ paper }}mm auto;margin:2mm}
+.thermal-receipt-body .document-shell{width:min(100%,{{ paper }}mm)}
+.wholesale-slip,.wholesale-slip *{box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.wholesale-slip{width:100%;font-size:12px;color:#000;line-height:1.45}.wholesale-slip h1,.wholesale-slip h2{font-size:16px;color:#000;text-align:center;margin:8px 0}.wholesale-slip p{margin:7px 0}.wholesale-slip-item{border-top:1px dashed #000;padding:8px 0;break-inside:avoid}.wholesale-slip-total{border-top:2px solid #000;font-size:15px;font-weight:bold;padding-top:8px}.wholesale-slip-signature{border-bottom:1px solid #000;height:22px;margin-bottom:8px}.paper-help{padding:12px}
+@media print{html,body.thermal-receipt-body{width:{{ (paper|int)-4 }}mm!important;margin:0!important;padding:0!important}.thermal-receipt-body .document-shell{width:100%!important;padding:0!important}.thermal-receipt-body .document-sheet{width:100%!important;max-width:100%!important;padding:1mm!important;margin:0!important;box-shadow:none!important}.document-toolbar,.paper-help{display:none!important}}
+</style>
+{% endblock %}
+{% block document_body %}
+<article class="wholesale-slip">
+<h1>OneRoot Essentials</h1><h2>{{ document_title }}</h2>
+<p>Amasaman, Medie, Ghana<br>Call 0544995005</p>
+<p><strong>Reference:</strong> {{ payload.get('reference') or record.id }}<br><strong>Date:</strong> {{ payload.get('orderDate') }}<br><strong>Status:</strong> {{ payload.get('status') }}</p>
+{% if payload.get('status')=='Cancelled' %}<p><strong>CANCELLED — NOT VALID FOR SUPPLY</strong></p>{% elif delivery and payload.get('status') not in ['Dispatched','Delivered'] %}<p><strong>DRAFT DELIVERY NOTE — NOT PROOF OF DISPATCH OR DELIVERY</strong></p>{% elif not delivery and payload.get('status')=='Draft' %}<p><strong>DRAFT QUOTATION</strong></p>{% endif %}
+<p><strong>Customer:</strong> {{ payload.get('customerName') }}<br><strong>Phone:</strong> {{ payload.get('customerPhone') }}<br><strong>Served by:</strong> {{ served_by }}</p>
+<p><strong>Fulfilment:</strong> {{ payload.get('deliveryMode') }}<br><strong>Location:</strong> {{ payload.get('deliveryAddress') or 'Pickup at OneRoot / to be agreed' }}<br><strong>Scheduled:</strong> {{ payload.get('scheduledDate') or 'To be agreed' }}<br><strong>Officer / driver:</strong> {{ payload.get('assignedTo') or 'Not assigned' }}</p>
+{% for item in items %}<section class="wholesale-slip-item"><strong>{{ loop.index }}. {{ item.name }}</strong><p>SKU: {{ item.sku }}<br>Packs: {{ item.packs }}<br>Sale units per pack: {{ item.unitsPerPack }}<br>Total sale units: {{ item.quantity }}<br>Pack price: GHS {{ '%.2f'|format(item.packPrice) }}<br><strong>Line total: GHS {{ '%.2f'|format(item.lineTotal) }}</strong></p></section>{% else %}<p>No saved item lines.</p>{% endfor %}
+<p class="wholesale-slip-total">{{ 'Order value' if delivery else 'Quoted total' }}: GHS {{ '%.2f'|format(payload.get('quoteTotal',0)) }}</p>
+<p>POS receipt: {{ payload.get('posReceiptNumber') or 'Not linked' }}{% if delivery %}<br>Dispatch: {{ payload.get('deliveryReference') or 'Not recorded' }}{% endif %}</p>
+<p><strong>Not a payment receipt.</strong> {% if delivery %}Confirm quantities physically received. Printing does not dispatch stock, confirm delivery or collect money.{% else %}Subject to owner approval and stock availability. Printing does not reserve stock, create debt or record money.{% endif %}</p>
+{% if delivery %}<p>Handed over by:</p><div class="wholesale-slip-signature"></div><p>Received by / signature:</p><div class="wholesale-slip-signature"></div><p>Date / remarks:</p><div class="wholesale-slip-signature"></div>{% endif %}
+</article>
+{% endblock %}

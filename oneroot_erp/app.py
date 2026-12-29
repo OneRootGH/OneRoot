@@ -18950,7 +18950,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
             AuditLog.record_id==record.id, AuditLog.action=='create').order_by(AuditLog.created_at.asc()))
         served_by = payload.get('servedBy') or (creator.actor_name if creator else '') or 'Not recorded'
         title = 'Wholesale Quotation' if document_kind == 'quotation' else 'Wholesale Delivery Note'
-        return render_template('wholesale_document.html', page_title=title, document_title=title,
+        paper = request.args.get('paper', 'a4')
+        if paper not in {'a4','80','58'}:
+            abort(400)
+        return render_template('wholesale_thermal.html' if paper != 'a4' else 'wholesale_document.html', paper=paper, page_title=title, document_title=title,
             document_label=title, document_subtitle=payload.get('reference') or record.id,
             record=record, payload=payload, items=payload.get('wholesaleItems') or [],
             served_by=served_by, delivery=document_kind=='delivery-note',

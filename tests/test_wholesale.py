@@ -79,6 +79,13 @@ class WholesaleTests(unittest.TestCase):
         before=deepcopy(record.payload)
         self.assertEqual(before['servedBy'],'owner')
         for kind in ('quotation','delivery-note'):
+            for paper in ('80','58'):
+                response=self.client.get(f'/app/wholesale/{record.id}/{kind}?paper={paper}')
+                self.assertEqual(response.status_code,200)
+                slip=response.get_data(as_text=True)
+                for text in ('Test Retailer','Bottle Water','48.00','Served by:','owner','Packs: 2','Sale units per pack: 12','overflow-wrap:anywhere',f'size:{paper}mm auto'):
+                    self.assertIn(text,slip)
+                self.assertNotIn('<table',slip)
             response=self.client.get(f'/app/wholesale/{record.id}/{kind}')
             self.assertEqual(response.status_code,200)
             html=response.get_data(as_text=True)
