@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h3>Record resignation: {{ staff_name }}</h3>
+  <p>Use only when the owner confirms the employee has resigned and nothing remains owed. All open salary balances for this employee will become Not Payable. Original salary amounts and existing payment fields stay unchanged. No payment or cash movement is recorded.</p>
+  <p>Future automatic payslips will be disabled on matching staff profiles. This records the resignation, not an assumed last working date, and does not change login access.</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Owner confirmation note<textarea name="note" required></textarea></label>
+    <button class="button primary" type="submit">Record resignation and clear unpaid obligations</button>
+  </form>
+</section>
+{% endblock %}

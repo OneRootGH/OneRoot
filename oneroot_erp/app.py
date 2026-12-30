@@ -5859,6 +5859,8 @@ def salary_rollup(payload: dict[str, Any]) -> None:
     payload["netPay"] = net_pay
     amount_paid = round(parse_amount(payload.get("amountPaid")), 2)
     payload["balanceDue"] = round(max(net_pay - amount_paid, 0), 2)
+    if payload.get("obligationCancelled"):
+        payload["balanceDue"] = 0.0
     payload["status"] = salary_payment_status(payload)
 
 
@@ -5969,6 +5971,8 @@ def staff_document_belongs_to_user(record: ModuleRecord, user: User | None) -> b
 
 
 def salary_payment_status(payload: dict[str, Any]) -> str:
+    if payload.get("obligationCancelled"):
+        return "Not Payable"
     net_pay = round(parse_amount(payload.get("netPay")), 2)
     amount_paid = round(parse_amount(payload.get("amountPaid")), 2)
     if net_pay > 0 and amount_paid >= net_pay:
@@ -5985,6 +5989,8 @@ def salary_open_balance(payload: dict[str, Any]) -> float:
 
 def salary_cost_for_reporting(payload: dict[str, Any]) -> float:
     salary_rollup(payload)
+    if payload.get("obligationCancelled"):
+        return parse_amount(payload.get("amountPaid"))
     gross_pay = parse_amount(payload.get("grossPay"))
     return gross_pay if gross_pay > 0 else parse_amount(payload.get("amountPaid"))
 
@@ -24544,6 +24550,49 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "workLocation": "OneRoot Essentials, Amasaman, Medie, Ghana", "workSchedule": "Roster to be agreed",
             "reviewFrequency": "Monthly", "onboardingStatus": "Ready for Signing",
         }, staff_role_options=STAFF_WORK_ROLES)
+
+    @app.route("/app/salaries/<record_id>/resignation", methods=["GET", "POST"])
+    @access_required("salary_records")
+    def salary_resignation(record_id):
+        if not user_is_owner(g.current_user):
+            abort(403)
+        record = g.db.get(ModuleRecord, record_id)
+        if not record or record.module_key != "salary_records":
+            abort(404)
+        name = normalize_text((record.payload or {}).get("staffName") or record.title)
+        session.setdefault("salaryResignationCsrf", uuid4().hex)
+        related = list(g.db.scalars(select(ModuleRecord).where(ModuleRecord.module_key.in_(["salary_records", "staff_onboarding_profiles"]))).all())
+        matches = [r for r in related if normalize_text((r.payload or {}).get("staffName") or r.title).casefold() == name.casefold()]
+        if request.method == "POST":
+            if request.form.get("csrf") != session["salaryResignationCsrf"]:
+                abort(403)
+            note = normalize_text(request.form.get("note"))
+            if not note:
+                return "An owner confirmation note is required.", 400
+            stamp = datetime.utcnow().isoformat()
+            for item in matches:
+                p = dict(item.payload or {})
+                if item.module_key == "staff_onboarding_profiles":
+                    p.update(employmentStatus="Resigned", automaticPayslips=False, onboardingStatus="Inactive",
+                             resignationRecordedAt=stamp, resignationNote=note)
+                    item.status = "Resigned"
+                else:
+                    salary_rollup(p)
+                    if parse_amount(p.get("balanceDue")) <= 0:
+                        continue
+                    # Preserve original pay and all payment fields; this is not a receipt.
+                    p.update(obligationCancelled=True, cancellationReason=note, cancellationRecordedAt=stamp,
+                             cancellationRecordedBy=g.current_user.username, cancelledBalance=p["balanceDue"])
+                    salary_rollup(p)
+                    item.status = p["status"]
+                item.payload = p
+                item.updated_at = datetime.utcnow()
+                audit(item.module_key, "Staff resignation", "update", item.title, item.id,
+                      f"Owner confirmed resigned and nothing owed: {note}. Existing payment history unchanged; no payment recorded.")
+            g.db.commit()
+            flash(f"{name}: resignation recorded, future automatic payslips stopped and unpaid obligations marked Not Payable. No payment recorded.", "success")
+            return redirect(url_for("module_list", module_key="salary_records", q=name))
+        return render_template("salary_resignation.html", page_title="Record Staff Resignation", staff_name=name, record=record, csrf=session["salaryResignationCsrf"])
 
     @app.route("/app/staff-payroll/approved-roster", methods=["POST"])
     @access_required("staff_documents")

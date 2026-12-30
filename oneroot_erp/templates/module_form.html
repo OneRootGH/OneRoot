@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+{% if definition.key == 'salary_records' and record and normalize_role_key(current_user.role) == 'owner' %}<section class="card"><a class="button subtle" href="{{ url_for('salary_resignation', record_id=record.id) }}">Record resignation / nothing owed</a><p>Owner only. Preserves payment history and stops future automatic payslips.</p></section>{% endif %}
 {% if definition.key == 'wholesale_orders' %}{% include 'wholesale_intro.html' %}{% endif %}
 {% if definition.key == 'wholesale_orders' and record %}<div class="toolbar"><a class="button subtle" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='quotation') }}">Print Quotation</a><a class="button subtle" href="{{ url_for('wholesale_document',record_id=record.id,document_kind='delivery-note') }}">Print Delivery Note</a></div><p class="muted">Documents use the last saved order. Save changes before printing.</p>{% endif %}
 {% if definition.key == 'asset_procurement_services' %}{% include 'asset_procurement_intro.html' %}{% endif %}
