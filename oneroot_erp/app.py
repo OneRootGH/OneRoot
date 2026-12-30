@@ -19805,8 +19805,18 @@ def create_app(config: AppConfig | None = None) -> Flask:
         insight_products = g.db.scalars(select(Product).options(defer(Product.image_url))).all() if user_has_access(g.current_user, "inventory") else []
         insight_wholesale = [r for r in all_records if r.module_key == "wholesale_orders"] if user_has_access(g.current_user, "wholesale_orders") else []
         insights = dashboard_insights([o for o in insight_orders if not is_kitchen_stock_issue(o)], insight_products, insight_wholesale, today)
+        dashboard_profit = None
+        if user_has_access(g.current_user, "profits"):
+            profit_records = management_report_records(g.db, current_month)
+            profit_rows = profit_detail_rows([r for r in profit_records if r.module_key in {"sales", "mobile_money_transactions"} or is_mtn_commission_receipt(r)], current_month)
+            expense_rows = report_area_rows(profit_records, current_month)
+            dashboard_profit = {key: round(sum(parse_amount(row[key]) for row in expense_rows), 2)
+                for key in ("expenseTotal", "salaryTotal", "pettyCashTotal", "maintenanceTotal", "depreciationTotal", "operatingCostTotal")}
+            dashboard_profit["gross"] = round(sum(row["profitTotal"] for row in profit_rows), 2)
+            dashboard_profit["net"] = round(dashboard_profit["gross"] - dashboard_profit["operatingCostTotal"], 2)
         return render_template(
             "dashboard.html",
+            dashboard_profit=dashboard_profit,
             insights=insights,
             insight_stock_value=inventory_valuation(insight_products) if user_has_access(g.current_user, "inventory") else None,
             family_support=support_context(g.db, today) if user_is_owner(g.current_user) else None,

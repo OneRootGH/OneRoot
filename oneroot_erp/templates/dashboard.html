@@ -20,6 +20,20 @@
     <article class="metric-card {% if apartment_due > 0 %}warning{% endif %}"><span>Open Customer & Tenant Balances</span><strong>{{ apartment_due|currency }}</strong><small>Apartment balances needing follow-up</small></article>
   </section>
 
+  {% if dashboard_profit %}
+  <section class="card" aria-label="Monthly expenses and net profit">
+    <div class="card-header"><div><p class="eyebrow">This Month · All Business Areas</p><h3>Expenses &amp; Net Profit</h3></div><a href="{{ url_for('profits_page') }}">Open Profit Centre</a></div>
+    <div class="card-grid three">
+      <article class="metric-card"><span>Gross Profit Before Overheads</span><strong>{{ dashboard_profit.gross|currency }}</strong><small>Same reporting basis as Profit Centre. Cost of items sold is already deducted.</small></article>
+      <article class="metric-card"><span>Total Expenses &amp; Depreciation</span><strong>{{ dashboard_profit.operatingCostTotal|currency }}</strong><small>Operating expenses, payroll, standalone petty spending, maintenance and depreciation.</small></article>
+      <article class="metric-card {% if dashboard_profit.net < 0 %}warning{% endif %}"><span>This Month Net {{ 'Loss' if dashboard_profit.net < 0 else 'Profit' }}</span><strong>{{ dashboard_profit.net|currency }}</strong><small>Gross profit minus total expenses and depreciation. Based on recorded entries, not cash held.</small></article>
+    </div>
+    <details><summary>View expense breakdown &amp; accounting rules</summary>
+      <p>Operating expenses: <strong>{{ dashboard_profit.expenseTotal|currency }}</strong> · Payroll: <strong>{{ dashboard_profit.salaryTotal|currency }}</strong> · Standalone petty spending: <strong>{{ dashboard_profit.pettyCashTotal|currency }}</strong> · Maintenance: <strong>{{ dashboard_profit.maintenanceTotal|currency }}</strong> · Depreciation: <strong>{{ dashboard_profit.depreciationTotal|currency }}</strong></p>
+      <p class="muted">Stock purchases are excluded from these expenses: their cost is charged through sales once. Petty cash linked to an expense is not deducted again. Float top-ups and remaining stock value are not expenses. Payroll and depreciation follow the Profit Centre reporting rules; net profit is not available cash.</p>
+    </details>
+  </section>
+  {% endif %}
   {% include 'dashboard_insights.html' %}
   <section class="split-grid" aria-label="Interactive dashboard overview">
     <article class="card"><div class="card-header"><div><p class="eyebrow">Trading Trend</p><h3>Last Seven Days</h3></div><a href="{{ url_for('analytics_page') }}">Explore analytics</a></div><div data-analytics-chart="days"></div></article>

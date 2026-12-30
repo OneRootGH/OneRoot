@@ -10,7 +10,7 @@ from flask import template_rendered
 from oneroot_erp.app import create_app, current_local_datetime
 from oneroot_erp.config import load_config
 from oneroot_erp.dashboard_insights import dashboard_insights
-from oneroot_erp.models import Base, Product, User, PosOrder, PosOrderLine
+from oneroot_erp.models import Base, Product, User, PosOrder, PosOrderLine, ModuleRecord
 
 
 class DashboardInsightCalculationTests(unittest.TestCase):
@@ -101,3 +101,33 @@ class DashboardInsightRouteTests(unittest.TestCase):
         self.assertEqual(captured[0]['receipts'], 1)
         self.assertEqual(captured[0], captured[1])
         self.assertEqual(self.sessions().get(Product, 'water').quantity_on_hand, 40)
+
+    def test_expenses_match_profit_centre_without_stock_or_linked_petty_duplicates(self):
+        today = current_local_datetime().date()
+        db = self.sessions()
+        for key, module, amount, payload in [
+            ('stock-purchase', 'expenses', 500, {'category': 'Stock Purchase'}),
+            ('transport', 'expenses', 2, {'category': 'Transport'}),
+            ('linked', 'petty_cash', 2, {'amount': 2, 'transactionTypeId': 'Transport', 'linkedExpenseId': 'transport'}),
+            ('float', 'petty_cash', 200, {'amount': 200, 'transactionTypeId': 'Float Top-Up'}),
+            ('restock', 'petty_cash', 100, {'amount': 100, 'transactionTypeId': 'Restock Purchase'}),
+        ]:
+            db.add(ModuleRecord(id=key, module_key=module, business_area_id='groceries',
+                record_date=today, month=today.strftime('%Y-%m'), amount=amount, payload=payload))
+        db.commit()
+        captured = {}
+        def capture(sender, template, context, **extra):
+            if template.name in {'dashboard.html', 'profits.html'}:
+                captured[template.name] = context
+        with template_rendered.connected_to(capture, self.app):
+            self.assertEqual(self.client.get('/app/').status_code, 200)
+            self.assertEqual(self.client.get('/app/profits').status_code, 200)
+        summary = captured['dashboard.html']['dashboard_profit']
+        centre = captured['profits.html']
+        self.assertEqual(summary['expenseTotal'], 2)
+        self.assertEqual(summary['pettyCashTotal'], 0)
+        self.assertEqual(summary['operatingCostTotal'], 2)
+        self.assertEqual(summary['net'], summary['gross'] - 2)
+        self.assertEqual(summary['net'], centre['net_total'])
+        self.assertEqual(summary['gross'], centre['profit_total'])
+        self.assertEqual(db.get(ModuleRecord, 'stock-purchase').amount, 500)
