@@ -25354,10 +25354,11 @@ def create_app(config: AppConfig | None = None) -> Flask:
         query = select(Product).options(defer(Product.image_url))
         if stock_filter == "zero":
             query = query.where(Product.active.is_(True), Product.track_inventory.is_(True), Product.quantity_on_hand <= 0)
-        elif stock_filter in {"below20", "below40"}:
+        elif stock_filter in {"below20", "below40", "below50"}:
+            remaining_threshold = 0.5 if stock_filter == "below50" else 0.4
             query = query.where(Product.active.is_(True), Product.track_inventory.is_(True),
                                 Product.quantity_known.is_(True), Product.stock_baseline > 0,
-                                Product.quantity_on_hand < Product.stock_baseline * 0.4,
+                                Product.quantity_on_hand < Product.stock_baseline * remaining_threshold,
                                 or_(Product.stock_source_product_id == "", Product.stock_source_product_id.is_(None)))
         if area_filter:
             query = query.where(Product.business_area_id == area_filter)
@@ -25712,10 +25713,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
         expiry_filter = normalize_text(request.args.get("expiry")).lower()
         location_filter = normalize_text(request.args.get("location"))
         query = select(Product)
-        if normalize_text(request.args.get("stock")) in {"below20", "below40"}:
+        stock_filter = normalize_text(request.args.get("stock"))
+        if stock_filter in {"below20", "below40", "below50"}:
+            remaining_threshold = 0.5 if stock_filter == "below50" else 0.4
             query = query.where(Product.active.is_(True), Product.track_inventory.is_(True),
                                 Product.quantity_known.is_(True), Product.stock_baseline > 0,
-                                Product.quantity_on_hand < Product.stock_baseline * 0.4,
+                                Product.quantity_on_hand < Product.stock_baseline * remaining_threshold,
                                 or_(Product.stock_source_product_id == "", Product.stock_source_product_id.is_(None)))
         if area_filter:
             query = query.where(Product.business_area_id == area_filter)
