@@ -3004,6 +3004,26 @@ thead th {
 .rental-filter-form input, .rental-filter-form select { width: 100%; min-width: 0; box-sizing: border-box; font-size: 1rem; }
 .rental-filter-actions { display: flex; gap: 15px; align-items: center; min-height: 44px; }
 .rental-more-filters { grid-column: 1 / -1; }
+.content:has(.dashboard-insights) { min-width: 0; }
+.dashboard-insights { margin: 24px 0; padding: 22px; border: 1px solid var(--line, #d7dfd7); border-radius: 14px; background: #f4f6ef; min-width: 0; }
+.dashboard-insights > summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; font-size: 1.15rem; font-weight: 750; min-height: 44px; }
+.dashboard-insights > summary small { font-size: .85rem; font-weight: 500; }
+.dashboard-insights .split-grid { margin-top: 18px; }
+.dashboard-insights .card, .dashboard-insights .metric-card { min-width: 0; overflow-wrap: anywhere; }
+.insight-row { margin: 16px 0; min-width: 0; }
+.insight-row > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; }
+.insight-row > div:first-child > strong { flex: 1 1 160px; overflow-wrap: anywhere; }
+.insight-track { height: 11px; margin-top: 8px; border-radius: 6px; background: #e5ebe4; overflow: hidden; }
+.insight-track > span { display: block; height: 100%; background: #245b44; border-radius: inherit; }
+.insight-track.previous > span { background: #b18339; }
+.insight-stock-buckets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.insight-stock-buckets > * { padding: 14px; border: 1px solid #d7dfd7; border-radius: 8px; color: inherit; text-decoration: none; }
+.insight-stock-buckets strong, .insight-stock-buckets span { display: block; }
+.insight-stock-buckets strong { font-size: 1.8rem; }
+.insight-stock-buckets span { font-size: .85rem; line-height: 1.5; }
+@media (max-width: 700px) { .dashboard-insights { padding: 14px; } .dashboard-insights .split-grid, .dashboard-insights .card-grid.four { grid-template-columns: minmax(0, 1fr); } .insight-stock-buckets { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 980px) { .shell:has(.dashboard-insights) { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 780px) { .content:has(.dashboard-insights) .topbar { position: static; } }
 .rental-more-filters label { max-width: 300px; margin-top: 12px; }
 .rental-portfolio summary { cursor: pointer; padding: 12px 0; font-weight: 650; }
 .rental-portfolio summary:focus-visible, .rental-portfolio a:focus-visible { outline: 2px solid #24714f; outline-offset: 4px; }

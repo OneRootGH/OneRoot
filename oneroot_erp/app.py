@@ -31,6 +31,7 @@ from .config import AppConfig, load_config
 from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, quote as black_friday_quote
 from .asset_procurement import calculate_case
 from .wholesale import calculate_order as calculate_wholesale_order, public_wholesale_eligible
+from .dashboard_insights import dashboard_insights
 from .maintenance_dispatch import record_dispatch, followup_jobs
 from .asset_procurement import SERVICE_FIELDS as ASSET_SERVICE_FIELDS
 from .ai_closing import prepare_due_closings
@@ -19648,6 +19649,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "staff_onboarding_profiles",
             "salary_records",
             "online_orders",
+            "wholesale_orders",
         }
         all_records = g.db.scalars(
             select(ModuleRecord).where(ModuleRecord.module_key.in_(dashboard_record_keys))
@@ -19797,8 +19799,16 @@ def create_app(config: AppConfig | None = None) -> Flask:
         latest_cash_position = (g.db.scalar(select(ModuleRecord).where(ModuleRecord.module_key == "daily_cash_positions")
             .order_by(desc(ModuleRecord.record_date), desc(ModuleRecord.updated_at)).limit(1))
             if user_has_access(g.current_user, "daily_cash_positions") else None)
+        insight_orders = g.db.scalars(select(PosOrder).options(selectinload(PosOrder.lines)).where(
+            PosOrder.order_date >= min(today.replace(day=1), today-timedelta(days=14)),
+            PosOrder.order_date <= today)).all()
+        insight_products = g.db.scalars(select(Product).options(defer(Product.image_url))).all() if user_has_access(g.current_user, "inventory") else []
+        insight_wholesale = [r for r in all_records if r.module_key == "wholesale_orders"] if user_has_access(g.current_user, "wholesale_orders") else []
+        insights = dashboard_insights([o for o in insight_orders if not is_kitchen_stock_issue(o)], insight_products, insight_wholesale, today)
         return render_template(
             "dashboard.html",
+            insights=insights,
+            insight_stock_value=inventory_valuation(insight_products) if user_has_access(g.current_user, "inventory") else None,
             family_support=support_context(g.db, today) if user_is_owner(g.current_user) else None,
             latest_cash_position=latest_cash_position,
             latest_cash_summary=saved_cash_dashboard_summary(latest_cash_position.payload or {}) if latest_cash_position else None,

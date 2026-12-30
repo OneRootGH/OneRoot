@@ -1,0 +1,36 @@
+<details class="dashboard-insights" open>
+  <summary><span>POS, stock &amp; wholesale insights</span><small>{{ insights.month }} · As of {{ insights.asOf }}</small></summary>
+  <p class="muted">POS-only analysis from original paid receipts, including linked wholesale sales once. Excludes unpaid credit sales, internal stock issues and unconfirmed pay-on-pickup/delivery orders. Service collections outside POS are not included, so these figures are not the overall Sales Today total.</p>
+  <section class="card-grid four">
+    <article class="metric-card"><span>Paid POS Receipts This Month</span><strong>{{ insights.receipts }}</strong><small>{{ insights.posTotal|currency }} across paid POS receipts. Not unique customers.</small></article>
+    <article class="metric-card"><span>Average Paid POS Receipt</span><strong>{% if insights.averageReceipt is not none %}{{ insights.averageReceipt|currency }}{% else %}Not available{% endif %}</strong><small>Monthly paid POS total divided by paid receipt count.</small></article>
+    <article class="metric-card"><span>Completed Seven Days: Change</span><strong>{{ insights.change|currency }}</strong><small>{% if insights.changePercent is not none %}{{ insights.changePercent }}% versus the previous seven days.{% else %}Percentage unavailable: the prior period has no paid POS sales.{% endif %} Today is excluded from both periods.</small></article>
+    {% if insight_stock_value is not none %}<article class="metric-card"><span>Usable Stock Held at Cost</span><strong>{{ insight_stock_value.usable|currency }}</strong><small>All eligible stock, using the same rules as Inventory and Profit Centre. An asset, not cash or extra profit.</small></article>{% endif %}
+  </section>
+  <section class="split-grid">
+    <article class="card"><p class="eyebrow">Collection Channels · This Month</p><h3>Paid POS Payment Mix</h3>
+      {% for row in insights.payments %}<div class="insight-row"><div><strong>{{ row.label }}</strong><span>{{ row.value|currency }} · {{ row.share }}%</span></div><div class="insight-track"><span style="width:{{ row.share }}%"></span></div></div>{% else %}<p class="muted">No confirmed paid POS receipts this month.</p>{% endfor %}
+      <p class="muted">Payment methods recorded on receipts; not a bank or provider statement reconciliation.</p>
+    </article>
+    <article class="card"><p class="eyebrow">Stock Item Ranking · This Month</p><h3>Top Paid POS Products</h3>
+      <label>Rank by <select id="dashboard-product-metric"><option value="revenue">Sales value</option><option value="units">Product sale units</option></select></label>
+      <div id="dashboard-product-ranking" aria-live="polite">
+      {% for row in insights.products|sort(attribute='revenue', reverse=true) %}{% if loop.index <= 10 %}<p>{{ row.name }} · {{ row.revenue|currency }} · {{ row.units }} sale units</p>{% endif %}{% else %}<p>No paid stock-item sales this month.</p>{% endfor %}
+      </div><p class="muted">Actual paid line totals after discounts. Free gifts and service lines are excluded. Units follow each product's POS unit and are not comparable pack sizes. Sales value is not profit.</p>
+    </article>
+    <article class="card"><p class="eyebrow">Like-for-Like Completed Periods</p><h3>Two Weeks of Paid POS Sales</h3>
+      {% set peak = [insights.lastWeek, insights.priorWeek, 1]|max %}
+      <div class="insight-row"><div><strong>Latest seven days</strong><span>{{ insights.lastWeek|currency }}</span></div><small>{{ insights.lastRange }}</small><div class="insight-track"><span style="width:{{ insights.lastWeek / peak * 100 }}%"></span></div></div>
+      <div class="insight-row"><div><strong>Previous seven days</strong><span>{{ insights.priorWeek|currency }}</span></div><small>{{ insights.priorRange }}</small><div class="insight-track previous"><span style="width:{{ insights.priorWeek / peak * 100 }}%"></span></div></div>
+      <p class="muted">Two complete seven-day periods ending yesterday. Historical dates and missing entries can affect this comparison; it is not a forecast.</p>
+    </article>
+    {% if insight_stock_value is not none %}<article class="card"><p class="eyebrow">Reorder &amp; Data Quality</p><h3>Stock Remaining Watch</h3>
+      <div class="insight-stock-buckets"><a href="{{ url_for('inventory', stock='below40') }}"><strong>{{ insights.stock.below40 }}</strong><span>Below 40%</span></a><a href="{{ url_for('inventory', stock='below50') }}"><strong>{{ insights.stock.below40 + insights.stock.from40to50 }}</strong><span>All below 50%</span></a><div><strong>{{ insights.stock.atLeast50 }}</strong><span>50% or more</span></div></div>
+      <p>{{ insights.stock.from40to50 }} items have at least 40% but less than 50% remaining. They are included in the below-50% total, not added again.</p>
+      <p class="muted">Active main stock only, using recorded baselines. Shared sale options are excluded. {{ insights.stock.unknown }} items need a confirmed count or baseline.</p>
+      <details><summary>Stock value &amp; balance exceptions</summary><p>Expired stock at cost: <strong>{{ insight_stock_value.expired|currency }}</strong> ({{ insight_stock_value.expired_count }} items). Kept separate from usable stock.</p><p>{{ insight_stock_value.negative_count }} negative balances · {{ insight_stock_value.missing_cost_count }} missing or invalid costs. Review the original stock records; nothing is automatically adjusted.</p></details>
+      <p><a href="{{ url_for('inventory') }}">Review Inventory</a> · <a href="{{ url_for('profits_page') }}">Open Profit Centre</a></p>
+    </article>{% endif %}
+    {% if 'wholesale_orders' in current_access_keys %}<article class="card"><p class="eyebrow">Wholesale Follow-Up · All Open Dates</p><h3>Wholesale Workflow</h3><div class="insight-stock-buckets"><div><strong>{{ insights.wholesale.needsReview }}</strong><span>Need review / approval</span></div><div><strong>{{ insights.wholesale.readyToCollect }}</strong><span>Approved, no linked POS sale</span></div><div><strong>{{ insights.wholesale.awaitingDelivery }}</strong><span>Linked POS, delivery not completed</span></div></div><p class="muted">Mutually exclusive order counts, not stock reservations, money owed or additional sales. Existing receipt references still require staff review before collecting.</p><a href="{{ url_for('module_list', module_key='wholesale_orders') }}">Open Wholesale Distribution</a></article>{% endif %}
+  </section>
+</details>
