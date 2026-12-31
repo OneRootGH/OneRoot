@@ -18508,7 +18508,11 @@ def create_app(config: AppConfig | None = None) -> Flask:
                         raise
                 session["wholesaleReceived"] = payload["reference"]
                 return redirect(url_for("public_wholesale", received="1"))
+        received_reference = session.get("wholesaleReceived") if request.args.get("received") == "1" else None
+        wholesale_whatsapp_url = whatsapp_chat_url(app_config.whatsapp_number,
+            f"Hello OneRoot, please follow up my wholesale request {received_reference}. Please confirm stock, quotation and collection or delivery. No payment has been made through the website.") if received_reference else ""
         response = app.make_response(render_template("public_wholesale.html", products=products, errors=errors,
+            wholesale_whatsapp_url=wholesale_whatsapp_url,
             product_images={p.id: normalize_text(p.image_url) or product_image_src(p) for p in products},
             shop_labels={p.id: "Groceries & More" if product_matches_pos_desk(p, "groceries") else "Cold Store & Kitchen" for p in products},
             csrf=session["wholesaleCsrf"], request_id=token,
@@ -21768,9 +21772,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 except ValueError:
                     after_timestamp = None
 
+        notification_modules = ["online_orders"]
+        if user_has_access(g.current_user, "wholesale_orders"):
+            notification_modules.append("wholesale_orders")
         latest_record = g.db.scalar(
             select(ModuleRecord)
-            .where(ModuleRecord.module_key == "online_orders")
+            .where(ModuleRecord.module_key.in_(notification_modules))
             .order_by(desc(ModuleRecord.created_at), desc(ModuleRecord.id))
             .limit(1)
         )
@@ -21787,7 +21794,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 }
             )
 
-        query = select(ModuleRecord).where(ModuleRecord.module_key == "online_orders")
+        query = select(ModuleRecord).where(ModuleRecord.module_key.in_(notification_modules))
         if after_timestamp:
             query = query.where(
                 or_(
@@ -21798,7 +21805,13 @@ def create_app(config: AppConfig | None = None) -> Flask:
         records = g.db.scalars(query.order_by(ModuleRecord.created_at.asc(), ModuleRecord.id.asc()).limit(20)).all()
         cursor_record = records[-1] if records else None
         cursor = f"{cursor_record.created_at.isoformat()}|{cursor_record.id}" if cursor_record else after_value
-        orders = [] if initialize and not after_value else [serialize_online_order(record) for record in records]
+        orders = [] if initialize and not after_value else [
+            dict(id=record.id, orderNumber=record.reference, customerName=(record.payload or {}).get("customerName"),
+                 customerPhone=(record.payload or {}).get("customerPhone"), businessAreaSummary="Wholesale request - no payment taken",
+                 totalAmount=(record.payload or {}).get("quoteTotal", 0), deliveryMode=(record.payload or {}).get("deliveryMode"),
+                 createdAt=record.created_at.isoformat(), wholesale=True,
+                 href=url_for("module_form", module_key="wholesale_orders", record_id=record.id))
+            if record.module_key == "wholesale_orders" else serialize_online_order(record) for record in records]
         return jsonify(
             {
                 "ok": True,
@@ -21812,6 +21825,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
                         "totalAmount": order["totalAmount"],
                         "deliveryMode": order["deliveryMode"],
                         "createdAt": order["createdAt"],
+                        "wholesale": order.get("wholesale", False),
+                        "href": order.get("href", ""),
                     }
                     for order in orders
                 ],

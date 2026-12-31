@@ -19,9 +19,9 @@
 <main>
   <section class="intro"><p class="eyebrow">Amasaman, Medie</p><h1>Wholesale &amp; Distribution</h1><p>Bulk packs for shops, food vendors, restaurants and mini-marts.</p><p class="muted">Choose packs below. We confirm stock, pricing and pickup or delivery before payment.</p></section>
   <h2 id="wholesale-catalogue">Wholesale packs &amp; prices</h2>
-  <aside class="import-strip"><strong>Planned imports: scouring pads &amp; sponges.</strong> Not yet available to order; arrival, packs and prices to be confirmed. <a href="/contact">Enquire</a></aside>
   {% if received %}<section class="notice" role="status"><h2>Request received: {{ received }}</h2><p>Our wholesale desk will contact you to confirm availability, prices and fulfilment. No payment has been taken. Please do not submit the same order again.</p></section>{% endif %}
   {% if errors %}<section class="notice error" role="alert"><h2>Please check your request</h2><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></section>{% endif %}
+  {% if received and wholesale_whatsapp_url %}<p><a class="button" href="{{ wholesale_whatsapp_url }}" target="_blank" rel="noopener">Notify OneRoot on WhatsApp</a> <small>Opens your request reference in WhatsApp. Tap Send there; do not place a duplicate order.</small></p>{% endif %}
   {% if products %}
   <p class="muted">Each request is supplied by one shop. Please send separate requests for Groceries &amp; More and Cold Store &amp; Kitchen; the supplying shop is shown on each item.</p>
   <form method="post" id="wholesaleOrder">

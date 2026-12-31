@@ -33,6 +33,22 @@ class WholesaleTests(unittest.TestCase):
     def tearDown(self):
         self.sessions.remove();self.sessions.bind.dispose();self.temp.cleanup()
 
+    def test_wholesale_alert_links_to_existing_record_without_financial_posting(self):
+        self.client.post('/app/modules/wholesale_orders/new', data=self.data)
+        result = self.client.get('/app/api/online-orders/notifications').get_json()
+        alerts = [row for row in result['orders'] if row.get('wholesale')]
+        self.assertEqual(len(alerts), 1)
+        self.assertIn('/app/modules/wholesale_orders/', alerts[0]['href'])
+        self.assertEqual(alerts[0]['totalAmount'], 48)
+        with self.client.session_transaction() as session:
+            session['wholesaleReceived'] = 'WH-TEST'
+        page = self.client.get('/wholesale?received=1')
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('Notify OneRoot on WhatsApp', page.get_data(as_text=True))
+        db = self.sessions()
+        self.assertEqual(db.get(Product, 'bottle').quantity_on_hand, 100)
+        self.assertEqual(db.scalars(select(PosOrder)).all(), [])
+
     def test_order_quote_dispatch_and_no_duplicate_finance(self):
         response=self.client.get('/app/modules/wholesale_orders/new')
         self.assertEqual(response.status_code,200)

@@ -81,7 +81,7 @@
     const heading = document.createElement("div");
     heading.className = "online-order-alert-heading";
     const title = document.createElement("strong");
-    title.textContent = "New Online Order";
+    title.textContent = order.wholesale ? "New Wholesale Request" : "New Online Order";
     const dismiss = document.createElement("button");
     dismiss.type = "button";
     dismiss.setAttribute("aria-label", "Dismiss order alert");
@@ -106,7 +106,7 @@
     actions.className = "online-order-alert-actions";
     const open = document.createElement("a");
     open.className = "button primary";
-    open.href = `${deskUrl}?order_id=${encodeURIComponent(order.id || "")}`;
+    open.href = order.wholesale && order.href ? order.href : `${deskUrl}?order_id=${encodeURIComponent(order.id || "")}`;
     open.textContent = "Open Order";
     actions.append(open);
 

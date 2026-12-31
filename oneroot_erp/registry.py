@@ -7,7 +7,7 @@ from .wholesale import STATUSES as WHOLESALE_STATUSES
 
 
 BUSINESS_AREAS = [
-    {"id": "home-maintenance-artisans", "label": "OneRoot Home Maintenance, Repairs & Artisans", "short": "Home Maintenance & Artisans"},
+    {"id": "home-maintenance-artisans", "label": "OneRoot Home Maintenance & Artisan Dispatch", "short": "Home Maintenance & Artisan Dispatch"},
     {"id": "christmas-family-packs", "label": "OneRoot Christmas Hampers & Family Food Packs", "short": "Hampers & Family Packs"},
     {"id": "festive-catering", "label": "OneRoot Festive Catering & Party Trays", "short": "Catering & Party Trays"},
     {"id": "gift-wrapping-delivery", "label": "OneRoot Gift Wrapping & Gift Delivery", "short": "Gift Wrapping & Delivery"},
@@ -2254,7 +2254,7 @@ MODULES: dict[str, ModuleDefinition] = {
     ),
     "maintenance_records": ModuleDefinition(
         key="maintenance_records",
-        label="Maintenance & Work Orders",
+        label="Home Maintenance & Artisan Dispatch",
         legacy_collection="maintenanceRecords",
         menu_group="Property",
         amount_field="actualCost",

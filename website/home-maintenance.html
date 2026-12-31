@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Home Maintenance &amp; Artisans | OneRoot Essentials</title>
+  <title>Home Maintenance &amp; Artisan Dispatch | OneRoot Essentials</title>
   <meta name="description" content="Enquire about OneRoot plumbing, electrical, AC servicing, tiling, painting and home repair coordination in Amasaman, Medie and Ga North.">
   <link rel="canonical" href="https://oneroot.shop/home-maintenance">
   <style>
@@ -11,37 +11,39 @@
   <style>
     *{box-sizing:border-box}body{margin:0}header nav{flex-wrap:wrap;gap:8px 18px}header a{min-height:44px;display:inline-flex;align-items:center}main{padding-bottom:48px}.maintenance-layout>*{min-width:0}h2{font-size:24px;line-height:1.3}input,select,textarea{min-width:0;max-width:100%;background:#fff;color:#173d30}button{min-height:48px}small{display:block;margin-top:12px}a,summary{overflow-wrap:anywhere}ol{padding-left:24px}.maintenance-request-link{display:inline-block;background:#184e38;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;margin-bottom:20px}@media(max-width:700px){.maintenance-card{padding:18px}.maintenance-layout{gap:18px}.maintenance-layout>section:last-child{grid-row:1}h1{font-size:34px}header{gap:4px}header nav{width:100%}body{font-size:17px}}
   </style>
+  <style>
+    h1{font-family:Georgia,serif;margin:12px 0;font-size:clamp(30px,4vw,44px)}main>p{margin:8px 0 18px;max-width:800px}.maintenance-card{padding:20px}label{margin:12px 0}.maintenance-tags span{padding:5px 10px;font-size:15px}.maintenance-card h2{margin-top:0}@media(max-width:700px){h1{font-size:32px}.maintenance-layout>section:first-child{grid-row:2}.maintenance-layout>section:last-child{grid-row:1}}
+  </style>
 </head>
 <body>
 <header><a href="/">OneRoot Essentials</a><nav aria-label="Primary"><a href="/services">Services</a><a href="/equipment">Equipment</a><a href="/contact">Contact</a></nav></header>
 <main>
   <p>HOME MAINTENANCE &amp; ARTISAN DISPATCH</p>
-  <h1>One place to organise your next repair.</h1>
-  <p>Tell us what needs attention. OneRoot will discuss the job, confirm technician availability and agree a quote before work starts.</p>
-  <a class="maintenance-request-link" href="#request-technician">Request a technician</a>
+  <h1>Tell us the problem.<br>We'll coordinate the repair.</h1>
+  <p>One request for home repairs and artisan dispatch in Amasaman, Medie and Ga North. Quote and appointment confirmed before work starts.</p>
   <div class="maintenance-layout">
     <section class="maintenance-card" aria-label="Services and process">
-      <h2>How we can help</h2>
+      <h2>Repairs, without the runaround</h2>
       <div class="maintenance-tags"><span>Plumbing</span><span>Electrical</span><span>AC servicing</span><span>Tiling</span><span>Painting</span><span>General repairs</span></div>
-      <p>For homes, rental properties, estates and local offices in Amasaman, Medie and Ga North. Coverage and appointment times are confirmed individually.</p>
-      <ol><li>Send your job details.</li><li>Confirm scope, technician and itemised quote.</li><li>Agree the visit and review completed work.</li></ol>
+      <p>For homes, landlords and local businesses. Service availability is confirmed for each request.</p>
+      <ol><li><strong>Request:</strong> choose a service and describe the issue.</li><li><strong>Confirm:</strong> agree the scope, itemised quote and visit.</li><li><strong>Complete:</strong> review the work and settle the agreed charges.</li></ol>
       <details><summary>Landlord &amp; office maintenance packages</summary><p>Ask about planned inspections, recurring visits and repair coordination. Scope, frequency, exclusions and charges must be agreed in writing. No automatic subscription or charge is created by an enquiry.</p></details>
       <details><summary>Pricing &amp; safety</summary><p>Assessment, labour, materials, equipment rental and any OneRoot booking or coordination fee will be disclosed separately before approval. Sending an enquiry is not a confirmed booking and does not take payment.</p><p>This is not an emergency service. For immediate danger, contact the relevant emergency or utility service. Do not touch exposed electrical wiring or attempt unsafe repairs.</p></details>
       <p><a href="/equipment">Need tools only? View equipment rentals.</a></p>
     </section>
     <section class="maintenance-card" id="request-technician">
-      <h2>Request a technician</h2>
+      <h2>What needs fixing?</h2>
       <form id="artisanEnquiry">
         <label>Service<select name="service" required><option value="">Choose a service</option><option>Plumbing</option><option>Electrical</option><option>AC servicing</option><option>Tiling</option><option>Painting</option><option>General repairs</option><option>Maintenance package</option></select></label>
         <label>Your name<input name="customer" required maxlength="100" autocomplete="name"></label>
         <label>Phone number<input name="phone" type="tel" required maxlength="20" autocomplete="tel"></label>
         <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
         <label>Area / landmark<input name="area" required maxlength="180" placeholder="For example: Medie, near the main road"></label>
-        <label>What needs fixing?<textarea name="issue" required maxlength="1500" rows="3"></textarea></label>
+        <label>Describe the problem<textarea name="issue" required maxlength="1500" rows="3" placeholder="What is wrong, where it is, and any access details"></textarea></label>
         <label>Preferred visit date (optional)<input type="date" name="visit"></label>
         <button type="submit">Send request to OneRoot</button>
         <p id="requestStatus" role="status" aria-live="polite"></p>
-        <small>Your contact and job details will be saved privately for OneRoot staff to arrange a quote and follow up. This is an enquiry, not a confirmed booking or payment. Please do not include tenant IDs, passwords or other private documents.</small>
+        <small>Private request to OneRoot. No booking or payment until confirmed. Do not include IDs, passwords or private documents.</small>
       </form>
       <p><a href="tel:0544995005">Or call OneRoot: 0544995005</a></p>
     </section>
