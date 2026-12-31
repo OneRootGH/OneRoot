@@ -1628,13 +1628,19 @@
     return document.body.classList.contains('food-menu-page');
   }
 
+  function preparedFoodItem(item) {
+    const categories = ['Breakfast', 'Breakfast Combos', 'Meal Combos', 'Main Meals',
+      'Proteins & Extras', 'Sides', 'Drinks', 'Packaging & Add-ons', 'Prepared Meals', 'Soups & Stews'];
+    return item.businessAreaId === 'cold-store-groceries' && categories.includes(normalizeText(item.category));
+  }
+
   function renderCatalogQuickFilters() {
     if (!elements.catalogQuickFilters) {
       return;
     }
 
     if (isFoodMenu()) {
-      const foodItems = state.catalog.filter(item => item.businessAreaId === 'cold-store-groceries');
+      const foodItems = state.catalog.filter(preparedFoodItem);
       const counts = new Map();
       foodItems.forEach(item => {
         const category = normalizeText(item.category);
@@ -1893,7 +1899,9 @@
     const areaValue = state.filters.area;
 
     const filtered = state.catalog.filter((item) => {
-      if (isFoodMenu() && item.businessAreaId !== 'cold-store-groceries') return false;
+      if (isFoodMenu() && !preparedFoodItem(item)) return false;
+      if (isShopStorefront() && new URLSearchParams(window.location.search).get('frozen') === '1'
+          && (item.businessAreaId !== 'cold-store-groceries' || preparedFoodItem(item))) return false;
       if (isShopStorefront() && !shopCatalogItem(item)) return false;
       if (state.filters.offersOnly && !hasOffer(item)) return false;
       if (state.filters.category && item.category !== state.filters.category) return false;
