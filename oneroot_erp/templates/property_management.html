@@ -1,8 +1,8 @@
 {% macro entry_form(kind, statuses, row={}) %}
 <form method="post" class="form-grid">
 <input type="hidden" name="project" value="{{ support.projectId }}"><input type="hidden" name="action" value="project-register"><input type="hidden" name="register" value="{{ kind }}"><input type="hidden" name="entryId" value="{{ row.get('id','') }}">
-<label>{{ {'stages':'Stage name','tasks':'Task / defect','contractors':'Contractor / supplier','units':'Apartment / unit name','documents':'Document name'}[kind] }}<select name="titleChoice" required><option value="">Select a name</option>{% for name in project_name_options[kind] %}<option value="{{ name }}" {% if row.get('title') == name %}selected{% endif %}>{{ name }}</option>{% endfor %}<option value="__custom__">Other - enter a new name below</option></select></label>
-<label>New name (only when Other is selected)<input name="title" maxlength="200" placeholder="Type a new name if needed"></label>
+<label>{{ {'stages':'Stage name','tasks':'Task / defect','contractors':'Contractor / supplier','units':'Apartment / unit name','documents':'Document name'}[kind] }}<select name="titleChoice" required><option value="">Select a name</option>{% for name in project_name_options[kind] %}<option value="{{ name }}" {% if row.get('title') == name %}selected{% endif %}>{{ name }}</option>{% endfor %}<option value="__custom__" {% if row.get('title') and row.get('title') not in project_name_options[kind] %}selected{% endif %}>Other - enter a new name below</option></select></label>
+<label>New name (only when Other is selected)<input name="title" maxlength="200" value="{{ row.get('title','') if row.get('title') not in project_name_options[kind] else '' }}" placeholder="Type a new name if needed"></label>
 <label>Status<select name="status">{% for status in statuses %}<option {% if row.get('status') == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
 <label>{{ 'Contact / phone' if kind == 'contractors' else 'Responsible person' }}<input name="responsible" value="{{ row.get('responsible','') }}"></label>
 <label>Start date<input type="date" name="startDate" value="{{ row.get('startDate','') }}"></label><label>{{ 'Expiry / review date' if kind == 'documents' else 'Target / due date' }}<input type="date" name="dueDate" value="{{ row.get('dueDate','') }}"></label>
@@ -23,15 +23,17 @@
 <article class="metric-card"><span>Contract commitments remaining</span><strong>{{ support.management.contractorOutstanding|currency }}</strong><small>Planned monthly rent {{ support.management.rentPotential|currency }}</small></article>
 </div>
 <p>Budgets and contracts are plans, not payments. Only recorded project spending reduces the fund. Unallocated spending: {{ support.management.unallocated|currency }}. Progress is weighted by stage budgets when available; otherwise it is the average of recorded stages.</p>
-{% for kind,statuses in project_registers.items() %}
-<details class="card" {% if kind == 'stages' %}open{% endif %}><summary><strong>{{ {'stages':'Stages & Budgets','tasks':'Tasks, Defects & Inspections','contractors':'Contractors & Suppliers','units':'Apartment Units & Handover','documents':'Plans, Permits & Documents'}[kind] }}</strong> · {{ support.management.registers[kind]|length }}</summary>
+{% set register = request.args.get('register','stages') %}{% if register not in project_registers %}{% set register='stages' %}{% endif %}
+<nav class="project-nav" aria-label="Construction registers">{% for key,label in [('stages','Stages'),('tasks','Tasks & Defects'),('contractors','Contractors'),('units','Units'),('documents','Documents')] %}<a href="{{ url_for('family_support_page',project=support.projectId,view='construction',register=key) }}" {% if register == key %}aria-current="page"{% endif %}>{{ label }} <span>{{ support.management.registers[key]|length }}</span></a>{% endfor %}</nav>
+{% for kind,statuses in project_registers.items() %}{% if kind == register %}
+<section class="card"><h3>{{ {'stages':'Stages & Budgets','tasks':'Tasks, Defects & Inspections','contractors':'Contractors & Suppliers','units':'Apartment Units & Handover','documents':'Plans, Permits & Documents'}[kind] }}</h3>
 <details><summary>Add {{ kind|title }}</summary>{{ entry_form(kind,statuses) }}</details>
 <div class="table-wrap"><table><thead><tr><th>Name</th><th>Status / Due</th><th>Responsible</th><th>Position</th><th>Details</th></tr></thead><tbody>
 {% for row in support.management.registers[kind] %}<tr><td>{{ row.title }}</td><td>{{ row.status }}<br>{{ row.dueDate or 'No due date' }}{% if row.overdue %}<strong> · Overdue</strong>{% endif %}</td><td>{{ row.responsible }}</td><td>
 {% if kind in ['stages','contractors'] %}{{ row.budget|currency }} planned<br>{{ row.paid|currency }} paid · {{ row.remaining|currency }} remaining{% if kind == 'stages' %}<br><progress max="100" value="{{ row.progress }}">{{ row.progress }}%</progress> {{ row.progress }}%{% endif %}
 {% elif kind == 'units' %}{{ row.monthlyRent|currency }} / month{% elif kind == 'documents' and row.reference %}<a href="{{ row.reference }}" target="_blank" rel="noopener noreferrer">Open Document</a>{% else %}{{ row.notes }}{% endif %}</td>
 <td><details><summary>Edit / View</summary>{{ entry_form(kind,statuses,row) }}</details></td></tr>{% else %}<tr><td colspan="5">No entries yet. Add only confirmed project information.</td></tr>{% endfor %}
-</tbody></table></div></details>
-{% endfor %}
+</tbody></table></div></section>
+{% endif %}{% endfor %}
 <p>Document links should point to access-controlled files. This register stores references, not uploaded files. Apartment rent shown here is a forecast, not rent collected.</p>
 </div>

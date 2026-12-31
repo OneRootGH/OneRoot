@@ -1,29 +1,39 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="card"><div class="card-header"><h3>Private Property Projects</h3><a class="button" href="{{ url_for('dashboard') }}">Dashboard</a></div>
-<div class="table-wrap"><table><thead><tr><th>Project</th><th>Land</th><th>Development</th></tr></thead><tbody>{% for id,p in support.projects.items() %}<tr><td><a href="{{ url_for('family_support_page', project=id) }}">{{ p.name }}</a></td><td>{{ p.landStatus }}</td><td>{{ p.developmentStatus }}</td></tr>{% endfor %}</tbody></table></div>
-<p>Owner only. Select a site to view its own contributions, spending and balance. Land status is a record of your description, not legal title verification. No purchase cost, historical spending or land value has been assumed.</p></section>
+{% set view = request.args.get('view','overview') %}
+{% if view not in ['overview','construction','funding','payments','history','settings'] %}{% set view = 'overview' %}{% endif %}
+<div class="property-workspace">
+<section class="card project-selector"><div class="card-header"><div><p class="eyebrow">Owner Workspace</p><h3>Private Property Projects</h3></div><a class="button subtle" href="{{ url_for('dashboard') }}">Dashboard</a></div>
+<nav class="project-sites" aria-label="Choose project">{% for id,p in support.projects.items() %}<a href="{{ url_for('family_support_page', project=id, view=view) }}" {% if id == support.projectId %}aria-current="page"{% endif %}><strong>{{ p.name }}</strong><small>{{ p.developmentStatus }}</small></a>{% endfor %}</nav>
+</section>
 <section class="card"><h3>{{ support.project.name }}</h3>
-<p>Land: <strong>{{ support.project.landStatus }}</strong> · Development: <strong>{{ support.project.developmentStatus }}</strong></p>
-<nav class="toolbar" aria-label="Project sections"><a class="button" href="#project-management">Construction &amp; Apartments</a><a class="button" href="#project-funding">Funding</a><a class="button" href="#project-spending">Payments</a></nav>
-{% include 'property_management.html' %}
+<p class="muted">Land: <strong>{{ support.project.landStatus }}</strong> · {{ support.project.developmentStatus }} · Private, owner only</p>
+<nav class="project-nav" aria-label="Project sections">{% for key,label in [('overview','Overview'),('construction','Construction'),('funding','Funding'),('payments','Record Payment'),('history','History'),('settings','Site Details')] %}<a href="{{ url_for('family_support_page',project=support.projectId,view=key) }}" {% if view == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% if view == 'overview' %}
+<div class="card-grid three"><article class="metric-card"><span>Available Project Fund</span><strong>{{ support.balance|currency }}</strong><small>Recorded funding minus project spending. Not a live bank balance.</small></article><article class="metric-card"><span>Construction Progress</span><strong>{{ (support.management.progress|string ~ '%') if support.management.progress is not none else 'Not recorded' }}</strong><small>{{ support.management.overdue }} overdue entries</small></article><article class="metric-card"><span>Budget Remaining</span><strong>{{ support.management.budgetRemaining|currency }}</strong><small>Stage budgets {{ support.management.budget|currency }}. Plans, not cash.</small></article></div>
+<div class="split-grid"><article class="card"><p class="eyebrow">Next Actions</p><h3>Keep this site moving</h3><div class="project-actions"><a href="{{ url_for('family_support_page',project=support.projectId,view='construction') }}">Manage stages, tasks and units <span>{{ support.management.overdue }} overdue</span></a><a href="{{ url_for('family_support_page',project=support.projectId,view='funding') }}">Record funding <span>{{ support.contributions|currency }} contributed</span></a><a href="{{ url_for('family_support_page',project=support.projectId,view='payments') }}">Record actual spending <span>{{ support.spending|currency }} spent</span></a></div></article><article class="card"><p class="eyebrow">Site Snapshot</p><h3>Delivery &amp; commitments</h3><p>{{ support.management.registers.stages|length }} stages · {{ support.management.registers.tasks|length }} tasks · {{ support.management.registers.units|length }} units</p><p>Contract commitments remaining: <strong>{{ support.management.contractorOutstanding|currency }}</strong></p><p>Planned monthly rent: <strong>{{ support.management.rentPotential|currency }}</strong></p>{% if support.projectId == 'kumasi' %}<p>Savings target needing attention: <strong>{{ support.outstanding|currency }}</strong> across {{ support.due_count }} cycles. A savings target, not a debt.</p>{% endif %}</article></div>
+<details><summary>How these figures work</summary><p>Budgets and contracts are plans, not payments. Only recorded spending reduces the fund. No land value or historical spending is assumed. Project rent is a forecast, not rent received. This private ledger does not create business expenses or profit.</p></details>
+{% endif %}
+{% if view == 'construction' %}{% include 'property_management.html' %}{% endif %}
 <div id="project-funding"></div>
-<details><summary>Edit Site Status &amp; Notes</summary><form method="post" class="form-grid"><input type="hidden" name="project" value="{{ support.projectId }}"><input type="hidden" name="action" value="project-settings">
+{% if view == 'settings' %}<h3>Site Details</h3><p class="muted">Land status records your description, not legal title verification.</p><form method="post" class="form-grid"><input type="hidden" name="project" value="{{ support.projectId }}"><input type="hidden" name="action" value="project-settings">
 <label>Land status<select name="landStatus">{% for s in ['Not Recorded','Purchased'] %}<option {% if s == support.project.landStatus %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
 <label>Development status<select name="developmentStatus">{% for s in ['Planning','Not Started','Development Ongoing','Completed','On Hold'] %}<option {% if s == support.project.developmentStatus %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
-<label>Site / progress notes<textarea name="projectNotes" maxlength="2000">{{ support.project.get('notes','') }}</textarea></label><button class="button" type="submit">Save Site Details</button></form></details>
+<label>Site / progress notes<textarea name="projectNotes" maxlength="2000">{{ support.project.get('notes','') }}</textarea></label><button class="button" type="submit">Save Site Details</button></form>{% endif %}
+{% if view == 'funding' %}
 <div class="card-grid three"><article class="metric-card"><span>Recorded Bank Contributions</span><strong>{{ support.contributions|currency }}</strong></article><article class="metric-card"><span>Recorded Project Spending</span><strong>{{ support.spending|currency }}</strong></article><article class="metric-card"><span>Recorded Fund Balance</span><strong>{{ support.balance|currency }}</strong></article></div>
 <p>Balance is contributions recorded here minus project spending. It is not a live bank balance; existing bank funds, interest and charges are not imported. No business expense or profit is created by this private ledger.</p>
 {% if support.projectId == 'kumasi' %}
 <p>For Mum and Dad: target GH₵1,400 every two months. This is project savings, not a direct support payment.</p>
-<form method="post" class="toolbar"><input type="hidden" name="project" value="{{ support.projectId }}"><input type="hidden" name="action" value="schedule"><label>First contribution due<input type="date" name="firstDueDate" value="{{ support.first or '' }}" required></label><button class="button" type="submit">Save Schedule</button></form>
+<details><summary>Edit savings schedule</summary><form method="post" class="toolbar"><input type="hidden" name="project" value="{{ support.projectId }}"><input type="hidden" name="action" value="schedule"><label>First contribution due<input type="date" name="firstDueDate" value="{{ support.first or '' }}" required></label><button class="button" type="submit">Save Schedule</button></form></details>
 {% if not support.first %}<p><strong>Set the first contribution date to start the schedule.</strong></p>{% endif %}
 <p>Due / overdue savings target: <strong>{{ support.outstanding|currency }}</strong>. {{ support.due_count }} cycle(s) need attention. This is a savings target, not a debt owed to your parents.</p>
 <div class="table-wrap"><table><thead><tr><th>Cycle Due</th><th>Target</th><th>Contributed</th><th>Still To Save</th><th>Status</th><th>Action</th></tr></thead><tbody>
 {% for r in support.cycles %}<tr><td>{{ r.due }}</td><td>{{ r.amount|currency }}</td><td>{{ r.paid|currency }}</td><td>{{ r.remaining|currency }}</td><td>{{ 'Funded' if r.status == 'Paid' else r.status }}</td><td>
 {% if r.remaining %}<details><summary>Record Bank Contribution</summary>{% include 'project_contribution_form.html' %}</details>{% else %}Cycle funded{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
-{% else %}<p>No recurring savings amount has been set for this site. Record actual contributions as needed.</p><details><summary>Record Bank Contribution</summary>{% set r = {'due':'','remaining':''} %}{% include 'project_contribution_form.html' %}</details>{% endif %}</section>
+{% else %}<p>No recurring savings amount has been set for this site. Record actual contributions as needed.</p><details><summary>Record Bank Contribution</summary>{% set r = {'due':'','remaining':''} %}{% include 'project_contribution_form.html' %}</details>{% endif %}{% endif %}</section>
+{% if view == 'payments' %}
 <section class="card" id="project-spending"><h3>Record Project Spending</h3><p>Use only for money actually spent from the recorded project fund. Spending cannot exceed its recorded balance. Select the construction stage and contractor to update their actual costs automatically.</p>
 <form method="post" class="form-grid"><input type="hidden" name="project" value="{{ support.projectId }}"><input type="hidden" name="action" value="spending"><input type="hidden" name="requestId" value="{{ request_id }}">
 <label>Actual payment date<input name="paymentDate" type="date" value="{{ today }}" max="{{ today }}" required></label><label>Amount spent<input name="amountPaid" type="number" min="0.01" step="0.01" max="{{ support.balance }}" required></label>
@@ -32,7 +42,10 @@
 <label>Contractor / supplier<select name="contractorId"><option value="">None / direct purchase</option>{% for r in support.management.registers.contractors %}<option value="{{ r.id }}">{{ r.title }}</option>{% endfor %}</select></label>
 <label>Payment method<select name="paymentMethod"><option>Bank Transfer</option><option>Cash</option><option>Mobile Money</option></select></label>
 <label>Receipt / reference<input name="paymentReference" maxlength="200"></label><label>Paid to / what was purchased<input name="notes" maxlength="1000" required></label><button class="button" type="submit">Save Project Spending</button></form></section>
-<section class="card"><h3>Project Transaction History</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Cycle / Category</th><th>Amount</th><th>Bank / Reference</th><th>Notes</th></tr></thead><tbody>
+{% endif %}
+{% if view == 'history' %}<section class="card"><h3>Project Transaction History</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Cycle / Category</th><th>Amount</th><th>Bank / Reference</th><th>Notes</th></tr></thead><tbody>
 {% for r in support.payments %}<tr><td>{{ r.record_date }}</td><td>{{ r.payload.get('entryType') or 'Historical Direct Support — not project savings' }}</td><td>{{ r.payload.get('category') or r.payload.get('dueDate') }}</td><td>{{ r.amount|currency }}</td><td>{{ r.payload.get('bankLabel','') }} · {{ r.payload.get('paymentReference','') }}</td><td>{{ r.payload.get('notes','') }}</td></tr>{% else %}<tr><td colspan="6">No project contributions or spending recorded.</td></tr>{% endfor %}
-</tbody></table></div></section>
+</tbody></table></div></section>{% endif %}
+</div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='property-workspace.js',v=static_asset_version) }}" defer></script>{% endblock %}

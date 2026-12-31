@@ -3004,6 +3004,19 @@ thead th {
 .rental-filter-form input, .rental-filter-form select { width: 100%; min-width: 0; box-sizing: border-box; font-size: 1rem; }
 .rental-filter-actions { display: flex; gap: 15px; align-items: center; min-height: 44px; }
 .rental-more-filters { grid-column: 1 / -1; }
+.property-workspace { display: grid; gap: 18px; min-width: 0; }
+.property-workspace > .card, .property-workspace .card, .property-workspace .metric-card { min-width: 0; }
+.project-sites { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.project-sites a { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.project-sites a[aria-current], .project-nav a[aria-current] { background: var(--green); color: white; }
+.project-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+.project-nav a { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); text-decoration: none; color: inherit; font-weight: 650; }
+.project-actions { display: grid; gap: 8px; }
+.project-actions a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.property-workspace summary { cursor: pointer; padding: 12px 0; font-weight: 650; }
+.property-workspace [hidden] { display: none !important; }
+@media(max-width: 980px) { .project-sites { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 700px) { .project-sites, .property-workspace .card-grid.three, .property-workspace .split-grid, .property-workspace .form-grid { grid-template-columns: minmax(0,1fr); } .project-nav a { flex: 1 1 130px; text-align: center; } }
 .content:has(.dashboard-insights) { min-width: 0; }
 .dashboard-insights { margin: 24px 0; padding: 22px; border: 1px solid var(--line, #d7dfd7); border-radius: 14px; background: #f4f6ef; min-width: 0; }
 .dashboard-insights > summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; font-size: 1.15rem; font-weight: 750; min-height: 44px; }

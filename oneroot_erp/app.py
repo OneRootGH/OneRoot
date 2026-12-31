@@ -19629,7 +19629,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 return "Choose a valid action.", 400
             g.db.commit()
             flash("Private rental project record saved. No money was sent automatically.", "success")
-            return redirect(url_for("family_support_page", project=project_id))
+            section = {"project-register":"construction", "project-settings":"settings", "schedule":"funding", "payment":"funding", "spending":"history"}.get(action,"overview")
+            return redirect(url_for("family_support_page", project=project_id, view=section,
+                                    **({"register":request.form.get("register","stages")} if action == "project-register" else {})))
         return render_template("family_support.html", page_title="Private Property Projects", support=context, today=today, request_id=uuid4().hex, project_registers=PROJECT_REGISTERS,
                                project_name_options=project_name_options(g.db, context["project"]))
 
