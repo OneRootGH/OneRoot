@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .photo-workspace { display:grid; grid-template-columns:minmax(240px, 1fr) minmax(0, 2fr); gap:20px; }
+  .photo-items { max-height:520px; overflow:auto; padding:0; list-style:none; }
+  .photo-items a { display:block; padding:12px; border-bottom:1px solid #dce4df; overflow-wrap:anywhere; }
+  .photo-items a[aria-current] { background:#e5f2e9; border-left:4px solid #14532d; }
+  .photo-preview { width:100%; max-width:320px; height:240px; object-fit:contain; background:#f8fafc; border:1px solid #dce4df; border-radius:12px; }
+  .photo-workspace input[type=file] { max-width:100%; }
+  .photo-workspace small { display:block; }
+  @media(max-width:720px) { .photo-workspace { grid-template-columns:1fr; } .photo-items { max-height:200px; } }
+</style>
+<section class="card">
+  <a href="{{ url_for('inventory') }}">Back to Inventory</a>
+  <h1>Upload Product Photos</h1>
+  <p><strong>{{ missing_count }} active stock items need photos.</strong> Select the correct item, preview its photo, confirm the match and save. This page changes photos only.</p>
+  <form method="get" class="form-grid">
+    <label>Search item, SKU or barcode<input name="q" value="{{ search }}" placeholder="Search the product name"></label>
+    <label>Business area<select name="area"><option value="">All business areas</option>{% for option in areas %}<option value="{{ option.id }}" {% if area == option.id %}selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
+    <label>Show<select name="show"><option value="">Missing photos only</option><option value="all" {% if show_all %}selected{% endif %}>All items / replace a photo</option></select></label>
+    <button type="submit">Find Items</button>
+  </form>
+</section>
+<div class="photo-workspace">
+  <section class="card"><h2>Choose an Item</h2><p>{{ match_count }} matches{% if match_count > 40 %}; showing the first 40. Search to narrow the list.{% endif %}</p>
+    <ul class="photo-items">{% for product in products %}<li><a href="{{ url_for('inventory_photos', item=product.id, q=search, area=area, show='all' if show_all else '') }}" {% if selected and selected.id == product.id %}aria-current="true"{% endif %}><strong>{{ product.name }}</strong><small>SKU: {{ product.sku or 'Not set' }} · {{ product.category }}</small></a></li>{% else %}<li>No matching items. Try another search or show all items.</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+  {% if selected %}
+    <h2>Photo for: {{ selected.name }}</h2>
+    <p>SKU: <strong>{{ selected.sku or 'Not set' }}</strong> · Barcode: {{ selected.barcode or 'Not set' }}<br>{{ selected.category }} · {{ selected.stock_unit_label or 'piece' }}</p>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    {% if not image_missing %}<p>Current saved photo</p><img class="photo-preview" src="{{ image }}" alt="Current photo for {{ selected.name }}">{% else %}<p>No confirmed photo saved yet.</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" data-photo-upload>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="product_id" value="{{ selected.id }}">
+      <input type="hidden" name="image_version" value="{{ version }}">
+      <label>Choose a photo from your phone or computer<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required data-photo-file></label>
+      <p>JPG, PNG or WebP, up to 10 MB. Photos are resized for faster loading. Private camera details are removed. Use your own photo or one you have permission to publish. HEIC photos must be exported as JPG first.</p>
+      <img class="photo-preview" alt="New photo preview for {{ selected.name }}" hidden data-photo-preview>
+      <p data-photo-status role="status"></p>
+      <label><input type="checkbox" name="confirmed_item" value="{{ selected.id }}" required> This photo matches <strong>{{ selected.name }}</strong>, including the brand and pack size.</label>
+      <p><button type="submit" name="action" value="save">Save Photo</button> <button type="submit" name="action" value="next">Save &amp; Next Missing Item</button></p>
+    </form>
+  {% else %}<h2>No item selected</h2><p>Search for an item or choose “All items” to replace an existing photo.</p>{% endif %}
+  </section>
+</div>
+<script src="{{ url_for('static', filename='product-photo-upload.js') }}"></script>
+{% endblock %}

@@ -29,6 +29,7 @@ from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 
 from .config import AppConfig, load_config
 from .product_photos import reviewed_product_photo
+from .product_photo_uploads import needs_product_photo, encode_photo_upload
 from .storefront_features import zero_stock_receipts, enrich_discovery, delivery_details
 from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, monthly_offer_window, monthly_offer_cutoff, monthly_stock_candidate, monthly_stock_offer, quote as black_friday_quote
 from .asset_procurement import calculate_case
@@ -25451,6 +25452,58 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 alert=normalize_text(request.form.get("alert")),
             )
         )
+
+    @app.route("/app/inventory/photos", methods=["GET", "POST"])
+    @access_required("inventory")
+    def inventory_photos():
+        if not user_can_adjust_stock_downward(g.current_user):
+            abort(403)
+        session.setdefault('inventoryPhotoCsrf', uuid4().hex)
+        search = normalize_text(request.args.get('q'))
+        area = normalize_text(request.args.get('area'))
+        show_all = request.args.get('show') == 'all'
+        error = ''
+        selected_id = normalize_text(request.args.get('item'))
+        if request.method == 'POST':
+            if request.form.get('csrf') != session.get('inventoryPhotoCsrf'):
+                abort(403)
+            selected_id = normalize_text(request.form.get('product_id'))
+            product = g.db.get(Product, selected_id)
+            if not product or not product.active or product.item_type != 'stock':
+                abort(404)
+            try:
+                if request.form.get('confirmed_item') != product.id:
+                    raise ValueError('Confirm the item name and pack size before saving.')
+                current_image = product_image_src(product)
+                current_version = hashlib.sha256(current_image.encode()).hexdigest()
+                if request.form.get('image_version') != current_version:
+                    raise ValueError('This item photo changed. Refresh and review the latest photo before saving.')
+                image = encode_photo_upload(request.files.get('photo'))
+                product.image_url = image
+                audit('inventory', 'Inventory', 'photo-update', product.name, product.id,
+                      'Product photo uploaded through photo-only workspace. Prices, stock, sales and payments unchanged.')
+                g.db.commit()
+                flash(f'Photo saved for {product.name}. Prices and stock unchanged.', 'success')
+                return redirect(url_for('inventory_photos', q=search, area=area,
+                                        show='all' if show_all else '',
+                                        item=product.id if request.form.get('action') == 'save' else ''))
+            except ValueError as exc:
+                error = str(exc)
+        products = g.db.scalars(select(Product).where(Product.active.is_(True), Product.item_type == 'stock')
+                               .order_by(Product.name.asc(), Product.id.asc())).all()
+        missing = [p for p in products if needs_product_photo(product_image_src(p))]
+        candidates = products if show_all else missing
+        candidates = [p for p in candidates if (not area or p.business_area_id == area) and
+                      (not search or search.lower() in f'{p.name} {p.sku} {p.barcode} {p.category}'.lower())]
+        selected = next((p for p in products if p.id == selected_id), None)
+        if selected is None and candidates:
+            selected = candidates[0]
+        image = product_image_src(selected) if selected else ''
+        return render_template('inventory_photos.html', page_title='Product Photos', products=candidates[:40],
+                               match_count=len(candidates), missing_count=len(missing), selected=selected,
+                               image=image, image_missing=needs_product_photo(image), error=error,
+                               version=hashlib.sha256(image.encode()).hexdigest(), search=search, area=area,
+                               show_all=show_all, csrf=session['inventoryPhotoCsrf'], areas=BUSINESS_AREAS)
 
     @app.route("/app/inventory", methods=["GET", "POST"])
     @access_required("inventory")

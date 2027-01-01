@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+  <section class="card"><h2>Product Photos</h2><p>Add missing photos in a separate photo-only workspace. Prices and stock cannot be edited there.</p><a class="button" href="{{ url_for('inventory_photos') }}">Upload Missing Photos</a></section>
   {% if black_friday_config.monthlyOffers or black_friday_config.monthlyReviews %}
   <details class="card">
     <summary>Monthly stock offers: {{ black_friday_config.monthlyOffers|length }} eligible, {{ black_friday_config.monthlyReviews|length }} need review</summary>
