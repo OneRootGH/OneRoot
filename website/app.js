@@ -1716,6 +1716,12 @@
     if (navigation) {
       const coldStore = isShopStorefront() && new URLSearchParams(location.search).get('frozen') === '1';
       const offers = isShopStorefront() && new URLSearchParams(location.search).get('offers') === '1';
+      if (coldStore) {
+        document.body.classList.add('cold-store-page');
+        document.querySelectorAll('.order-guide-panel > .order-guide-card').forEach(card => {
+          if (card.querySelector('#catalogQuickFilters, #catalogCategoryFilters')) card.hidden = true;
+        });
+      }
       const links = [
         ['/shop', 'All Products', isShopStorefront() && !coldStore && !offers],
         ['/shop?offers=1#shop', 'On Offer', offers],

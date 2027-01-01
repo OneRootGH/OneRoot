@@ -2466,6 +2466,7 @@ body.cart-drawer-open {
   .market-utility { justify-content: flex-end; }
 }
 
+.cold-store-page .order-guide-card[hidden]{display:none!important}
 /* Readable labels must grow with their content rather than overlap counts. */
 .market-site { font-size: 1rem; line-height: 1.6; }
 .food-menu-page #catalogQuickFilters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .65rem; }
