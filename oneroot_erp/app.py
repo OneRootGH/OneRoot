@@ -15412,7 +15412,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
         )).all()
         for record in records:
             payload = record.payload or {}
-            if payload.get('sourceType') == 'pos-summary':
+            if payload.get('sourceType') in {'pos-summary', 'bread-pos-summary'}:
+                continue
+            if record.module_key == 'sales' and is_mobile_money_daily_sales_record(record):
+                continue
+            if (record.module_key == 'customer_credit_accounts'
+                    and payload.get('transactionType') == 'Payment Received'):
                 continue
             if record.module_key == 'online_orders' and not payload.get('inventoryPostedAt'):
                 continue

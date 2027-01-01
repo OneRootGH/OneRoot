@@ -101,6 +101,16 @@ class MonthlyOfferRouteTests(MonthlyOfferTests):
         items = {p['id']: p for p in self.client.get('/api/catalog').json['items']}
         self.assertIsNone(items['old']['regularPrice'])
 
+    def test_repayments_and_itemized_pos_summaries_do_not_block_offers(self):
+        db = self.sessions()
+        db.add(ModuleRecord(id='repayment', module_key='customer_credit_accounts', business_area_id='groceries',
+                            record_date=date(2026, 12, 1), payload={'transactionType': 'Payment Received', 'amount': 100}))
+        db.add(ModuleRecord(id='bread-summary', module_key='sales', business_area_id='groceries',
+                            record_date=date(2026, 12, 1), payload={'sourceType': 'bread-pos-summary', 'amount': 100}))
+        db.commit()
+        items = {p['id']: p for p in self.client.get('/api/catalog').json['items']}
+        self.assertEqual(items['old']['salesPrice'], 80)
+
     def test_pos_offer_last_units_retry_and_next_month(self):
         with self.client.session_transaction() as session:
             session['user_id'] = 'owner'
