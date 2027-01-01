@@ -2516,6 +2516,20 @@ body.cart-drawer-open {
   .market-shop-page .order-guide-panel > .order-guide-card:first-child,
   .market-shop-page .market-category-panel { max-height: none; overflow: visible; border-left: 0; }
   .market-category-filters { max-height: 320px; }
-  .market-utility nav { flex-wrap: wrap; gap: .5rem 1rem; }
+  .market-utility nav { flex-wrap: nowrap; gap: 1rem; overflow-x: auto; white-space: nowrap; }
   .market-site .site-header { position: relative; top: auto; }
+  .market-site .site-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 1.4rem;
+    max-width: 100%;
+    min-width: 0;
+    padding-block: .4rem .7rem;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+  }
+  .market-site .site-nav a { flex: 0 0 auto; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+  .market-utility { min-width: 0; }
+  .market-utility > nav { min-width: 0; max-width: 100%; }
 }
