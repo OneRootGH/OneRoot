@@ -1,4 +1,6 @@
 :root{--repair-ink:#173d30;--repair-line:#dce4df;--repair-paper:#fff;--repair-soft:#f3f6f3}
+.maintenance-utility{max-width:1180px;margin:auto;padding:8px 24px;display:flex;justify-content:space-between;gap:16px;font-size:13px;color:#52675b}
+.maintenance-utility nav{display:flex;gap:20px}.maintenance-utility a{text-decoration:none;white-space:nowrap}
 body{background:var(--repair-soft);color:var(--repair-ink);font-family:"Trebuchet MS",Verdana,sans-serif;line-height:1.55}
 header{max-width:1180px;align-items:center;gap:18px;padding-bottom:0;background:var(--repair-paper);border-bottom:1px solid var(--repair-line)}
 .maintenance-brand{gap:10px;font-weight:700;text-decoration:none;line-height:1.25}
@@ -22,6 +24,7 @@ label{font-size:16px;font-weight:700;gap:7px;margin:16px 0}input,select,textarea
 textarea{resize:vertical}button{font-size:17px;font-weight:700;min-height:52px;box-shadow:none}button:disabled{opacity:.65;cursor:default}
 small{color:#52675b;line-height:1.5}details{padding:16px 0;border-top:1px solid var(--repair-line)}details p{font-size:16px}ol{font-size:16px}ol li{margin-block:12px}
 @media(max-width:700px){
+  .maintenance-utility{padding:8px 16px;font-size:12px}.maintenance-utility nav{gap:16px}
   header{padding:14px 16px 0;gap:12px;flex-wrap:wrap}
   .maintenance-brand{font-size:16px;min-width:0}.maintenance-brand small{font-size:12px}.maintenance-brand img{width:30px;height:38px}
   .maintenance-call{font-size:13px;padding:6px 10px;min-height:40px;white-space:nowrap}
