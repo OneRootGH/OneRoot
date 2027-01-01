@@ -28,6 +28,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 
 from .config import AppConfig, load_config
+from .product_photos import reviewed_product_photo
 from .storefront_features import zero_stock_receipts, enrich_discovery, delivery_details
 from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, monthly_offer_window, monthly_offer_cutoff, monthly_stock_candidate, monthly_stock_offer, quote as black_friday_quote
 from .asset_procurement import calculate_case
@@ -3645,6 +3646,9 @@ def product_image_src(item_or_payload: Product | dict[str, Any]) -> str:
         category = normalize_text(item_or_payload.get("category"))
         area_id = normalize_text(item_or_payload.get("businessAreaId") or item_or_payload.get("business_area_id"))
         item_type = normalize_text(item_or_payload.get("itemType") or item_or_payload.get("item_type"))
+    reviewed_photo = reviewed_product_photo(product_id, image_url)
+    if reviewed_photo:
+        return reviewed_photo
     if "/static/catalog-images/" in image_url and product_id:
         return url_for("product_placeholder_image", product_id=product_id, v="illustration-20261115")
     if image_url:

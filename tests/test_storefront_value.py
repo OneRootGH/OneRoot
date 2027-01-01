@@ -60,6 +60,26 @@ class StorefrontValueTests(unittest.TestCase):
             response.close()
         self.assertEqual(self.snapshot(), before)
 
+    def test_reviewed_photo_is_public_without_changing_business_records(self):
+        from oneroot_erp.product_photos import PRODUCT_PHOTOS
+        identity = next(iter(PRODUCT_PHOTOS))
+        db = self.sessions()
+        db.add(Product(id=identity, name='Reviewed product', sku='reviewed-photo',
+                       business_area_id='groceries', category='Pantry', active=True,
+                       quantity_known=True, track_inventory=True, quantity_on_hand=12,
+                       item_type='stock', cost_price=4, sales_price=5,
+                       image_url='/static/catalog-images/default.jpg'))
+        db.commit()
+        before = self.snapshot()
+        items = {p['id']: p for p in self.client.get('/api/catalog').json['items']}
+        image_url = items[identity]['imageUrl']
+        self.assertTrue(image_url.startswith('/static/product-photos/'))
+        response = self.client.get(image_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.content_type.startswith('image/'))
+        response.close()
+        self.assertEqual(self.snapshot(), before)
+
     def test_catalog_safety_private_fields_and_existing_offer_prices(self):
         before = self.snapshot()
         items = {p['id']:p for p in self.client.get('/api/catalog').json['items']}
