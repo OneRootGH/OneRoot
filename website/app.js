@@ -40,7 +40,7 @@
     bindEvents();
     resetVisibleCatalogCount();
     state.catalogPage = Math.max(1, Number.parseInt(new URLSearchParams(location.search).get('page'), 10) || 1);
-    state.isCartOpen = !isCompactViewport() && !isShopStorefront();
+    state.isCartOpen = !isCompactViewport() && !usesCartDrawer();
     syncCartPanelLayout();
     maybeSnapToActiveAnchor();
 
@@ -480,6 +480,8 @@
           </a>
           <p>Everyday shopping, good food, laundry, equipment, and trusted local service from one community hub.</p>
           <p class="footer-delivery-note"><strong>Order support</strong>${escapeHtml(pickupNote)}</p>
+          <p class="retail-hours"><strong>Opening hours</strong>Open every day, 6:30am - 11:00pm.</p>
+          <a href="/contact#shopping-information">Pickup, delivery &amp; payment information</a>
         </section>
         <section class="footer-contact-block" aria-label="Contact OneRoot Essentials">
           <p class="footer-heading">Reach OneRoot</p>
@@ -1828,16 +1830,45 @@
     if (valueMount) valueMount.innerHTML = valueLinks();
     const products = state.catalog.filter(item => item.itemType !== 'service' && !item.isExpired && Number(item.salesPrice) > 0 && catalogItemInStock(item))
       .sort((a,b) => Number(b.businessAreaId === 'groceries') - Number(a.businessAreaId === 'groceries') || Number(a.salesPrice) - Number(b.salesPrice));
-    const featured = [...products.filter(hasOffer), ...products.filter(item => !hasOffer(item))].slice(0, 8);
-    elements.homeFeaturedGrid.innerHTML = featured.map(item => `<a class="home-product-card" href="/shop?q=${encodeURIComponent(item.name)}#shop"><div class="home-product-image"><img src="${escapeHtml(getCatalogImageSrc(item))}" alt="${escapeHtml(item.name)}" loading="lazy">${hasOffer(item) ? '<span class="market-sale-badge">On offer</span>' : ''}</div><small>${escapeHtml(item.category || getAreaLabel(item.businessAreaId))}</small><strong>${escapeHtml(item.name)}</strong><span class="home-product-price">${getItemPriceMarkup(item)}</span><span class="home-product-link">View product <span aria-hidden="true">&#8594;</span></span></a>`).join('') || '<p>Products are being updated. <a href="/shop">Browse the shop</a></p>';
+    const best = products.filter(item => Number(item.unitsSold30Days) > 0)
+      .sort((a, b) => Number(b.unitsSold30Days) - Number(a.unitsSold30Days)).slice(0, 8);
+    const featured = best.length ? best : products.slice(0, 8);
+    setText(document.getElementById('homeFeaturedTitle'), best.length ? 'Best Sellers' : 'Everyday Essentials');
+    elements.homeFeaturedGrid.innerHTML = featured.map(homeProductCard).join('') || '<p>Products are being updated. <a href="/shop">Browse the shop</a></p>';
     const dealSection = document.getElementById('homeDealsSection');
     const dealGrid = document.getElementById('homeDealsGrid');
     if (dealSection && dealGrid) {
-      const deals = products.filter(hasOffer).slice(0, 4);
+      const deals = products.filter(hasOffer).sort((a, b) => Number(hasProductPhoto(b)) - Number(hasProductPhoto(a))).slice(0, 4);
       dealSection.hidden = deals.length === 0;
-      dealGrid.innerHTML = deals.map(item => `<a class="home-product-card" href="/shop?offers=1&q=${encodeURIComponent(item.name)}#shop"><div class="home-product-image"><img src="${escapeHtml(getCatalogImageSrc(item))}" alt="${escapeHtml(item.name)}" loading="lazy"></div><strong>${escapeHtml(item.name)}</strong><span class="home-product-price">${getItemPriceMarkup(item)}</span><span>Shop Deals &#8594;</span></a>`).join('');
+      dealGrid.innerHTML = deals.map(homeProductCard).join('');
     }
-    if (elements.homeCategoryGrid) elements.homeCategoryGrid.innerHTML = state.businessAreas.filter(area => products.some(item => item.businessAreaId === area.id)).slice(0, 8).map((area, index) => `<a href="${area.id === 'cold-store-groceries' ? '/cold-store#shop' : `/shop?area=${encodeURIComponent(area.id)}#shop`}"><span class="market-category-number">${String(index + 1).padStart(2, '0')}</span><strong>${escapeHtml(area.id === 'cold-store-groceries' ? 'Cold Store' : area.shortLabel || area.label)}</strong><span aria-hidden="true">&#8599;</span></a>`).join('');
+    if (elements.homeCategoryGrid) elements.homeCategoryGrid.innerHTML = state.businessAreas.filter(area => products.some(item => item.businessAreaId === area.id)).map(area => {
+      const sample = products.find(item => item.businessAreaId === area.id && hasProductPhoto(item))
+        || products.find(item => item.businessAreaId === area.id);
+      return `<a href="${area.id === 'cold-store-groceries' ? '/cold-store#shop' : `/shop?area=${encodeURIComponent(area.id)}#shop`}"><div class="retail-department-image">${retailProductPhoto(sample)}</div><strong>${escapeHtml(area.id === 'cold-store-groceries' ? 'Cold Store' : area.shortLabel || area.label)}</strong><span>Explore &#8594;</span></a>`;
+    }).join('');
+    const hero = document.getElementById('homeHeroProducts');
+    if (hero) {
+      const photos = products.filter(item => item.businessAreaId === 'groceries' && hasProductPhoto(item) && !/candy|toffee|sweet|gum/i.test(item.name))
+        .sort((a, b) => Number(/rice|cooking oil|milo|noodles|water/i.test(b.name)) - Number(/rice|cooking oil|milo|noodles|water/i.test(a.name)));
+      hero.innerHTML = photos.slice(0, 4).map(item => `<a href="/shop?q=${encodeURIComponent(item.name)}#shop"><img src="${escapeHtml(getCatalogImageSrc(item))}" alt="${escapeHtml(item.name)}" width="180" height="180"><span>${escapeHtml(item.name)}</span></a>`).join('');
+    }
+  }
+
+  function hasProductPhoto(item) {
+    return Boolean(item.imageUrl && !/catalog-images|illustration|placeholder|generated|oneroot-icon|iconify/i.test(item.imageUrl));
+  }
+
+  function retailProductPhoto(item) {
+    if (!hasProductPhoto(item)) return '<span class="retail-photo-note">Photo unavailable</span>';
+    return `<img class="catalog-card-image" src="${escapeHtml(getCatalogImageSrc(item))}" alt="${escapeHtml(item.name)}" width="220" height="180" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="retail-photo-note" hidden>Photo unavailable</span>`;
+  }
+
+  function homeProductCard(item) {
+    const pack = Number(item.stockUnitsPerSale) > 1
+      ? `${item.stockUnitsPerSale} ${item.stockUnitLabel || 'units'} per pack`
+      : `Pack/unit: ${item.stockUnitLabel || 'piece'}`;
+    return `<article class="home-product-card"><a class="home-product-image" href="/shop?q=${encodeURIComponent(item.name)}#shop">${retailProductPhoto(item)}${hasOffer(item) ? '<span class="market-sale-badge">On offer</span>' : ''}</a><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(pack)}</small><div class="home-product-price">${getItemPriceMarkup(item)}</div><span class="retail-availability">In stock</span><button class="button button-primary" type="button" data-shop-action="add-to-cart" data-item-id="${escapeHtml(item.id)}">Add to Cart</button></article>`;
   }
 
   function renderCategoryFilters() {
@@ -2203,13 +2234,7 @@
       <article class="catalog-card ${isQuoteItem ? "catalog-card-quote" : ""}">
         <div class="catalog-card-image-wrap">
           ${hasOffer(item) ? `<span class="market-sale-badge">${Math.round((1 - Number(item.salesPrice)/Number(item.regularPrice))*100)}% off</span>` : ''}
-          <img
-            class="catalog-card-image"
-            src="${escapeHtml(imageSrc)}"
-            alt="${escapeHtml(item.name)}"
-            loading="lazy"
-            onerror="this.src='/assets/oneroot-icon-transparent.png'"
-          />
+          ${retailProductPhoto(item)}
         </div>
         <div class="catalog-card-header">
           <strong class="catalog-item-name">${escapeHtml(item.name)}</strong>
@@ -3243,8 +3268,12 @@
     return Boolean(document.querySelector('.shop-storefront'));
   }
 
+  function usesCartDrawer() {
+    return isShopStorefront() || document.body.classList.contains('home-page');
+  }
+
   function toggleCartPanel() {
-    if (!isCompactViewport() && !isShopStorefront()) {
+    if (!isCompactViewport() && !usesCartDrawer()) {
       elements.cartPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
@@ -3259,7 +3288,7 @@
   }
 
   function closeCartPanel() {
-    if (!isCompactViewport() && !isShopStorefront()) {
+    if (!isCompactViewport() && !usesCartDrawer()) {
       return;
     }
 
@@ -3357,7 +3386,7 @@
 
   function syncCartPanelLayout() {
     const compact = isCompactViewport();
-    const drawer = compact || isShopStorefront();
+    const drawer = compact || usesCartDrawer();
     const shouldShowCart = !drawer || state.isCartOpen;
     const cartMetrics = getCartMetrics();
 

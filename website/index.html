@@ -80,6 +80,7 @@
           <a href="/track-order">Track Order</a>
           <a href="/contact">Contact</a>
         </nav>
+        <button id="cartToggleBtn" class="cart-toggle" type="button">Cart <span id="cartToggleCount">0</span></button>
       </header>
 
       <main class="page-main">
@@ -98,28 +99,27 @@
             </div>
             <div class="hero-tags" id="heroContactLine"></div>
           </div>
-          <aside class="market-hero-note"><img class="home-hero-photo" src="/static/catalog-images/groceries.jpg" alt="Illustrative grocery selection, not a photograph of the OneRoot premises" width="600" height="440"><span class="eyebrow">For home. For business.</span><strong>Stock up.<br>Spend wisely.</strong><a href="/wholesale">Request Wholesale Quote <span aria-hidden="true">&#8599;</span></a></aside>
+          <aside class="market-hero-note" aria-label="From the OneRoot catalogue"><span class="eyebrow">Good value. Every day.</span><div id="homeHeroProducts" class="retail-hero-products"></div><p>Real essentials from your neighbourhood shop.</p></aside>
         </section>
 
         <section class="market-trust-strip" aria-label="Shopping information"><div><strong>Local pickup</strong><span>Amasaman, Medie</span></div><div><strong>Delivery on request</strong><span>Confirmed before payment</span></div><div><strong>Flexible payment</strong><span>Cash and mobile money options</span></div><div><strong>A real team to help</strong><a href="/contact">Contact OneRoot</a></div></section>
         <nav id="homeValueLinks" class="value-navigation" aria-label="Shop by value"></nav>
 
-        <section class="market-home-section"><div class="section-heading"><div><p class="eyebrow">Find your essentials</p><h2>Shop by department</h2></div><a class="market-text-link" href="/shop">View all products &#8594;</a></div><div id="homeCategoryGrid" class="market-home-categories"><a href="/shop?area=groceries">Groceries &amp; More</a><a href="/shop?area=plumbing-electrical">Plumbing &amp; Electrical</a><a href="/shop?area=clothing-cosmetics">Clothing &amp; Cosmetics</a></div></section>
+        <section class="market-home-section retail-budget-section"><div class="section-heading"><div><p class="eyebrow">Small prices. Everyday value.</p><h2>Shop by Budget</h2></div></div><div class="retail-budget-grid"><a href="/shop?feature=under5#shop"><span>Little essentials, less to spend</span><strong>GH&#8373;5 <small>&amp; Under</small></strong><span class="retail-budget-cta">Shop GH&#8373;5 &amp; Under &#8594;</span></a><a href="/shop?feature=under10#shop"><span>More everyday choices</span><strong>GH&#8373;10 <small>&amp; Under</small></strong><span class="retail-budget-cta">Shop GH&#8373;10 &amp; Under &#8594;</span></a></div></section>
 
         <section id="homeDealsSection" class="market-home-section" hidden><div class="section-heading"><div><p class="eyebrow">Approved offers, real savings</p><h2>Offers &amp; Deals</h2></div><a class="button button-primary" href="/shop?offers=1#shop">Shop Deals</a></div><div id="homeDealsGrid" class="market-featured-grid"></div></section>
 
-        <section class="market-home-section"><div class="section-heading"><div><p class="eyebrow">From your neighbourhood shop</p><h2>Everyday picks</h2></div><a class="market-text-link" href="/shop?offers=1#shop">View Offers &#8594;</a></div><div id="homeFeaturedGrid" class="market-featured-grid" aria-live="polite"><p>Loading products...</p></div></section>
+        <section class="market-home-section"><div class="section-heading"><div><p class="eyebrow">For your home and your day</p><h2>Shop by Department</h2></div><a class="market-text-link" href="/shop">View all products &#8594;</a></div><div id="homeCategoryGrid" class="market-home-categories"></div></section>
+
+        <section class="market-home-section"><div class="section-heading"><div><p class="eyebrow">Based on the last 30 days of sales</p><h2 id="homeFeaturedTitle">Best Sellers</h2></div><a class="market-text-link" href="/shop?feature=best-sellers#shop">Browse best sellers &#8594;</a></div><div id="homeFeaturedGrid" class="market-featured-grid" aria-live="polite"><p>Loading products...</p></div></section>
+
+        <section class="retail-wholesale-banner"><div><p class="eyebrow">OneRoot Wholesale</p><h2>Buy in Bulk for Your Business</h2><p>Restock your shop, kitchen or workplace. Browse pack sizes and request a confirmed quote.</p></div><a class="button button-primary" href="/wholesale">Explore Wholesale &#8594;</a></section>
 
         <section class="home-service-links" aria-label="Order food and book services">
-          <a href="/shop"><img src="/static/catalog-images/groceries.jpg" alt="" loading="lazy"><strong>Groceries &amp; More</strong><span>Everyday essentials at approved prices</span></a>
-          <a href="/food#shop"><img src="/static/catalog-images/kitchen-meals.jpg" alt="" loading="lazy"><strong>Order Food</strong><span>Freshly prepared meals, breakfast and combos</span></a>
-          <a href="/cold-store#shop"><img src="/static/catalog-images/frozen-foods.jpg" alt="" loading="lazy"><strong>Cold Store</strong><span>Frozen chicken, fish and meat for your kitchen</span></a>
-          <a href="/shop?offers=1#shop"><img src="/static/catalog-images/groceries.jpg" alt="" loading="lazy"><strong>Offers &amp; Deals</strong><span>Verified savings when promotions are active</span></a>
-          <a href="/wholesale"><img src="/static/catalog-images/groceries.jpg" alt="" loading="lazy"><strong>Wholesale</strong><span>Bulk supplies for retailers, vendors and institutions</span></a>
-          <a href="/laundry#book"><img src="/static/catalog-images/laundry.jpg" alt="" loading="lazy"><strong>Laundry Services</strong><span>Book washing or ironing; turnaround confirmed</span></a>
-          <a href="/equipment#book"><img src="/static/catalog-images/equipment.jpg" alt="" loading="lazy"><strong>Tools &amp; Rentals</strong><span>Supplies to buy and equipment to hire</span></a>
-          <a href="/apartments"><img src="/assets/oneroot-icon-transparent.png" alt="" loading="lazy"><strong>Apartments for Rent</strong><span>Browse vacant suites and request a viewing</span></a>
-          <a href="/home-maintenance"><img src="/static/catalog-images/equipment.jpg" alt="" loading="lazy"><strong>Home Repairs</strong><span>Plumbing, electrical, painting and other repairs</span></a>
+          <a href="/laundry#book"><span class="retail-service-icon" aria-hidden="true">01</span><strong>Laundry Services</strong><span>Washing and ironing, made simple</span><b>Book Laundry &#8594;</b></a>
+          <a href="/equipment#book"><span class="retail-service-icon" aria-hidden="true">02</span><strong>Tools &amp; Rentals</strong><span>The right equipment for your next job</span><b>Find Equipment &#8594;</b></a>
+          <a href="/apartments"><span class="retail-service-icon" aria-hidden="true">03</span><strong>Apartments for Rent</strong><span>See available suites and request a viewing</span><b>View Apartments &#8594;</b></a>
+          <a href="/home-maintenance"><span class="retail-service-icon" aria-hidden="true">04</span><strong>Home Repairs</strong><span>Connect with local plumbers and electricians</span><b>Request a Repair &#8594;</b></a>
         </section>
 
         <details class="customer-help">
@@ -235,6 +235,12 @@
 
         </details>
       </main>
+      <div id="cartScrim" class="cart-scrim hidden"></div>
+      <aside id="cartPanel" class="cart-panel hidden" aria-label="Your shopping cart">
+        <div class="cart-panel-head"><h2>Your Cart</h2><button id="closeCartBtn" class="button button-secondary" type="button">Close cart</button></div>
+        <div id="cartItems"></div><p class="cart-summary">Subtotal <strong id="cartSubtotalValue">GH&#8373;0.00</strong></p>
+        <p>Delivery charges and availability are confirmed before payment.</p><a class="button button-primary button-wide" href="/shop#shop">Continue to Checkout</a><a id="cartWhatsApp" class="button button-secondary button-wide" target="_blank" rel="noopener noreferrer" hidden>Order via WhatsApp</a>
+      </aside>
 
       <footer class="site-footer" id="contact">
         <div>

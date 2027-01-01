@@ -166,6 +166,42 @@ test('home loads real departments and product links and retains staff and tenant
   dom.window.close();
 });
 
+for (const width of [1440, 375, 320]) {
+  test(`retail homepage uses real seller ranking and unchanged offer cart prices at ${width}px`, async () => {
+    const items = [
+      {...catalog[0], name:'Ten percent item', regularPrice:2.5, salesPrice:2.25, unitsSold30Days:3, imageUrl:'/api/public/products/a/image'},
+      {...catalog[1], name:'Twenty percent item', regularPrice:5, salesPrice:4, unitsSold30Days:8, imageUrl:'/api/public/products/b/image'},
+      {...catalog[2], name:'Unavailable item', quantityOnHand:0, availabilityLabel:'Out of stock', unitsSold30Days:999}
+    ];
+    const dom = await loadPage('index.html', '', width, items, '/');
+    const doc = dom.window.document;
+    assert.equal(doc.getElementById('homeFeaturedTitle').textContent, 'Best Sellers');
+    assert.match(doc.querySelector('#homeFeaturedGrid .home-product-card > strong').textContent, /Twenty percent/);
+    assert.doesNotMatch(doc.querySelector('#homeFeaturedGrid').textContent, /Unavailable/);
+    assert.equal(doc.querySelector('[data-retail-styles]').getAttribute('href'), '/website/retail.css?v=retail-1');
+    assert.equal(doc.querySelectorAll('.customer-bottom-nav').length, 1);
+    assert.deepEqual([...doc.querySelectorAll('.customer-bottom-nav a,.customer-bottom-nav button')].map(n => n.textContent), ['Home','Shop','Offers','Cart','More']);
+    doc.querySelector('[data-bottom-more]').click();
+    assert.equal(doc.querySelector('[data-bottom-more]').getAttribute('aria-expanded'), 'true');
+    doc.querySelector('[data-bottom-more]').click();
+    assert.equal(doc.querySelector('[data-bottom-more]').getAttribute('aria-expanded'), 'false');
+    const buttons = doc.querySelectorAll('#homeDealsGrid [data-shop-action="add-to-cart"]');
+    buttons[0].click(); buttons[1].click();
+    assert.match(doc.getElementById('cartSubtotalValue').textContent, /6\.25/);
+    assert.equal(doc.getElementById('cartToggleCount').textContent, '2');
+    assert.equal(doc.getElementById('cartPanel').classList.contains('hidden'), false);
+    assert.match(doc.getElementById('cartWhatsApp').href, /6\.25/);
+    doc.getElementById('closeCartBtn').click();
+    assert.equal(doc.getElementById('cartPanel').classList.contains('hidden'), true);
+    doc.querySelector('[data-bottom-cart]').click();
+    assert.equal(doc.getElementById('cartPanel').classList.contains('hidden'), false);
+    const stored = JSON.parse(dom.window.localStorage.getItem('oneroot-shop:cart:v1'));
+    assert.deepEqual(stored.map(x => x.unitPrice).sort(), [2.25,4]);
+    assert.equal(doc.querySelectorAll('#checkoutForm').length, 0, 'homepage continues to existing checkout rather than introducing another order submission');
+    dom.window.close();
+  });
+}
+
 test('query links populate the shop search and only matching products render', async () => {
   const dom = await loadPage('shop.html', '?q=Product%2003');
   const doc = dom.window.document;
