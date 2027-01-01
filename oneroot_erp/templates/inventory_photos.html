@@ -8,13 +8,17 @@
   .photo-preview { width:100%; max-width:320px; height:240px; object-fit:contain; background:#f8fafc; border:1px solid #dce4df; border-radius:12px; }
   .photo-workspace input[type=file] { max-width:100%; }
   .photo-workspace small { display:block; }
+  .photo-workspace button, .photo-filter button { min-height:44px; padding:12px 18px; border-radius:10px; border:1px solid #14532d; background:#14532d; color:white; font:inherit; cursor:pointer; }
+  .photo-workspace input[type=checkbox] { width:22px; height:22px; }
+  .photo-workspace form > label { display:block; margin:16px 0; }
+  .photo-workspace form > p:last-child { display:flex; flex-wrap:wrap; gap:12px; }
   @media(max-width:720px) { .photo-workspace { grid-template-columns:1fr; } .photo-items { max-height:200px; } }
 </style>
 <section class="card">
   <a href="{{ url_for('inventory') }}">Back to Inventory</a>
   <h1>Upload Product Photos</h1>
   <p><strong>{{ missing_count }} active stock items need photos.</strong> Select the correct item, preview its photo, confirm the match and save. This page changes photos only.</p>
-  <form method="get" class="form-grid">
+  <form method="get" class="form-grid photo-filter">
     <label>Search item, SKU or barcode<input name="q" value="{{ search }}" placeholder="Search the product name"></label>
     <label>Business area<select name="area"><option value="">All business areas</option>{% for option in areas %}<option value="{{ option.id }}" {% if area == option.id %}selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
     <label>Show<select name="show"><option value="">Missing photos only</option><option value="all" {% if show_all %}selected{% endif %}>All items / replace a photo</option></select></label>
