@@ -35,3 +35,13 @@ small{color:#52675b;line-height:1.5}details{padding:16px 0;border-top:1px solid 
   .maintenance-card h2{font-size:25px}.maintenance-layout>section:last-child{grid-row:1}
 }
 @media(max-width:360px){.maintenance-brand small{display:none}.maintenance-call{font-size:12px;padding:6px 8px}.maintenance-brand{font-size:15px}}
+body{background:#faf8f1}main{max-width:1240px}
+.maintenance-intro{background:linear-gradient(120deg,#173c2e,#285b45);color:#fff;border-radius:12px;padding:20px 24px;margin:12px 0 24px}
+.maintenance-intro h1{font-size:clamp(30px,4vw,44px);margin:8px 0;line-height:1.15;letter-spacing:-.025em}
+.maintenance-intro h1 br{display:none}.maintenance-intro h1 br::after{content:" "}
+.maintenance-intro .maintenance-eyebrow{color:#dce9df;margin:0;font-size:12px}
+.maintenance-intro>p:not(.maintenance-eyebrow){color:#e0e9e2;max-width:760px;margin:10px 0}
+.maintenance-intro .maintenance-assurance{margin:16px 0 0;color:#f5dfaa;font-size:13px}
+.maintenance-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.maintenance-card{padding:22px;border-radius:12px;box-shadow:none}
+@media(max-width:700px){.maintenance-intro{padding:18px;margin-top:0}.maintenance-intro h1{font-size:30px}.maintenance-layout{grid-template-columns:minmax(0,1fr)}main{padding-top:20px}.maintenance-card{padding:18px}}

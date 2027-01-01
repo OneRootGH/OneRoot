@@ -1715,8 +1715,10 @@
     const navigation = header.querySelector('.site-nav');
     if (navigation) {
       const coldStore = isShopStorefront() && new URLSearchParams(location.search).get('frozen') === '1';
+      const offers = isShopStorefront() && new URLSearchParams(location.search).get('offers') === '1';
       const links = [
-        ['/shop', 'Shop', isShopStorefront() && !coldStore],
+        ['/shop', 'All Products', isShopStorefront() && !coldStore && !offers],
+        ['/shop?offers=1#shop', 'On Offer', offers],
         ['/food#shop', 'Order Food', isFoodMenu()],
         ['/shop?area=cold-store-groceries&frozen=1#shop', 'Cold Store', coldStore],
         ['/laundry#book', 'Laundry', location.pathname === '/laundry'],
@@ -1725,7 +1727,7 @@
         ['/home-maintenance', 'Repairs & Artisans', location.pathname === '/home-maintenance'],
         ['/wholesale', 'Wholesale', location.pathname === '/wholesale']
       ];
-      navigation.innerHTML = links.map(([href, label, current]) => `<a href="${href}"${current ? ' class="is-current" aria-current="page"' : ''}>${label}</a>`).join('');
+      navigation.innerHTML = links.map(([href, label, current]) => `<a href="${href}" class="${label === 'On Offer' ? 'market-offer-link ' : ''}${current ? 'is-current' : ''}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('');
     }
     if (!header.querySelector('.cart-toggle')) {
       const basket = document.createElement('a');
