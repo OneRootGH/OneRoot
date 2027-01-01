@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from sqlalchemy import select
 from oneroot_erp.app import create_app
-from oneroot_erp.black_friday import monthly_stock_offer, monthly_offer_window, quote
+from oneroot_erp.black_friday import monthly_stock_offer, monthly_offer_window, monthly_offer_cutoff, quote
 from oneroot_erp.config import load_config
 from oneroot_erp.models import Base, Product, PosOrder, PosOrderLine, ModuleRecord, User
 
@@ -28,8 +28,11 @@ class MonthlyOfferTests(unittest.TestCase):
             self.assertEqual(offer['price'] if offer else None, expected)
 
     def test_calendar_age_and_monthly_repeat(self):
-        self.assertIsNone(monthly_stock_offer(self.product(created_at='2026-11-01'), '2027-01-01', set()))
+        self.assertIsNone(monthly_stock_offer(self.product(created_at='2026-12-01'), '2027-01-01', set()))
+        self.assertIsNotNone(monthly_stock_offer(self.product(created_at='2026-11-30'), '2027-01-01', set()))
         self.assertIsNotNone(monthly_stock_offer(self.product(created_at='2026-11-30'), '2027-02-01', set()))
+        self.assertEqual(monthly_offer_cutoff('2027-01-15'),date(2026,12,1))
+        self.assertEqual(monthly_offer_cutoff('2027-03-01'),date(2027,2,1))
         for day in ['2026-12-31', '2027-01-16', '2027-02-28']:
             self.assertIsNone(monthly_offer_window(day))
         self.assertEqual(monthly_offer_window('2027-02-15'), (date(2027, 2, 1), date(2027, 2, 15)))
@@ -151,4 +154,53 @@ class MonthlyOfferRouteTests(MonthlyOfferTests):
             session['user_id'] = 'owner'
         response = self.client.get('/app/inventory')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('Historical sales lack item detail', response.get_data(as_text=True))
+        self.assertIn('Recent sales lack item detail', response.get_data(as_text=True))
+
+    def test_old_pos_sales_qualify_again_but_cutoff_and_recent_sales_do_not(self):
+        db = self.sessions()
+        order = PosOrder(id='older-sale',order_number='older-sale',order_date=date(2026,11,30))
+        order.lines.append(PosOrderLine(id='older-sale:1',product_id='old',quantity=1))
+        db.add(order)
+        db.commit()
+        before = self.sessions().get(Product,'old').quantity_on_hand
+        items = {p['id']:p for p in self.client.get('/api/catalog').json['items']}
+        self.assertEqual(items['old']['salesPrice'],80)
+        self.assertEqual(self.sessions().get(Product,'old').quantity_on_hand,before)
+        self.assertIsNone(items['sold']['regularPrice'])  # Shared-pack sale on 1 December.
+        db = self.sessions()
+        db.get(PosOrder,'older-sale').order_date = date(2026,12,31)
+        db.commit()
+        items = {p['id']:p for p in self.client.get('/api/catalog').json['items']}
+        self.assertIsNone(items['old']['regularPrice'])
+
+    def test_old_unitemized_history_does_not_block_current_months_offers(self):
+        db = self.sessions()
+        db.add(ModuleRecord(id='old-unclear',module_key='sales',business_area_id='groceries',
+                            record_date=date(2026,11,30),payload={'amount':100}))
+        db.commit()
+        items = {p['id']:p for p in self.client.get('/api/catalog').json['items']}
+        self.assertEqual(items['old']['salesPrice'],80)
+
+    def test_online_supply_date_not_earlier_order_date_blocks_recent_sales(self):
+        db = self.sessions()
+        db.add(ModuleRecord(id='old-order-recent-supply',module_key='online_orders',business_area_id='shared-operations',
+            record_date=date(2026,11,15),payload={'inventoryPostedAt':'2026-12-20T12:00:00','status':'completed',
+            'items':[{'productId':'old','businessAreaId':'groceries','quantity':1}]}))
+        db.commit()
+        items = {p['id']:p for p in self.client.get('/api/catalog').json['items']}
+        self.assertIsNone(items['old']['regularPrice'])
+        db = self.sessions()
+        record = db.get(ModuleRecord,'old-order-recent-supply')
+        record.payload = dict(record.payload,inventoryPostedAt='2026-11-30T12:00:00')
+        db.commit()
+        items = {p['id']:p for p in self.client.get('/api/catalog').json['items']}
+        self.assertEqual(items['old']['salesPrice'],80)
+
+    def test_current_campaign_sales_do_not_change_cohort_mid_offer(self):
+        db = self.sessions()
+        order = PosOrder(id='current-sale',order_number='current-sale',order_date=date(2027,1,1))
+        order.lines.append(PosOrderLine(id='current-sale:1',product_id='old',quantity=1))
+        db.add(order)
+        db.commit()
+        items = {p['id']:p for p in self.client.get('/api/catalog').json['items']}
+        self.assertEqual(items['old']['salesPrice'],80)

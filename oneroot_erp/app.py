@@ -28,7 +28,8 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 
 from .config import AppConfig, load_config
-from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, monthly_offer_window, monthly_stock_candidate, monthly_stock_offer, quote as black_friday_quote
+from .storefront_features import zero_stock_receipts, enrich_discovery, delivery_details
+from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, monthly_offer_window, monthly_offer_cutoff, monthly_stock_candidate, monthly_stock_offer, quote as black_friday_quote
 from .asset_procurement import calculate_case
 from .wholesale import calculate_order as calculate_wholesale_order, public_wholesale_eligible
 from .dashboard_insights import dashboard_insights
@@ -15362,6 +15363,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         }
 
     def build_public_config() -> dict[str, Any]:
+        delivery = g.db.get(AppSetting, 'public_delivery') if getattr(g, 'db', None) and app.config['DATABASE_READY'] else None
         return {
             "domain": app_config.public_domain,
             "supportPhone": app_config.support_phone,
@@ -15371,6 +15373,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "supportEmail": app_config.support_email,
             "pickupNote": app_config.pickup_note,
             "location": "Amasaman, Medie, Ghana",
+            "delivery": delivery_details(delivery.value if delivery else {}, app_config.pickup_note),
             "paymentMethods": [
                 "Cash On Delivery",
                 "Mobile Money",
@@ -15390,6 +15393,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         window = monthly_offer_window(today)
         if not window:
             return g.monthly_stock_offers
+        cutoff = monthly_offer_cutoff(today)
         products = g.db.scalars(select(Product).options(defer(Product.image_url))).all()
         by_id = {product.id: product for product in products}
         by_sku, by_name = defaultdict(list), defaultdict(list)
@@ -15401,15 +15405,16 @@ def create_app(config: AppConfig | None = None) -> Flask:
         for product_id, source_id in g.db.execute(
             select(PosOrderLine.product_id, PosOrderLine.stock_source_product_id)
             .join(PosOrder, PosOrderLine.order_id == PosOrder.id)
-            .where(PosOrder.order_date < window[0], PosOrderLine.quantity > 0)
+            .where(PosOrder.order_date >= cutoff, PosOrder.order_date < window[0], PosOrderLine.quantity > 0)
         ):
             sold_ids.update([product_id, source_id])
-        # Legacy/manual sales can predate POS. Unknown item detail is not proof of no sales.
+        # Only uncertainty within the lookback month blocks this month's offer.
         uncertain_areas = set()
         records = g.db.scalars(select(ModuleRecord).where(
-            ModuleRecord.module_key.in_(['sales', 'online_orders', 'customer_credit_accounts']),
-            ModuleRecord.record_date < window[0],
+            ModuleRecord.module_key.in_(['sales', 'customer_credit_accounts']),
+            ModuleRecord.record_date >= cutoff, ModuleRecord.record_date < window[0],
         )).all()
+        records.extend(g.db.scalars(select(ModuleRecord).where(ModuleRecord.module_key == 'online_orders')).all())
         for record in records:
             payload = record.payload or {}
             if payload.get('sourceType') in {'pos-summary', 'bread-pos-summary'}:
@@ -15419,26 +15424,33 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if (record.module_key == 'customer_credit_accounts'
                     and payload.get('transactionType') == 'Payment Received'):
                 continue
-            if record.module_key == 'online_orders' and not payload.get('inventoryPostedAt'):
-                continue
+            if record.module_key == 'online_orders':
+                if not payload.get('inventoryPostedAt'):
+                    continue
+                supplied_day = parse_date(payload.get('inventoryPostedAt')) or parse_date(payload.get('paymentDate')) or record.record_date
+                if not supplied_day or not cutoff <= supplied_day < window[0]:
+                    continue
             entries = payload.get('items') or payload.get('lineItems') or payload.get('creditItems') or [payload]
             if not isinstance(entries, list):
                 entries = [payload]
             for entry in entries:
                 if not isinstance(entry, dict):
-                    uncertain_areas.add(record.business_area_id or '')
+                    uncertain_areas.add('' if record.business_area_id == 'shared-operations' else record.business_area_id or '')
                     continue
                 matched = False
                 identity = by_id.get(entry.get('productId'))
+                entry_area = normalize_text(entry.get('businessAreaId')) or record.business_area_id
+                if entry_area == 'shared-operations':
+                    entry_area = ''
                 name = str(entry.get('productName') or entry.get('name') or '').strip().casefold()
                 candidates = ([identity] if identity else []) + by_sku.get(entry.get('sku'), []) + by_name.get(name, [])
                 for product in candidates:
-                    if record.business_area_id and product.business_area_id != record.business_area_id:
+                    if not identity and entry_area and product.business_area_id != entry_area:
                         continue
                     sold_ids.update([product.id, product.stock_source_product_id])
                     matched = True
                 if not matched:
-                    uncertain_areas.add(record.business_area_id or '')
+                    uncertain_areas.add(entry_area or '')
         # Sales against any shared option disqualify the underlying physical item.
         for product in products:
             if product.id in sold_ids and product.stock_source_product_id:
@@ -15447,7 +15459,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if not monthly_stock_candidate(product, today, sold_ids):
                 continue
             if product.business_area_id in uncertain_areas or '' in uncertain_areas:
-                g.monthly_offer_reviews.append(dict(name=product.name, reason='Historical sales lack item detail. Confirm no sales before offering.'))
+                g.monthly_offer_reviews.append(dict(name=product.name, reason='Recent sales lack item detail. Confirm no sales in the lookback month before offering.'))
                 continue
             offer = monthly_stock_offer(product, today, sold_ids)
             if offer:
@@ -15486,6 +15498,10 @@ def create_app(config: AppConfig | None = None) -> Flask:
         for product in products:
             if not is_orderable_area(product.business_area_id):
                 continue
+            source = next((p for p in products if p.id == product.stock_source_product_id), None)
+            if ((product.expiry_date and product.expiry_date < today)
+                    or (source and source.expiry_date and source.expiry_date < today)):
+                continue
             offer_price = clearance_price(product.sku, product.business_area_id,
                                           parse_amount(product.sales_price),
                                           parse_amount(product.cost_price), today) if product.id not in excluded_offer_ids else None
@@ -15505,12 +15521,14 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     "salesPrice": offer_price if offer_price is not None else product.sales_price,
                     "regularPrice": product.sales_price if offer_price is not None else None,
                     "offerEnds": monthly_offer['end'] if monthly_offer else None,
+                    "isClearanceOffer": offer_price is not None,
                     "costPrice": product.cost_price,
                     "quantityOnHand": product.quantity_on_hand,
                     "quantityKnown": product.quantity_known,
                     "stockSourceProductId": product.stock_source_product_id,
                     "stockUnitsPerSale": product_stock_units_per_sale(product),
                     "stockUnitLabel": product.stock_unit_label,
+                    "expiryDate": product.expiry_date.isoformat() if product.expiry_date else None,
                     "itemType": normalized_product_item_type(product.item_type, product.track_inventory),
                     "trackInventory": product_tracks_inventory(product),
                     "imageUrl": product_image_src(product),
@@ -18470,6 +18488,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         pages = [
             ("/", "weekly", "1.0"),
             ("/shop", "daily", "0.9"),
+            ("/cold-store", "daily", "0.9"),
             ("/wholesale", "daily", "0.8"),
             ("/food", "daily", "0.9"),
             ("/laundry", "weekly", "0.8"),
@@ -18515,6 +18534,11 @@ def create_app(config: AppConfig | None = None) -> Flask:
     def shop_page():
         return public_page("shop.html")
 
+    @app.route("/cold-store")
+    @app.route("/cold-store.html")
+    def cold_store_page():
+        return public_page("shop.html")
+
     @app.route("/wholesale", methods=["GET", "POST"])
     def public_wholesale():
         session.setdefault("wholesaleCsrf", uuid4().hex)
@@ -18537,6 +18561,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 session["wholesaleReceived"] = existing.reference
                 return redirect(url_for("public_wholesale", received="1"))
             name = normalize_text(request.form.get("customerName"))[:100]
+            business_name = normalize_text(request.form.get("businessName"))[:150]
+            customer_location = normalize_text(request.form.get("customerLocation"))[:250]
             phone = normalize_text(request.form.get("customerPhone"))[:25]
             delivery = normalize_text(request.form.get("deliveryMode"))
             address = normalize_text(request.form.get("deliveryAddress"))[:500]
@@ -18569,6 +18595,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                                  for desk in ("groceries", "food")):
                 errors.append("Please send separate requests for Groceries & More and Cold Store & Kitchen so each shop can account for its stock and payment correctly.")
             payload = dict(id=identity, orderDate=today.isoformat(), customerName=name, customerPhone=phone,
+                businessName=business_name, customerLocation=customer_location,
                 customerType="Retailer", deliveryMode=delivery, deliveryAddress=address, status="Draft",
                 source="Website Wholesale", servedBy="Website customer request - staff not yet assigned",
                 notes="Website request. Confirm stock, pricing and owner approval before supply. No payment taken.",
@@ -19015,10 +19042,41 @@ def create_app(config: AppConfig | None = None) -> Flask:
     @app.route("/api/public/catalog")
     def public_catalog_api():
         catalog = build_public_catalog()
+        today = current_local_datetime().date()
+        start = today - timedelta(days=30)
+        sold_units = defaultdict(float)
+        for identity, quantity in g.db.execute(select(PosOrderLine.product_id, PosOrderLine.quantity)
+                .join(PosOrder, PosOrderLine.order_id == PosOrder.id)
+                .where(PosOrder.order_date >= start, PosOrder.order_date < today,
+                       PosOrder.payment_method != KITCHEN_STOCK_ISSUE_PAYMENT_METHOD,
+                       PosOrderLine.quantity > 0, PosOrderLine.total_amount > 0)):
+            sold_units[identity] += quantity
+        online = g.db.scalars(select(ModuleRecord).where(ModuleRecord.module_key == 'online_orders')).all()
+        for record in online:
+            payload = record.payload or {}
+            if (not payload.get('inventoryPostedAt') or payload.get('linkedPosOrderId')
+                    or payload.get('status') == 'cancelled'
+                    or (payload.get('paymentStatus') != 'paid' and payload.get('status') not in {'fulfilled', 'completed'})):
+                continue
+            sale_day = parse_date(payload.get('paymentDate')) or record.record_date
+            if not sale_day or not start <= sale_day < today:
+                continue
+            for line in payload.get('items') or []:
+                if isinstance(line, dict) and parse_amount(line.get('quantity')) > 0 and parse_amount(line.get('unitPrice')) > 0:
+                    sold_units[line.get('productId')] += parse_amount(line['quantity'])
+        products = g.db.scalars(select(Product).options(defer(Product.image_url))).all()
+        audits = g.db.scalars(select(AuditLog).where(AuditLog.module_key == 'inventory',
+            AuditLog.created_at >= datetime.combine(today - timedelta(days=6), datetime.min.time()),
+            AuditLog.action.in_(['stock_received', 'update']))).all()
+        enrich_discovery(catalog, sold_units, zero_stock_receipts(products, audits, today))
         # Keep large uploaded images out of the catalog JSON. Browsers fetch
         # visible images separately and reuse them across storefront pages.
         for item in catalog:
+            item.pop('costPrice', None)
+            item.pop('notes', None)
             image_value = item.get("imageUrl", "")
+            if image_value.startswith(ICONIFY_API_BASE):
+                item['imageUrl'] = url_for('product_placeholder_image', product_id=item['id'])
             if image_value.startswith("data:image/") and item.get("source") == "inventory":
                 version = hashlib.sha256(image_value.encode()).hexdigest()[:16]
                 item["imageUrl"] = url_for("public_product_image", product_id=item["id"], v=version)
@@ -19031,6 +19089,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             {
                 "ok": True,
                 "items": catalog,
+                "salesWindow": {"start": start.isoformat(), "end": (today-timedelta(days=1)).isoformat(),
+                                "basis": "Recorded item-level POS and fulfilled or paid website sales; daily summaries excluded."},
                 "paymentMethods": build_public_config()["paymentMethods"],
                 "businessAreas": [
                     {
@@ -19366,6 +19426,53 @@ def create_app(config: AppConfig | None = None) -> Flask:
         if not phones_match(order.get("customerPhone"), phone):
             return jsonify({"ok": False, "error": "No order was found for that order number and phone."}), 404
         return jsonify({"ok": True, "order": order})
+
+    @app.route('/api/public/orders/reorder-preview', methods=['POST'])
+    def public_reorder_preview():
+        payload = request.get_json(silent=True) or {}
+        payload = payload if isinstance(payload, dict) else {}
+        reference = normalize_text(payload.get('orderNumber')).upper()
+        phone = whatsapp_phone_target(payload.get('phone'))
+        record = g.db.scalar(select(ModuleRecord).where(ModuleRecord.module_key == 'online_orders',
+                                                       ModuleRecord.reference == reference)) if reference else None
+        saved = (record.payload or {}) if record else {}
+        if not record or len(phone) < 9 or phone != whatsapp_phone_target(saved.get('customerPhone')):
+            response = jsonify(ok=False, error='The order number and phone number could not be verified.')
+            response.status_code = 404
+        elif saved.get('status') not in {'fulfilled', 'completed'} and saved.get('paymentStatus') != 'paid':
+            response = jsonify(ok=False, error='Use a completed or paid previous order. Track an open order instead of ordering it twice.')
+            response.status_code = 409
+        else:
+            lookup = build_catalog_lookup()
+            items = []
+            skipped = 0
+            for line in saved.get('items') or []:
+                if not isinstance(line, dict):
+                    continue
+                product = lookup.get(normalize_text(line.get('productId') or line.get('id')))
+                meal = bool(product and product.get('businessAreaId') == COLD_STORE_KITCHEN_AREA_ID
+                    and product.get('category') in {'Breakfast', 'Breakfast Combos', 'Meal Combos', 'Main Meals',
+                        'Proteins & Extras', 'Sides', 'Drinks', 'Packaging & Add-ons', 'Prepared Meals', 'Soups & Stews'})
+                if (not product or parse_amount(product.get('salesPrice')) <= 0
+                        or normalize_text(product.get('category')).lower() == 'rent'
+                        or (product.get('itemType') != 'stock' and not meal)
+                        or (product.get('trackInventory') and product.get('availabilityLabel') != 'In stock')):
+                    skipped += 1
+                    continue
+                quantity = max(parse_amount(line.get('quantity')), 1)
+                if product.get('trackInventory'):
+                    inventory = g.db.get(Product, product['id'])
+                    source = stock_source_product(g.db, inventory)
+                    available = max(parse_amount(source.quantity_on_hand), 0) / product_stock_units_per_sale(inventory) if source else 0
+                    quantity = min(quantity, available)
+                    if quantity < 1:
+                        skipped += 1
+                        continue
+                items.append(dict(id=product['id'], quantity=quantity, unitPrice=product['salesPrice']))
+            response = jsonify(ok=True, items=items, skipped=skipped,
+                               message='Review current prices and availability before sending a new order.')
+        response.headers['Cache-Control'] = 'no-store'
+        return response
 
     @app.route("/app/login", methods=["GET", "POST"])
     def login():

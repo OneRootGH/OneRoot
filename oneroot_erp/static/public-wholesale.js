@@ -1,4 +1,33 @@
 (function () {
+  if (location.hash === '#reseller') {
+    const reseller = document.getElementById('reseller');
+    if (reseller) reseller.open = true;
+  }
+  const enquiry = document.getElementById('wholesaleEnquiry');
+  enquiry?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!enquiry.reportValidity()) return;
+    const status = document.getElementById('wholesaleEnquiryStatus');
+    const button = enquiry.querySelector('button');
+    const value = name => enquiry.elements.namedItem(name).value.trim();
+    button.disabled = true;
+    status.textContent = 'Sending your quote request...';
+    try {
+      const response = await fetch('/api/public/leads', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+        customerName:value('customerName'), customerPhone:value('customerPhone'),
+        leadSource:'Website Wholesale', interestType:'Wholesale Quote', businessAreaId:'groceries', preferredContact:'WhatsApp',
+        notes:`Business: ${value('businessName')}. Location: ${value('customerLocation')}. Products and quantities: ${value('products')}`
+      })});
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error('Your request could not be sent. Please try again or contact OneRoot.');
+      status.textContent = 'Quote request received. OneRoot will confirm price and availability. No payment has been taken.';
+      enquiry.reset();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
   document.querySelectorAll('[data-image-fallback]').forEach(image => {
     const fallback = () => {
       if (image.dataset.fallbackUsed) return;

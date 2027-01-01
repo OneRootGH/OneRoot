@@ -3,7 +3,7 @@
   {% if black_friday_config.monthlyOffers or black_friday_config.monthlyReviews %}
   <details class="card">
     <summary>Monthly stock offers: {{ black_friday_config.monthlyOffers|length }} eligible, {{ black_friday_config.monthlyReviews|length }} need review</summary>
-    <p>Automatically reviewed on the 1st, valid through the 15th. Stock older than two calendar months with no recorded sales before this month. 20% off retains at least 20% gross margin; otherwise 10% off retains at least 10%. No discount stacking or change to normal prices.</p>
+    <p>Automatically reviewed on the 1st, valid through the 15th. Available stock listed for more than one calendar month, with no recorded sales during the lookback month. Items sold before that month can qualify again. Sales on the cutoff date still disqualify an item. Once selected, the offer remains valid through the 15th; sales during the offer affect next month's selection. 20% off retains at least 20% gross margin; otherwise 10% off retains at least 10%. No discount stacking or change to normal prices.</p>
     {% for item in black_friday_config.monthlyReviews %}
       <p><strong>{{ item.name }}</strong>: {{ item.reason }} Normal price retained.</p>
     {% endfor %}

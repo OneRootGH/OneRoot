@@ -29,7 +29,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/website/styles.css?v=market-20261225" />
+    <link rel="stylesheet" href="/website/styles.css?v=value-2" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -87,32 +87,39 @@
           <div class="hero-copy">
             <div class="home-introduction">
               <p class="eyebrow">Your community. Your essentials.</p>
-              <h1 id="home-title">Good things for<br>everyday living.</h1>
+              <h1 id="home-title">Everyday Essentials.<br>Affordable Prices.</h1>
               <p class="hero-text">
-                Shop groceries, home essentials and more. Get local food, laundry and equipment services from the same trusted team.
+                Shop groceries, order meals, buy frozen foods, rent equipment and access local services in one place.
               </p>
             </div>
             <div class="hero-actions">
-              <a class="button button-primary" href="/shop#shop">Shop all products <span aria-hidden="true">&#8594;</span></a>
-              <a class="button button-secondary" href="/shop?offers=1#shop">Explore offers</a>
+              <a class="button button-primary" href="/shop#shop">Shop Now <span aria-hidden="true">&#8594;</span></a>
+              <a class="button button-secondary" href="/shop?offers=1#shop">View Offers</a>
             </div>
             <div class="hero-tags" id="heroContactLine"></div>
           </div>
-          <aside class="market-hero-note"><span class="eyebrow">OneRoot, many possibilities</span><strong>For your home.<br>For your work.<br>For your community.</strong><a href="/contact">Ask about bulk orders <span aria-hidden="true">&#8599;</span></a><span class="market-hero-seal" aria-hidden="true">OR</span></aside>
+          <aside class="market-hero-note"><img class="home-hero-photo" src="/static/catalog-images/groceries.jpg" alt="Illustrative grocery selection, not a photograph of the OneRoot premises" width="600" height="440"><span class="eyebrow">For home. For business.</span><strong>Stock up.<br>Spend wisely.</strong><a href="/wholesale">Request Wholesale Quote <span aria-hidden="true">&#8599;</span></a></aside>
         </section>
 
         <section class="market-trust-strip" aria-label="Shopping information"><div><strong>Local pickup</strong><span>Amasaman, Medie</span></div><div><strong>Delivery on request</strong><span>Confirmed before payment</span></div><div><strong>Flexible payment</strong><span>Cash and mobile money options</span></div><div><strong>A real team to help</strong><a href="/contact">Contact OneRoot</a></div></section>
+        <nav id="homeValueLinks" class="value-navigation" aria-label="Shop by value"></nav>
 
         <section class="market-home-section"><div class="section-heading"><div><p class="eyebrow">Find your essentials</p><h2>Shop by department</h2></div><a class="market-text-link" href="/shop">View all products &#8594;</a></div><div id="homeCategoryGrid" class="market-home-categories"><a href="/shop?area=groceries">Groceries &amp; More</a><a href="/shop?area=plumbing-electrical">Plumbing &amp; Electrical</a><a href="/shop?area=clothing-cosmetics">Clothing &amp; Cosmetics</a></div></section>
 
-        <section class="market-home-section"><div class="section-heading"><div><p class="eyebrow">From your neighbourhood shop</p><h2>Discover something useful</h2></div><a class="market-text-link" href="/shop?offers=1#shop">Browse offers &#8594;</a></div><div id="homeFeaturedGrid" class="market-featured-grid" aria-live="polite"><p>Loading products...</p></div></section>
+        <section id="homeDealsSection" class="market-home-section" hidden><div class="section-heading"><div><p class="eyebrow">Approved offers, real savings</p><h2>Offers &amp; Deals</h2></div><a class="button button-primary" href="/shop?offers=1#shop">Shop Deals</a></div><div id="homeDealsGrid" class="market-featured-grid"></div></section>
+
+        <section class="market-home-section"><div class="section-heading"><div><p class="eyebrow">From your neighbourhood shop</p><h2>Everyday picks</h2></div><a class="market-text-link" href="/shop?offers=1#shop">View Offers &#8594;</a></div><div id="homeFeaturedGrid" class="market-featured-grid" aria-live="polite"><p>Loading products...</p></div></section>
 
         <section class="home-service-links" aria-label="Order food and book services">
-          <a href="/food#shop"><span class="eyebrow">Cold Store &amp; Kitchen</span><strong>Order food</strong><span>Browse meals and frozen foods</span></a>
-          <a href="/laundry#book"><span class="eyebrow">Laundry services</span><strong>Book laundry</strong><span>Request washing or ironing</span></a>
-          <a href="/equipment#book"><span class="eyebrow">Tools for your next job</span><strong>Rent equipment</strong><span>Check tools, rates, and availability</span></a>
-          <a href="/apartments"><span class="eyebrow">Apartments in Medie</span><strong>Find your next home</strong><span>View vacant suites and enquire about a viewing</span></a>
-          <a href="/home-maintenance"><span class="eyebrow">Home Maintenance &amp; Artisans</span><strong>Get repairs organised</strong><span>Request plumbing, electrical, AC servicing, painting and more</span></a>
+          <a href="/shop"><img src="/static/catalog-images/groceries.jpg" alt="" loading="lazy"><strong>Groceries &amp; More</strong><span>Everyday essentials at approved prices</span></a>
+          <a href="/food#shop"><img src="/static/catalog-images/kitchen-meals.jpg" alt="" loading="lazy"><strong>Order Food</strong><span>Freshly prepared meals, breakfast and combos</span></a>
+          <a href="/cold-store#shop"><img src="/static/catalog-images/frozen-foods.jpg" alt="" loading="lazy"><strong>Cold Store</strong><span>Frozen chicken, fish and meat for your kitchen</span></a>
+          <a href="/shop?offers=1#shop"><img src="/static/catalog-images/groceries.jpg" alt="" loading="lazy"><strong>Offers &amp; Deals</strong><span>Verified savings when promotions are active</span></a>
+          <a href="/wholesale"><img src="/static/catalog-images/groceries.jpg" alt="" loading="lazy"><strong>Wholesale</strong><span>Bulk supplies for retailers, vendors and institutions</span></a>
+          <a href="/laundry#book"><img src="/static/catalog-images/laundry.jpg" alt="" loading="lazy"><strong>Laundry Services</strong><span>Book washing or ironing; turnaround confirmed</span></a>
+          <a href="/equipment#book"><img src="/static/catalog-images/equipment.jpg" alt="" loading="lazy"><strong>Tools &amp; Rentals</strong><span>Supplies to buy and equipment to hire</span></a>
+          <a href="/apartments"><img src="/assets/oneroot-icon-transparent.png" alt="" loading="lazy"><strong>Apartments for Rent</strong><span>Browse vacant suites and request a viewing</span></a>
+          <a href="/home-maintenance"><img src="/static/catalog-images/equipment.jpg" alt="" loading="lazy"><strong>Home Repairs</strong><span>Plumbing, electrical, painting and other repairs</span></a>
         </section>
 
         <details class="customer-help">
@@ -248,7 +255,9 @@
       </footer>
     </div>
 
-    <script src="/website/app.js?v=market-20261225"></script>
+    <link rel="stylesheet" href="/website/customer-header.css?v=value-2">
+    <script src="/website/customer-header.js?v=value-2"></script>
+    <script src="/website/app.js?v=value-2"></script>
     <script src="/website/pwa.js?v=20260801c"></script>
   </body>
 </html>

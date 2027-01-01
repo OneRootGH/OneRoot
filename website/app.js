@@ -17,6 +17,7 @@
       laundryCategory: ""
     },
     filters: {
+      feature: '',
       search: "",
       area: "",
       category: "",
@@ -220,6 +221,7 @@
     elements.clearCatalogFiltersBtn?.addEventListener("click", clearCatalogFilters);
     elements.checkoutForm?.addEventListener("submit", handleCheckoutSubmit);
     elements.trackingForm?.addEventListener("submit", handleTrackingSubmit);
+    document.getElementById('buyAgainBtn')?.addEventListener('click', handleBuyAgain);
     elements.equipmentBookingForm?.addEventListener("submit", handleEquipmentBookingSubmit);
     elements.laundryBookingForm?.addEventListener("submit", handleLaundryBookingSubmit);
     elements.leadCaptureForm?.addEventListener("submit", handleLeadCaptureSubmit);
@@ -289,6 +291,7 @@
       renderCatalog();
       renderMarketHome();
       renderCart();
+      renderReorderReview();
       populateEquipmentOptions();
       populateLaundryOptions();
       renderEquipmentSelections();
@@ -426,6 +429,7 @@
     if (!state.config) {
       return;
     }
+    renderDeliveryInfo();
 
     const whatsappNumbers = getWhatsappDisplayNumbers();
     const facebookUrl = normalizeText(state.config.facebookUrl);
@@ -1679,77 +1683,161 @@
 
   function enhanceMarketHeader() {
     document.body.classList.add('market-site');
-    const header = document.querySelector('.site-header');
-    if (!header) return;
-    const primaryNav = header.querySelector('.site-nav');
-    if (primaryNav) {
-      const wholesaleLink = primaryNav.querySelector('a[href="/wholesale"]') || document.createElement('a');
-      wholesaleLink.href = '/wholesale';
-      wholesaleLink.textContent = 'Wholesale';
-      primaryNav.insertBefore(wholesaleLink, primaryNav.querySelector('a[href="/contact"]'));
-      const apartmentsLink = primaryNav.querySelector('a[href="/apartments"]') || document.createElement('a');
-      apartmentsLink.href = '/apartments';
-      apartmentsLink.textContent = 'Apartments';
-      const equipmentLink = primaryNav.querySelector('a[href^="/equipment"]');
-      if (equipmentLink) equipmentLink.after(apartmentsLink);
-      else primaryNav.append(apartmentsLink);
-      const maintenanceLink = primaryNav.querySelector('a[href="/home-maintenance"]') || document.createElement('a');
-      maintenanceLink.href = '/home-maintenance';
-      maintenanceLink.textContent = 'Repairs & Artisans';
-      apartmentsLink.after(maintenanceLink);
+    window.OneRootCustomerHeader?.render();
+    if (isShopStorefront() && !document.getElementById('valueNavigation')) {
+      const navigation = document.createElement('nav');
+      navigation.id = 'valueNavigation';
+      navigation.className = 'value-navigation';
+      navigation.setAttribute('aria-label', 'Shop by value');
+      navigation.innerHTML = valueLinks();
+      elements.catalogResultsMeta?.before(navigation);
     }
-    const utility = document.createElement('div');
-    utility.className = 'market-utility';
-    utility.innerHTML = `<span>OneRoot Essentials <span class="utility-location"> / Amasaman, Medie</span></span>
-      <nav aria-label="Customer and portal links"><a href="/track-order">Track order</a><a href="/vacancies">Careers</a>
-      <details class="portal-menu"><summary>Staff portal</summary><div><a href="/operations/">Open Staff App</a><a href="/tenant/login">Tenant portal</a></div></details><a href="/contact">Contact</a></nav>`;
-    header.before(utility);
-    const search = document.createElement('form');
-    search.className = 'market-search';
-    search.action = '/shop';
-    search.method = 'get';
-    search.setAttribute('role', 'search');
-    search.innerHTML = `<label class="visually-hidden" for="marketSearch">Search OneRoot products</label><input id="marketSearch" name="q" type="search" placeholder="What are you looking for?" autocomplete="off"><button type="submit" aria-label="Search products">Search <span aria-hidden="true">&#8594;</span></button>`;
-    header.insertBefore(search, header.querySelector('.site-nav'));
-    search.querySelector('input').value = new URLSearchParams(location.search).get('q') || '';
-    const navigation = header.querySelector('.site-nav');
-    if (navigation) {
-      const coldStore = isShopStorefront() && new URLSearchParams(location.search).get('frozen') === '1';
-      const offers = isShopStorefront() && new URLSearchParams(location.search).get('offers') === '1';
-      if (coldStore) {
-        document.body.classList.add('cold-store-page');
-        document.querySelectorAll('.order-guide-panel > .order-guide-card').forEach(card => {
-          if (card.querySelector('#catalogQuickFilters, #catalogCategoryFilters')) card.hidden = true;
-        });
-      }
-      const links = [
-        ['/shop', 'All Products', isShopStorefront() && !coldStore && !offers],
-        ['/shop?offers=1#shop', 'On Offer', offers],
-        ['/food#shop', 'Order Food', isFoodMenu()],
-        ['/shop?area=cold-store-groceries&frozen=1#shop', 'Cold Store', coldStore],
-        ['/laundry#book', 'Laundry', location.pathname === '/laundry'],
-        ['/equipment#book', 'Equipment', location.pathname === '/equipment'],
-        ['/apartments', 'Apartments', location.pathname === '/apartments'],
-        ['/home-maintenance', 'Repairs & Artisans', location.pathname === '/home-maintenance'],
-        ['/wholesale', 'Wholesale', location.pathname === '/wholesale']
-      ];
-      navigation.innerHTML = links.map(([href, label, current]) => `<a href="${href}" class="${label === 'On Offer' ? 'market-offer-link ' : ''}${current ? 'is-current' : ''}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+    if (isColdStore()) {
+      document.body.classList.add('cold-store-page');
+      if (elements.catalogAreaFilter) elements.catalogAreaFilter.closest('label').hidden = true;
+      document.querySelectorAll('.order-guide-panel > .order-guide-card').forEach(card => {
+        if (card.querySelector('#catalogQuickFilters, #catalogCategoryFilters')) card.hidden = true;
+      });
+      const hero = document.querySelector('.page-hero h1');
+      if (hero) hero.textContent = 'Frozen essentials. Ready for your kitchen.';
+      const description = document.querySelector('.page-hero .section-note');
+      if (description) description.textContent = 'Shop frozen chicken, fish and meat. Choose pickup or request delivery; we confirm availability before payment.';
+      document.title = 'Cold Store | OneRoot Essentials';
     }
-    if (!header.querySelector('.cart-toggle')) {
-      const basket = document.createElement('a');
-      basket.className = 'market-basket-link';
-      basket.href = '/shop#shop';
-      basket.textContent = 'Shop now';
-      header.append(basket);
+    if (new URLSearchParams(location.search).get('offers') === '1' && elements.catalogGrid) {
+      document.body.classList.add('deals-page');
+      const hero = document.querySelector('.page-hero h1');
+      if (hero) hero.textContent = 'Good value. Genuine savings.';
+      const description = document.querySelector('.page-hero .section-note');
+      if (description) description.textContent = 'Only approved, active deals appear here. Compare the regular price, offer price and what you save.';
     }
+    if (isShopStorefront() && !isColdStore()) {
+      const compactFilters = window.matchMedia('(max-width: 800px)');
+      document.querySelectorAll('.order-guide-panel > article').forEach(card => {
+        if (!card.querySelector('#catalogQuickFilters, #catalogCategoryFilters')) return;
+        const heading = card.querySelector('h3');
+        const panel = document.createElement('details');
+        panel.className = card.className;
+        panel.open = !compactFilters.matches;
+        const summary = document.createElement('summary');
+        summary.textContent = heading.textContent;
+        heading.remove();
+        panel.append(summary, ...card.childNodes);
+        card.replaceWith(panel);
+        compactFilters.addEventListener('change', event => { panel.open = !event.matches; });
+      });
+    }
+  }
+
+  function featureLabels() {
+    return {under5:'GH₵5 & Under', under10:'GH₵10 & Under', 'best-sellers':'Best Sellers',
+      'value-packs':'Value Packs', clearance:'Clearance Corner', 'back-in-stock':'Back in Stock'};
+  }
+
+  function valueLinks() {
+    return Object.entries(featureLabels()).map(([key,label]) => `<a href="/shop?feature=${key}#shop">${escapeHtml(label)}</a>`).join('')
+      + '<a href="/track-order#buy-again">Buy Again</a><a href="#delivery-pickup">Delivery &amp; Pickup</a><a href="/wholesale#reseller">Become a Reseller</a>';
+  }
+
+  function renderDeliveryInfo() {
+    const main = document.querySelector('main');
+    if (!main || document.getElementById('delivery-pickup')) return;
+    const delivery = state.config?.delivery || {};
+    const panel = document.createElement('details');
+    panel.id = 'delivery-pickup';
+    panel.className = 'delivery-information';
+    const areas = Array.isArray(delivery.areas) ? delivery.areas : [];
+    panel.innerHTML = `<summary>Delivery &amp; Pickup</summary><p><strong>Pickup:</strong> ${escapeHtml(delivery.pickupLocation || state.config?.location || 'Amasaman, Medie, Ghana')}</p><p>${escapeHtml(delivery.pickupNote || state.config?.pickupNote || 'Contact OneRoot to arrange collection.')}</p>
+      <p><strong>Confirmed delivery areas and charges:</strong></p>${areas.length ? `<ul>${areas.map(area => `<li>${escapeHtml(area.name)}: ${area.charge === null ? 'fee to be confirmed' : escapeHtml(formatCurrency(area.charge))}</li>`).join('')}</ul>` : '<p>Areas and charges have not been published. Ask OneRoot to confirm your location and delivery fee before payment.</p>'}
+      <p>${escapeHtml(delivery.terms || 'Delivery area, fee and timing must be confirmed by OneRoot before payment. Sending an order request does not confirm delivery.')}</p>`;
+    main.append(panel);
+    const openDelivery = () => { if (location.hash === '#delivery-pickup') panel.open = true; };
+    window.addEventListener('hashchange', openDelivery);
+    openDelivery();
+  }
+
+  function renderCartWhatsApp(subtotal) {
+    let link = document.getElementById('cartWhatsApp');
+    if (!link && elements.checkoutForm) {
+      link = document.createElement('a');
+      link.id = 'cartWhatsApp';
+      link.className = 'button button-secondary button-wide';
+      link.textContent = 'Order via WhatsApp';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      elements.checkoutForm.after(link);
+    }
+    if (!link) return;
+    const phone = normalizeWhatsappNumber(state.config?.whatsappNumber);
+    link.hidden = !phone || state.cart.length === 0;
+    const lines = state.cart.map(item => `${item.quantity} x ${item.name} - ${Number(item.unitPrice) > 0 ? formatCurrency(Number(item.unitPrice) * item.quantity) : 'quote required'}`);
+    const text = ['Hello OneRoot, I would like to order:', ...lines, `Estimated goods total: ${formatCurrency(subtotal)}${state.cart.some(item => !(item.unitPrice > 0)) ? ' plus quote-required items' : ''}. Delivery is not included.`, 'Please confirm stock, final prices, pickup or delivery and any delivery fee. No payment has been made.'].join('\n');
+    link.href = phone && lines.length ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : '#';
+  }
+
+  async function handleBuyAgain() {
+    const orderNumber = normalizeText(elements.trackingOrderNumber?.value);
+    const phone = normalizeText(elements.trackingPhoneNumber?.value);
+    if (!orderNumber || !phone) { renderTrackingMessage('error', 'Enter your previous order number and the matching phone number.'); return; }
+    const button = document.getElementById('buyAgainBtn');
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/public/orders/reorder-preview', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderNumber,phone})});
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'The previous order could not be verified.');
+      if (!result.items?.length) throw new Error('No available stock items from this order can be reordered right now. Contact OneRoot for service bookings.');
+      sessionStorage.setItem('oneroot-shop:reorder-preview:v1', JSON.stringify(result.items.map(item => ({id:item.id, quantity:item.quantity}))));
+      renderTrackingMessage('success', `${result.items.length} available item(s) found at current prices. ${Number(result.skipped) || 0} unavailable or service item(s) excluded. <a class="button button-primary" href="/shop?buyAgain=1#shop">Review Buy Again items</a>`);
+    } catch (error) { renderTrackingMessage('error', escapeHtml(error.message)); }
+    finally { button.disabled = false; }
+  }
+
+  function renderReorderReview() {
+    if (!isShopStorefront() || new URLSearchParams(location.search).get('buyAgain') !== '1') return;
+    let stored;
+    try { stored = JSON.parse(sessionStorage.getItem('oneroot-shop:reorder-preview:v1') || '[]'); } catch { stored = []; }
+    if (!Array.isArray(stored) || !stored.length) return;
+    const entries = stored.map(row => ({item:state.catalog.find(item => item.id === row.id),quantity:Number(row.quantity)}))
+      .filter(row => row.item && (catalogItemInStock(row.item) || (!row.item.trackInventory && preparedFoodItem(row.item))) && Number(row.item.salesPrice) > 0 && Number.isFinite(row.quantity) && row.quantity >= 1);
+    const panel = document.createElement('section');
+    panel.className = 'delivery-information';
+    panel.innerHTML = `<h3>Review your Buy Again items</h3><p>Current prices apply. This will add to, not replace, your existing basket. Availability is confirmed before supply.</p><ul>${entries.map(row => `<li>${escapeHtml(row.quantity)} x ${escapeHtml(row.item.name)} - ${escapeHtml(formatCurrency(row.item.salesPrice * row.quantity))}</li>`).join('')}</ul><button type="button" class="button button-primary">Add these items to my cart</button>`;
+    panel.querySelector('button').disabled = entries.length === 0;
+    panel.querySelector('button').addEventListener('click', event => {
+      entries.forEach(row => addToCart(row.item.id, row.quantity));
+      sessionStorage.removeItem('oneroot-shop:reorder-preview:v1');
+      event.currentTarget.disabled = true;
+      event.currentTarget.textContent = 'Added to cart';
+    }, {once:true});
+    elements.catalogGrid?.before(panel);
+  }
+
+  function isColdStore() {
+    return location.pathname.replace(/\.html$/, '') === '/cold-store' || new URLSearchParams(location.search).get('frozen') === '1';
+  }
+
+  function frozenFoodItem(item) {
+    return item.businessAreaId === 'cold-store-groceries' && !preparedFoodItem(item)
+      && ['Frozen Foods & Proteins', 'Frozen Treats'].includes(normalizeText(item.category))
+      && item.trackInventory && item.itemType === 'stock';
   }
 
   function renderMarketHome() {
     if (!elements.homeFeaturedGrid) return;
-    const products = state.catalog.filter(item => item.itemType !== 'service' && Number(item.salesPrice) > 0 && catalogItemInStock(item));
+    const valueMount = document.getElementById('homeValueLinks');
+    if (valueMount) valueMount.innerHTML = valueLinks();
+    const products = state.catalog.filter(item => item.itemType !== 'service' && !item.isExpired && Number(item.salesPrice) > 0 && catalogItemInStock(item))
+      .sort((a,b) => Number(b.businessAreaId === 'groceries') - Number(a.businessAreaId === 'groceries') || Number(a.salesPrice) - Number(b.salesPrice));
     const featured = [...products.filter(hasOffer), ...products.filter(item => !hasOffer(item))].slice(0, 8);
     elements.homeFeaturedGrid.innerHTML = featured.map(item => `<a class="home-product-card" href="/shop?q=${encodeURIComponent(item.name)}#shop"><div class="home-product-image"><img src="${escapeHtml(getCatalogImageSrc(item))}" alt="${escapeHtml(item.name)}" loading="lazy">${hasOffer(item) ? '<span class="market-sale-badge">On offer</span>' : ''}</div><small>${escapeHtml(item.category || getAreaLabel(item.businessAreaId))}</small><strong>${escapeHtml(item.name)}</strong><span class="home-product-price">${getItemPriceMarkup(item)}</span><span class="home-product-link">View product <span aria-hidden="true">&#8594;</span></span></a>`).join('') || '<p>Products are being updated. <a href="/shop">Browse the shop</a></p>';
-    if (elements.homeCategoryGrid) elements.homeCategoryGrid.innerHTML = state.businessAreas.filter(area => products.some(item => item.businessAreaId === area.id)).slice(0, 8).map((area, index) => `<a href="/shop?area=${encodeURIComponent(area.id)}#shop"><span class="market-category-number">${String(index + 1).padStart(2, '0')}</span><strong>${escapeHtml(area.shortLabel || area.label)}</strong><span aria-hidden="true">&#8599;</span></a>`).join('');
+    const dealSection = document.getElementById('homeDealsSection');
+    const dealGrid = document.getElementById('homeDealsGrid');
+    if (dealSection && dealGrid) {
+      const deals = products.filter(hasOffer).slice(0, 4);
+      dealSection.hidden = deals.length === 0;
+      dealGrid.innerHTML = deals.map(item => `<a class="home-product-card" href="/shop?offers=1&q=${encodeURIComponent(item.name)}#shop"><div class="home-product-image"><img src="${escapeHtml(getCatalogImageSrc(item))}" alt="${escapeHtml(item.name)}" loading="lazy"></div><strong>${escapeHtml(item.name)}</strong><span class="home-product-price">${getItemPriceMarkup(item)}</span><span>Shop Deals &#8594;</span></a>`).join('');
+    }
+    if (elements.homeCategoryGrid) elements.homeCategoryGrid.innerHTML = state.businessAreas.filter(area => products.some(item => item.businessAreaId === area.id)).slice(0, 8).map((area, index) => `<a href="${area.id === 'cold-store-groceries' ? '/cold-store#shop' : `/shop?area=${encodeURIComponent(area.id)}#shop`}"><span class="market-category-number">${String(index + 1).padStart(2, '0')}</span><strong>${escapeHtml(area.id === 'cold-store-groceries' ? 'Cold Store' : area.shortLabel || area.label)}</strong><span aria-hidden="true">&#8599;</span></a>`).join('');
   }
 
   function renderCategoryFilters() {
@@ -1917,10 +2005,20 @@
     const areaValue = state.filters.area;
 
     const filtered = state.catalog.filter((item) => {
+      if (item.isExpired || (item.expiryDate && item.expiryDate < new Date().toLocaleDateString('en-CA', {timeZone:'Africa/Accra'}))) return false;
       if (isFoodMenu() && !preparedFoodItem(item)) return false;
-      if (isShopStorefront() && new URLSearchParams(window.location.search).get('frozen') === '1'
-          && (item.businessAreaId !== 'cold-store-groceries' || preparedFoodItem(item))) return false;
+      if (isColdStore() && !frozenFoodItem(item)) return false;
       if (isShopStorefront() && !shopCatalogItem(item)) return false;
+      const feature = state.filters.feature;
+      if (feature) {
+        if (!catalogItemInStock(item) || Number(item.salesPrice) <= 0) return false;
+        if (feature === 'under5' && Number(item.salesPrice) > 5) return false;
+        if (feature === 'under10' && Number(item.salesPrice) > 10) return false;
+        if (feature === 'best-sellers' && !(Number(item.unitsSold30Days) > 0)) return false;
+        if (feature === 'value-packs' && !item.valuePack) return false;
+        if (feature === 'clearance' && !(item.isClearanceOffer && hasOffer(item))) return false;
+        if (feature === 'back-in-stock' && !item.backInStockDate) return false;
+      }
       if (state.filters.offersOnly && !hasOffer(item)) return false;
       if (state.filters.category && item.category !== state.filters.category) return false;
       if (state.filters.inStock && !catalogItemInStock(item)) return false;
@@ -1941,6 +2039,8 @@
 
     const sortMode = state.filters.sort;
     const sorted = [...filtered].sort((left, right) => {
+      if (state.filters.feature === 'best-sellers') return Number(right.unitsSold30Days) - Number(left.unitsSold30Days) || left.name.localeCompare(right.name);
+      if (state.filters.feature === 'back-in-stock') return String(right.backInStockDate).localeCompare(String(left.backInStockDate)) || left.name.localeCompare(right.name);
       if (sortMode === "price-asc") {
         return getComparablePrice(left) - getComparablePrice(right) || left.name.localeCompare(right.name);
       }
@@ -1997,10 +2097,16 @@
     const activeAreaLabel = state.filters.area ? getAreaLabel(state.filters.area) : "All Areas";
     const activeSearch = normalizeText(state.filters.search);
     const quoteItemCount = filteredItems.filter((item) => Number(item.salesPrice || 0) <= 0).length;
+    if (state.filters.feature) {
+      const url = new URL(location.href);
+      url.searchParams.set('feature', state.filters.feature);
+      history.replaceState(null, '', url);
+    }
 
     renderCatalogQuickFilters();
     renderCategoryFilters();
-    setText(elements.catalogTitle, state.filters.category || (state.filters.area ? getAreaLabel(state.filters.area) : state.filters.offersOnly ? 'Products on offer' : 'All products'));
+    setText(elements.catalogTitle, state.filters.category || (isColdStore() ? 'Frozen food products' : state.filters.offersOnly ? 'Offers & Deals' : state.filters.area ? getAreaLabel(state.filters.area) : 'Everyday essentials'));
+    if (state.filters.feature) setText(elements.catalogTitle, featureLabels()[state.filters.feature]);
     if (elements.catalogPagination) {
       const pages = [...new Set([1, state.catalogPage - 1, state.catalogPage, state.catalogPage + 1, pageCount])].filter(page => page > 0 && page <= pageCount).sort((a,b) => a-b);
       elements.catalogPagination.innerHTML = filteredItems.length ? `<button type="button" data-catalog-page="${state.catalogPage - 1}" ${state.catalogPage === 1 ? 'disabled' : ''} aria-label="Previous page">Previous</button>` + pages.map((page, index) => `${index && page - pages[index-1] > 1 ? '<span aria-hidden="true">...</span>' : ''}<button type="button" data-catalog-page="${page}" ${page === state.catalogPage ? 'aria-current="page"' : ''}>${page}</button>`).join('') + `<button type="button" data-catalog-page="${state.catalogPage + 1}" ${state.catalogPage === pageCount ? 'disabled' : ''} aria-label="Next page">Next</button>` : '';
@@ -2018,7 +2124,7 @@
         ${state.catalog.some(hasOffer)
           ? `<div class="clearance-banner"><div><strong>Selected Stock Offers</strong>
               <br>Save on selected items, while stocks last.${state.catalog.find(item => item.offerEnds)?.offerEnds ? ` Offers end ${escapeHtml(state.catalog.find(item => item.offerEnds).offerEnds)}.` : ''}</div>
-              ${isShopStorefront() ? `<button type="button" class="button button-primary" data-shop-offers>${state.filters.offersOnly ? 'Show all products' : 'Shop Offers'}</button>` : ''}</div>`
+              ${isShopStorefront() ? `<button type="button" class="button button-primary" data-shop-offers>${state.filters.offersOnly ? 'Show all products' : 'Shop Deals'}</button>` : ''}</div>`
           : ""}
         <div class="results-badge-row">
           <span class="results-badge">${escapeHtml(activeAreaLabel)}</span>
@@ -2053,6 +2159,11 @@
     });
 
     if (filteredItems.length === 0) {
+      if (state.filters.offersOnly && !state.catalog.some(hasOffer)) {
+        const everyday = state.catalog.filter(item => shopCatalogItem(item) && !preparedFoodItem(item) && catalogItemInStock(item) && Number(item.salesPrice) > 0 && !item.isExpired).sort((a,b) => Number(a.salesPrice) - Number(b.salesPrice)).slice(0, 6);
+        elements.catalogGrid.innerHTML = `<article class="deals-empty"><p class="eyebrow">Honest prices, every day</p><h3>Fresh deals are on their way</h3><p>No verified promotions are active right now. You can still shop these everyday-priced essentials below. These are normal prices, not discounts.</p><a class="button button-primary" href="/shop#shop">Shop everyday essentials</a></article>${everyday.map(buildCatalogCardMarkup).join('')}`;
+        return;
+      }
       elements.catalogGrid.innerHTML = `
         <article class="catalog-card">
           <strong>No items found</strong>
@@ -2085,6 +2196,7 @@
   function buildCatalogCardMarkup(item) {
     const displayPrice = getItemPriceMarkup(item);
     const isQuoteItem = Number(item.salesPrice || 0) <= 0;
+    const unavailable = item.isExpired || (item.trackInventory && item.quantityKnown && !catalogItemInStock(item));
     const imageSrc = getCatalogImageSrc(item);
 
     return `
@@ -2107,6 +2219,9 @@
         <div class="catalog-card-footer">
           <small class="catalog-stock-status">${escapeHtml(item.availabilityLabel || "Availability confirmed on request")}</small>
           ${item.stockUnitLabel ? `<small class="catalog-stock-status">Pack/unit: ${escapeHtml(item.stockUnitLabel)}</small>` : ''}
+          ${state.filters.feature === 'best-sellers' ? `<small>${escapeHtml(item.unitsSold30Days)} units sold in the previous 30 days</small>` : ''}
+          ${state.filters.feature === 'back-in-stock' && item.backInStockDate ? `<small>Back in stock: ${escapeHtml(item.backInStockDate)}</small>` : ''}
+          ${item.valuePack ? `<small class="pack-summary">${escapeHtml(item.valuePack.units)} &times; ${escapeHtml(item.valuePack.componentName)}. Pack ${escapeHtml(formatCurrency(item.valuePack.price))}; bought separately ${escapeHtml(formatCurrency(item.valuePack.separatePrice))}. Save ${escapeHtml(formatCurrency(item.valuePack.savings))}.</small>` : ''}
           <label class="quantity-field">
             <span>Qty</span>
             <input
@@ -2121,8 +2236,8 @@
           </label>
           <button class="button button-primary" data-shop-action="add-to-cart" data-item-id="${escapeHtml(
             item.id
-          )}" type="button">
-            ${isQuoteItem ? "Request quote" : "Add"}
+          )}" type="button" ${unavailable ? 'disabled' : ''}>
+            ${unavailable ? 'Unavailable' : isQuoteItem ? "Request quote" : isFoodMenu() ? "Order Now" : "Add to Cart"}
           </button>
         </div>
       </article>
@@ -2130,7 +2245,9 @@
   }
 
   function hasOffer(item) {
-    return Number(item.regularPrice) > Number(item.salesPrice) && Number(item.salesPrice) > 0;
+    const today = new Date().toLocaleDateString('en-CA', {timeZone:'Africa/Accra'});
+    return !item.isExpired && (!item.expiryDate || item.expiryDate >= today) && (!item.offerEnds || item.offerEnds >= today)
+      && catalogItemInStock(item) && Number(item.regularPrice) > Number(item.salesPrice) && Number(item.salesPrice) > 0;
   }
 
   function getItemPriceMarkup(item) {
@@ -2152,6 +2269,7 @@
     }
 
     const { totalQuantity, subtotal, areaCount, quoteCount } = getCartMetrics();
+    renderCartWhatsApp(subtotal);
 
     elements.cartToggleCount.textContent = String(totalQuantity);
     elements.cartSubtotalValue.textContent = formatCurrency(subtotal);
@@ -3175,6 +3293,10 @@
   }
 
   function clearCatalogFilters(offersOnly = false) {
+    state.filters.feature = '';
+    const url = new URL(location.href);
+    url.searchParams.delete('feature');
+    history.replaceState(null, '', url);
     state.filters.offersOnly = offersOnly === true;
     state.filters.search = "";
     state.filters.area = "";
@@ -3458,6 +3580,7 @@
     state.filters.sort = normalizeText(params.get("sort")) || defaultSort;
     state.filters.category = normalizeText(params.get('category'));
     state.filters.offersOnly = params.get('offers') === '1';
+    state.filters.feature = Object.hasOwn(featureLabels(), params.get('feature')) ? params.get('feature') : '';
     state.filters.inStock = params.get('stock') === 'available';
     if (elements.catalogInStockFilter) elements.catalogInStockFilter.checked = state.filters.inStock;
     setInputValue(elements.catalogSearchInput, state.filters.search);

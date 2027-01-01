@@ -1,6 +1,5 @@
 """Dated POS offers. Base inventory prices and component stock stay unchanged."""
 from datetime import date
-from calendar import monthrange
 from decimal import Decimal, ROUND_HALF_UP
 import json
 import re
@@ -38,19 +37,24 @@ def monthly_offer_window(day):
     return day.replace(day=1), day.replace(day=15)
 
 
-def monthly_stock_candidate(product, day, sold_ids):
+def monthly_offer_cutoff(day):
+    """The previous calendar month's first day, anchored to this offer cycle."""
+    start = date.fromisoformat(str(day)[:10]).replace(day=1)
+    month_index = start.year * 12 + start.month - 2
+    year, month = divmod(month_index, 12)
+    return date(year, month + 1, 1)
+
+
+def monthly_stock_candidate(product, day, recently_sold_ids):
     window = monthly_offer_window(day)
     if not window:
         return False
-    start, end = window
-    month_index = start.year * 12 + start.month - 3
-    year, month = divmod(month_index, 12)
-    cutoff = date(year, month + 1, min(start.day, monthrange(year, month + 1)[1]))
+    cutoff = monthly_offer_cutoff(day)
     try:
         created = date.fromisoformat(str(product.created_at)[:10])
     except (ValueError, TypeError):
         return False
-    if (created >= cutoff or product.id in sold_ids or not product.active
+    if (created >= cutoff or product.id in recently_sold_ids or not product.active
             or not product.track_inventory or product.item_type != 'stock'
             or product.stock_source_product_id or not product.quantity_known
             or product.quantity_on_hand <= 0
@@ -59,9 +63,9 @@ def monthly_stock_candidate(product, day, sold_ids):
     return True
 
 
-def monthly_stock_offer(product, day, sold_ids):
+def monthly_stock_offer(product, day, recently_sold_ids):
     """A calendar-month cohort; discounts never change the base stock price."""
-    if not monthly_stock_candidate(product, day, sold_ids):
+    if not monthly_stock_candidate(product, day, recently_sold_ids):
         return None
     start, end = monthly_offer_window(day)
     try:

@@ -4,6 +4,21 @@ const {JSDOM} = require('jsdom');
 const fs = require('node:fs');
 const path = require('node:path');
 
+test('wholesale quote captures business, location and products through existing lead workflow', async () => {
+  const dom = new JSDOM('<form id="wholesaleEnquiry"><input name="customerName" value="Test only"><input name="businessName" value="Test kiosk"><input name="customerPhone" value="0500000000"><input name="customerLocation" value="Medie"><textarea name="products">2 cartons of sponges</textarea><button>Send</button><p id="wholesaleEnquiryStatus"></p></form>', {runScripts:'outside-only'});
+  const calls = [];
+  dom.window.fetch = async (url, options) => {calls.push([url,JSON.parse(options.body)]); return {ok:true,json:async () => ({ok:true})};};
+  dom.window.eval(fs.readFileSync(path.join(__dirname, '../oneroot_erp/static/public-wholesale.js'), 'utf8'));
+  dom.window.document.querySelector('form').dispatchEvent(new dom.window.Event('submit', {cancelable:true}));
+  for (let i = 0; i < 3; i++) await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], '/api/public/leads');
+  assert.equal(calls[0][1].leadSource, 'Website Wholesale');
+  assert.match(calls[0][1].notes, /Test kiosk.*Medie.*2 cartons of sponges/);
+  assert.match(dom.window.document.getElementById('wholesaleEnquiryStatus').textContent, /No payment has been taken/);
+  dom.window.close();
+});
+
 test('broken inventory photos use one clearly labelled fallback', () => {
   const dom = new JSDOM('<figure><img src="/missing.jpg" data-image-fallback="/placeholder.svg"><figcaption>Product image.</figcaption></figure>', {runScripts:'outside-only', url:'https://oneroot.shop/wholesale'});
   dom.window.eval(fs.readFileSync(path.join(__dirname, '../oneroot_erp/static/public-wholesale.js'), 'utf8'));
