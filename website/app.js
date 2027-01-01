@@ -2016,9 +2016,9 @@
     if (elements.catalogResultsMeta) {
       elements.catalogResultsMeta.innerHTML = `
         ${state.catalog.some(hasOffer)
-          ? `<div class="clearance-banner"><div><strong>Christmas Clearance | 22–31 December 2026</strong>
-              <br>Selected Groceries &amp; More items, while stocks last.</div>
-              ${isShopStorefront() ? `<button type="button" class="button button-primary" data-shop-offers>${state.filters.offersOnly ? 'Show all products' : 'Shop Clearance'}</button>` : ''}</div>`
+          ? `<div class="clearance-banner"><div><strong>Selected Stock Offers</strong>
+              <br>Save on selected items, while stocks last.${state.catalog.find(item => item.offerEnds)?.offerEnds ? ` Offers end ${escapeHtml(state.catalog.find(item => item.offerEnds).offerEnds)}.` : ''}</div>
+              ${isShopStorefront() ? `<button type="button" class="button button-primary" data-shop-offers>${state.filters.offersOnly ? 'Show all products' : 'Shop Offers'}</button>` : ''}</div>`
           : ""}
         <div class="results-badge-row">
           <span class="results-badge">${escapeHtml(activeAreaLabel)}</span>

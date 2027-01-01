@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import defer, scoped_session, selectinload, sessionmaker
 
 from .config import AppConfig, load_config
-from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, quote as black_friday_quote
+from .black_friday import CONFIG as BLACK_FRIDAY_CONFIG, clearance_price, stock_receipt_offer_exclusions, monthly_offer_window, monthly_stock_candidate, monthly_stock_offer, quote as black_friday_quote
 from .asset_procurement import calculate_case
 from .wholesale import calculate_order as calculate_wholesale_order, public_wholesale_eligible
 from .dashboard_insights import dashboard_insights
@@ -15381,6 +15381,76 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "businessAreas": [area for area in BUSINESS_AREAS if is_orderable_area(area["id"])],
         }
 
+    def monthly_stock_offers():
+        if hasattr(g, 'monthly_stock_offers'):
+            return g.monthly_stock_offers
+        g.monthly_stock_offers = {}
+        g.monthly_offer_reviews = []
+        today = current_local_datetime().date()
+        window = monthly_offer_window(today)
+        if not window:
+            return g.monthly_stock_offers
+        products = g.db.scalars(select(Product).options(defer(Product.image_url))).all()
+        by_id = {product.id: product for product in products}
+        by_sku, by_name = defaultdict(list), defaultdict(list)
+        for product in products:
+            if product.sku:
+                by_sku[product.sku].append(product)
+            by_name[product.name.casefold()].append(product)
+        sold_ids = set()
+        for product_id, source_id in g.db.execute(
+            select(PosOrderLine.product_id, PosOrderLine.stock_source_product_id)
+            .join(PosOrder, PosOrderLine.order_id == PosOrder.id)
+            .where(PosOrder.order_date < window[0], PosOrderLine.quantity > 0)
+        ):
+            sold_ids.update([product_id, source_id])
+        # Legacy/manual sales can predate POS. Unknown item detail is not proof of no sales.
+        uncertain_areas = set()
+        records = g.db.scalars(select(ModuleRecord).where(
+            ModuleRecord.module_key.in_(['sales', 'online_orders', 'customer_credit_accounts']),
+            ModuleRecord.record_date < window[0],
+        )).all()
+        for record in records:
+            payload = record.payload or {}
+            if payload.get('sourceType') == 'pos-summary':
+                continue
+            if record.module_key == 'online_orders' and not payload.get('inventoryPostedAt'):
+                continue
+            entries = payload.get('items') or payload.get('lineItems') or payload.get('creditItems') or [payload]
+            if not isinstance(entries, list):
+                entries = [payload]
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    uncertain_areas.add(record.business_area_id or '')
+                    continue
+                matched = False
+                identity = by_id.get(entry.get('productId'))
+                name = str(entry.get('productName') or entry.get('name') or '').strip().casefold()
+                candidates = ([identity] if identity else []) + by_sku.get(entry.get('sku'), []) + by_name.get(name, [])
+                for product in candidates:
+                    if record.business_area_id and product.business_area_id != record.business_area_id:
+                        continue
+                    sold_ids.update([product.id, product.stock_source_product_id])
+                    matched = True
+                if not matched:
+                    uncertain_areas.add(record.business_area_id or '')
+        # Sales against any shared option disqualify the underlying physical item.
+        for product in products:
+            if product.id in sold_ids and product.stock_source_product_id:
+                sold_ids.add(product.stock_source_product_id)
+        for product in products:
+            if not monthly_stock_candidate(product, today, sold_ids):
+                continue
+            if product.business_area_id in uncertain_areas or '' in uncertain_areas:
+                g.monthly_offer_reviews.append(dict(name=product.name, reason='Historical sales lack item detail. Confirm no sales before offering.'))
+                continue
+            offer = monthly_stock_offer(product, today, sold_ids)
+            if offer:
+                g.monthly_stock_offers[product.id] = offer
+            else:
+                g.monthly_offer_reviews.append(dict(name=product.name, reason='Check cost and normal price; neither safe margin tier is available.'))
+        return g.monthly_stock_offers
+
     def offer_excluded_product_ids():
         if not hasattr(g, 'offer_excluded_product_ids'):
             products = g.db.scalars(select(Product).options(defer(Product.image_url))).all()
@@ -15407,12 +15477,16 @@ def create_app(config: AppConfig | None = None) -> Flask:
         ).all()
         kitchen_catalog_exists = any(is_kitchen_menu_product(product) for product in products)
         excluded_offer_ids = offer_excluded_product_ids()
+        monthly_offers = monthly_stock_offers()
         for product in products:
             if not is_orderable_area(product.business_area_id):
                 continue
             offer_price = clearance_price(product.sku, product.business_area_id,
                                           parse_amount(product.sales_price),
                                           parse_amount(product.cost_price), today) if product.id not in excluded_offer_ids else None
+            monthly_offer = monthly_offers.get(product.id)
+            if monthly_offer:
+                offer_price = monthly_offer['price']
             items.append(
                 {
                     "id": product.id,
@@ -15425,6 +15499,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     "sourceCategory": product.source_category,
                     "salesPrice": offer_price if offer_price is not None else product.sales_price,
                     "regularPrice": product.sales_price if offer_price is not None else None,
+                    "offerEnds": monthly_offer['end'] if monthly_offer else None,
                     "costPrice": product.cost_price,
                     "quantityOnHand": product.quantity_on_hand,
                     "quantityKnown": product.quantity_known,
@@ -17183,7 +17258,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if unit_price <= 0:
                 unit_price = parse_amount(catalog_item.get("salesPrice"))
             pricing_multiplier = max(parse_amount(raw_item.get("pricingMultiplier") or 1), 1.0)
-            if (catalog_item['id'] in offer_excluded_product_ids()
+            if (catalog_item.get('trackInventory')
+                    or catalog_item['id'] in offer_excluded_product_ids()
                     or (catalog_item.get("businessAreaId") == "groceries"
                         and catalog_item.get("sku") in BLACK_FRIDAY_CONFIG["clearance"]["offers"])):
                 unit_price = parse_amount(catalog_item["salesPrice"])
@@ -26412,6 +26488,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         item_count = 0.0
         area_ids = []
         price_overrides: list[str] = []
+        monthly_offers = monthly_stock_offers()
         for position, item in enumerate(items, start=1):
             product = products[normalize_text(item.get("productId"))]
             quantity = max(parse_amount(item.get("quantity")), 1.0)
@@ -26463,7 +26540,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             quoted = black_friday_quote([
                 dict(name=line.name, sku=line.sku, area=line.business_area_id,
                      quantity=line.quantity, price=line.unit_price, cost=line.unit_cost,
-                     offerEligible=line.product_id not in excluded_offer_ids)
+                     offerEligible=line.product_id not in excluded_offer_ids,
+                     monthlyOffer=monthly_offers.get(line.product_id))
                 for line in order.lines
             ], payment_method, order_date, current_local_datetime().date())
             for line, total_cents in zip(order.lines, quoted):
@@ -26472,7 +26550,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 line.unit_price = round(line.total_amount / line.quantity, 4)
             subtotal = round(sum(line.total_amount for line in order.lines), 2)
             if promotion_savings > 0:
-                order.notes = (order.notes or '') + f' | December offer saving {promotion_savings:.2f}; no gift stacking.'
+                order.notes = (order.notes or '') + f' | Offer saving {promotion_savings:.2f}; no gift stacking.'
         # Gifts are stock movements and costs, never extra sales revenue.
         if not kitchen_issue_mode and not wholesale_record and promotion_savings <= 0 and subtotal >= 100 and payment_method in {"Cash", "Mobile Money", "Bank Transfer", "Card"}:
             candidates = g.db.scalars(select(Product).where(
@@ -26909,6 +26987,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
             "black_friday_config": {
                 **BLACK_FRIDAY_CONFIG,
                 "excludedProductIds": sorted(offer_excluded_product_ids()) if getattr(g, "db", None) and app.config["DATABASE_READY"] else [],
+                "monthlyOffers": monthly_stock_offers() if getattr(g, "db", None) and app.config["DATABASE_READY"] else {},
+                "monthlyReviews": getattr(g, 'monthly_offer_reviews', []),
             },
             "asset_service_fields": {key: sorted(value) for key,value in ASSET_SERVICE_FIELDS.items()},
         }

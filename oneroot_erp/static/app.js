@@ -230,7 +230,12 @@
     const round = (n) => Math.round((Number(n) + Number.EPSILON) * 100);
     const totals = state.cart.map(x => round(x.quantity * x.unitPrice));
     const today = new Date().toLocaleDateString('en-CA', {timeZone:'Africa/Accra'});
-    if (kitchenIssueMode || !['Cash','Mobile Money','Bank Transfer','Card'].includes(paymentMethodInput?.value) || today < config.start || today > config.end || getOrderDate() < config.start || getOrderDate() > config.end) return totals;
+    if (kitchenIssueMode || !['Cash','Mobile Money','Bank Transfer','Card'].includes(paymentMethodInput?.value)) return totals;
+    state.cart.forEach((x, i) => {
+      const offer = config.monthlyOffers?.[x.productId];
+      if (offer && today >= offer.start && today <= offer.end && getOrderDate() >= offer.start && getOrderDate() <= offer.end && round(x.unitPrice) === round(offer.regular) && Number(x.costPrice) > 0 && offer.price >= Number(x.costPrice)) totals[i] = round(offer.price * x.quantity);
+    });
+    if (today < config.start || today > config.end || getOrderDate() < config.start || getOrderDate() > config.end) return totals;
     state.cart.forEach((x,i) => {
       if ((config.excludedProductIds || []).includes(x.productId)) return;
       const clearance = config.clearance;

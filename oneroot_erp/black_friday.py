@@ -1,5 +1,6 @@
 """Dated POS offers. Base inventory prices and component stock stay unchanged."""
 from datetime import date
+from calendar import monthrange
 from decimal import Decimal, ROUND_HALF_UP
 import json
 import re
@@ -28,6 +29,53 @@ CONFIG['clearance'] = dict(
     offers=json.loads(Path(__file__).with_name('christmas_clearance.json').read_text()),
 )
 CONFIG['inventoryAddedBefore'] = '2026-12-21'
+
+
+def monthly_offer_window(day):
+    day = date.fromisoformat(str(day)[:10])
+    if day < date(2027, 1, 1) or day.day > 15:
+        return None
+    return day.replace(day=1), day.replace(day=15)
+
+
+def monthly_stock_candidate(product, day, sold_ids):
+    window = monthly_offer_window(day)
+    if not window:
+        return False
+    start, end = window
+    month_index = start.year * 12 + start.month - 3
+    year, month = divmod(month_index, 12)
+    cutoff = date(year, month + 1, min(start.day, monthrange(year, month + 1)[1]))
+    try:
+        created = date.fromisoformat(str(product.created_at)[:10])
+    except (ValueError, TypeError):
+        return False
+    if (created >= cutoff or product.id in sold_ids or not product.active
+            or not product.track_inventory or product.item_type != 'stock'
+            or product.stock_source_product_id or not product.quantity_known
+            or product.quantity_on_hand <= 0
+            or (product.expiry_date and product.expiry_date < date.fromisoformat(str(day)[:10]))):
+        return False
+    return True
+
+
+def monthly_stock_offer(product, day, sold_ids):
+    """A calendar-month cohort; discounts never change the base stock price."""
+    if not monthly_stock_candidate(product, day, sold_ids):
+        return None
+    start, end = monthly_offer_window(day)
+    try:
+        regular, cost = Decimal(str(product.sales_price)), Decimal(str(product.cost_price))
+        if not regular.is_finite() or not cost.is_finite() or regular <= 0 or cost <= 0:
+            return None
+        for percent, margin in [(20, Decimal('.20')), (10, Decimal('.10'))]:
+            price = (regular * (100 - percent) / 100).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+            if price < regular and price > 0 and (price - cost) / price >= margin:
+                return dict(price=float(price), regular=float(regular), percent=percent,
+                            start=start.isoformat(), end=end.isoformat())
+    except (ValueError, ArithmeticError):
+        return None
+    return None
 
 
 def inventory_offer_eligible(created_at):
@@ -108,7 +156,16 @@ def clearance_price(sku, area, regular_price, cost, day):
 def quote(lines, method, day, today=None):
     totals = [cents(x['price']*x['quantity']) for x in lines]
     today = today or date.today()
-    if method not in {'Cash','Mobile Money','Bank Transfer','Card'} or not (START <= str(day) <= END and START <= str(today) <= END):
+    if method not in {'Cash','Mobile Money','Bank Transfer','Card'}:
+        return totals
+    for i, x in enumerate(lines):
+        offer = x.get('monthlyOffer')
+        if (offer and offer['start'] <= str(day) <= offer['end']
+                and offer['start'] <= str(today) <= offer['end']
+                and cents(x['price']) == cents(offer['regular'])
+                and x['cost'] > 0 and offer['price'] >= x['cost']):
+            totals[i] = cents(offer['price'] * x['quantity'])
+    if not (START <= str(day) <= END and START <= str(today) <= END):
         return totals
     for i,x in enumerate(lines):
         if x.get('offerEligible') is False:
