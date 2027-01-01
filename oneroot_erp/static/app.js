@@ -406,7 +406,7 @@
             <input type="number" min="1" step="1" value="${escapeHtml(item.quantity)}">
             <button class="button subtle pos-qty-btn" type="button" data-action="increase">+</button>
           </div>
-          <span class="muted">${quotedTotals[index] < Math.round(item.quantity * item.unitPrice * 100) ? 'December offer applied · ' : ''}${formatCurrency(item.unitPrice)} regular unit price</span>
+          <span class="muted">${quotedTotals[index] < Math.round(item.quantity * item.unitPrice * 100) ? 'Current offer applied · ' : ''}${formatCurrency(item.unitPrice)} regular unit price</span>
           <button class="text-button danger-text" type="button" data-action="remove">Remove</button>
         </div>
       `;
