@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Product Photo Credits | OneRoot Essentials</title>
+    <link rel="stylesheet" href="/website/styles.css?v=market-20261225">
+    <style>
+      .photo-credits { max-width: 900px; margin: 32px auto; padding: 0 20px 80px; color: #172033; }
+      .photo-credits h1 { font-size: clamp(26px, 4vw, 36px); }
+      .photo-credits li { padding: 16px 0; border-bottom: 1px solid #e2e8f0; overflow-wrap: anywhere; }
+      .photo-credits p, .photo-credits li { font-size: 16px; line-height: 1.65; }
+      .photo-credits a { color: #14532d; text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <div data-customer-header></div>
+    <main class="photo-credits">
+      <h1>Product photo credits</h1>
+      <p>Most product photos come from OneRoot's existing product image library. The additional photos below are used under their stated reuse licences. Product names, prices, quantities and availability come from OneRoot's catalogue, not these image sources.</p>
+      <p>Photos are shown without content alterations. Unbranded ingredient photos identify the ingredient, not a guaranteed serving quantity. Product and brand owners do not endorse OneRoot through these image licences.</p>
+      <ul id="photoCredits" aria-live="polite"><li>Loading photo credits...</li></ul>
+      <noscript>Photo source and licence details are also available in the <a href="/static/product-photos/provenance.json">photo credits register</a>.</noscript>
+    </main>
+    <script src="/website/customer-header.js?v=value-2"></script>
+    <script src="/website/photo-credits.js?v=photos-1"></script>
+  </body>
+</html>

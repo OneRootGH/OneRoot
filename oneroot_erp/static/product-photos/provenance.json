@@ -1,0 +1,530 @@
+{
+  "kitchen-addon-takeaway-pack": {
+    "name": "Takeaway Pack",
+    "filename": "kitchen-addon-takeaway-pack.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "kitchen-drink-bel-squeeze": {
+    "name": "Bel Squeeze",
+    "filename": "kitchen-drink-bel-squeeze.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-u-fresh-cola-740": {
+    "name": "U - Fresh cola",
+    "filename": "cold-store-groceries-groceries-pantry-u-fresh-cola-740.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-anapuna-salt-43": {
+    "name": "Anapuna Salt",
+    "filename": "cold-store-groceries-groceries-pantry-anapuna-salt-43.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-banetti-spaghetti-66": {
+    "name": "Banetti Spaghetti",
+    "filename": "cold-store-groceries-groceries-pantry-banetti-spaghetti-66.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-bectors-golden-bytes-70": {
+    "name": "Bectors Golden Bytes",
+    "filename": "cold-store-groceries-groceries-pantry-bectors-golden-bytes-70.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-bonlife-oil-118": {
+    "name": "Bonlife oil",
+    "filename": "cold-store-groceries-groceries-pantry-bonlife-oil-118.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-brisk-farm-tomato-paste-124": {
+    "name": "Brisk Farm Tomato Paste",
+    "filename": "cold-store-groceries-groceries-pantry-brisk-farm-tomato-paste-124.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-cindy-sunflower-166": {
+    "name": "Cindy Sunflower",
+    "filename": "cold-store-groceries-groceries-pantry-cindy-sunflower-166.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-dano-milk-218": {
+    "name": "Dano Milk",
+    "filename": "cold-store-groceries-groceries-pantry-dano-milk-218.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-envelope-264": {
+    "name": "Envelope",
+    "filename": "cold-store-groceries-groceries-pantry-envelope-264.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-festiva-condensed-milk-279": {
+    "name": "Festiva Condensed Milk",
+    "filename": "cold-store-groceries-groceries-pantry-festiva-condensed-milk-279.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-ginny-mayonaise-303": {
+    "name": "Ginny Mayonaise",
+    "filename": "cold-store-groceries-groceries-pantry-ginny-mayonaise-303.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-personal-care-key-soap-377": {
+    "name": "Key Soap",
+    "filename": "cold-store-groceries-personal-care-key-soap-377.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-lavonce-tomato-paste-402": {
+    "name": "Lavonce Tomato Paste",
+    "filename": "cold-store-groceries-groceries-pantry-lavonce-tomato-paste-402.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-lord-blade-418": {
+    "name": "Lord Blade",
+    "filename": "cold-store-groceries-groceries-pantry-lord-blade-418.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-madar-antiseptic-428": {
+    "name": "Madar Antiseptic",
+    "filename": "cold-store-groceries-groceries-pantry-madar-antiseptic-428.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-magic-rice-green-442": {
+    "name": "Magic Rice - Green",
+    "filename": "cold-store-groceries-groceries-pantry-magic-rice-green-442.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-non-dairy-creamer-499": {
+    "name": "Non Dairy Creamer",
+    "filename": "cold-store-groceries-groceries-pantry-non-dairy-creamer-499.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-oba-spaghetti-504": {
+    "name": "Oba Spaghetti",
+    "filename": "cold-store-groceries-groceries-pantry-oba-spaghetti-504.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-onga-stew-513": {
+    "name": "Onga Stew",
+    "filename": "cold-store-groceries-groceries-pantry-onga-stew-513.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-piya-condensed-milk-555": {
+    "name": "Piya Condensed Milk",
+    "filename": "cold-store-groceries-groceries-pantry-piya-condensed-milk-555.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-tito-sardine-709": {
+    "name": "Tito Sardine",
+    "filename": "cold-store-groceries-groceries-pantry-tito-sardine-709.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-household-cleaning-jamaa-detergent-359": {
+    "name": "Jamaa Detergent",
+    "filename": "cold-store-groceries-household-cleaning-jamaa-detergent-359.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-household-cleaning-softcare-pampers-premium-medium-658": {
+    "name": "Softcare Pampers Premium Medium",
+    "filename": "cold-store-groceries-household-cleaning-softcare-pampers-premium-medium-658.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-personal-care-geisha-soap-black-294": {
+    "name": "Geisha Soap Black",
+    "filename": "cold-store-groceries-personal-care-geisha-soap-black-294.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-sanitary-tissue-care-softcare-sanitary-pad-unscented-661": {
+    "name": "Softcare Sanitary Pad Unscented",
+    "filename": "cold-store-groceries-sanitary-tissue-care-softcare-sanitary-pad-unscented-661.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-sanitary-tissue-care-softcare-sanitary-pad-yellow-659": {
+    "name": "Softcare Sanitary Pad Yellow",
+    "filename": "cold-store-groceries-sanitary-tissue-care-softcare-sanitary-pad-yellow-659.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-stationery-school-supplies-alpenliebe-41": {
+    "name": "Alpenliebe",
+    "filename": "cold-store-groceries-stationery-school-supplies-alpenliebe-41.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-groceries-pantry-rose-pop-candy-598": {
+    "name": "Rose Pop Candy",
+    "filename": "cold-store-groceries-groceries-pantry-rose-pop-candy-598.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "cold-store-groceries-stationery-school-supplies-pencil-colour-525": {
+    "name": "Pencil Colour",
+    "filename": "cold-store-groceries-stationery-school-supplies-pencil-colour-525.jpeg",
+    "source": "Existing OneRoot product photo library",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library",
+    "changes": "None"
+  },
+  "fresh-foods-drinks-snacks-confectionery-tomtom-toffee-711": {
+    "name": "Tomtom Toffee",
+    "filename": "fresh-foods-drinks-snacks-confectionery-tomtom-toffee-711.jpeg",
+    "changes": "None",
+    "sha256": "1bf2abe134eb69002d538076369bbba8d830daa22a36f93bb5a07a5c9d79eda8",
+    "source": "Existing OneRoot product photo library: Tomtom.jpeg",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "fresh-foods-drinks-snacks-confectionery-h-h-creams-biscuit-323": {
+    "name": "H&H Creams Biscuit",
+    "filename": "fresh-foods-drinks-snacks-confectionery-h-h-creams-biscuit-323.jpeg",
+    "changes": "None",
+    "sha256": "195aaa882ea6491ca295c66001774abfaf550035e03bfbe42065de55823aef7c",
+    "source": "Existing OneRoot product photo library: H&H Creams.jpeg",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-groceries-pantry-scour-power-sponge-pieces-618": {
+    "name": "Scour Power Sponge_Pieces",
+    "filename": "cold-store-groceries-groceries-pantry-scour-power-sponge-pieces-618.jpeg",
+    "changes": "None",
+    "sha256": "dad73d33d9c3d048d1c602a4d00d79aff183ebb3472e95156776b8d6aa140a40",
+    "source": "Existing OneRoot product photo library: Scour Power Sponge.jpeg",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-groceries-pantry-nestle-black-coffee-493": {
+    "name": "Nestle Black Coffee",
+    "filename": "cold-store-groceries-groceries-pantry-nestle-black-coffee-493.jpeg",
+    "changes": "None",
+    "sha256": "b5a776d8bd1cf81d33f5f0ddbffa9f9b82f854da04092072e141c0543d06bc96",
+    "source": "Existing OneRoot product photo library: Nescafe Black.jpeg",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-stationery-school-supplies-ruller-602": {
+    "name": "Ruller",
+    "filename": "cold-store-groceries-stationery-school-supplies-ruller-602.png",
+    "changes": "None",
+    "sha256": "73efce0a52020572ef16f8daf260c5c6379ec42e0558158da1ff1bdca34b743e",
+    "source": "Existing OneRoot product photo library: Ruler.png",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-frozen-foods-proteins-sausage-rosebrand-per-pack-615": {
+    "name": "Sausage Rosebrand(per pack)",
+    "filename": "cold-store-groceries-frozen-foods-proteins-sausage-rosebrand-per-pack-615.jpeg",
+    "changes": "None",
+    "sha256": "753fc80baa85d130340e4269553aafb29552d8a5eb5c57ef87fecc38801acaa3",
+    "source": "Existing OneRoot product photo library: Sausage Rosebrand (per kg).jpeg",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-frozen-foods-proteins-sausage-rosebrand-per-half-pack-614": {
+    "name": "Sausage Rosebrand(per half pack)",
+    "filename": "cold-store-groceries-frozen-foods-proteins-sausage-rosebrand-per-half-pack-614.jpeg",
+    "changes": "None",
+    "sha256": "753fc80baa85d130340e4269553aafb29552d8a5eb5c57ef87fecc38801acaa3",
+    "source": "Existing OneRoot product photo library: Sausage Rosebrand (per kg).jpeg",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-groceries-pantry-lord-blade-pieces-419": {
+    "name": "Lord Blade_Pieces",
+    "filename": "cold-store-groceries-groceries-pantry-lord-blade-pieces-419.jpeg",
+    "changes": "None",
+    "sha256": "7964bc11e66e8c810eb375ccd6979c1a65b672a3e3eef86d856a0312165debd0",
+    "source": "Existing OneRoot product photo library: Lord Blade.jpeg",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-frozen-foods-proteins-chicken-drumstick-1-2-kg-159": {
+    "name": "Chicken Drumstick 1/2 KG",
+    "filename": "cold-store-groceries-frozen-foods-proteins-chicken-drumstick-1-2-kg-159.jpg",
+    "changes": "None",
+    "sha256": "f865c8df32f4902b0dead476f1d005d17c99aaa3b089df956635d801202a8a32",
+    "source": "Existing OneRoot catalogue: Chicken Drumstick",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-frozen-foods-proteins-chicken-wings-kg-161": {
+    "name": "Chicken Wings 1 KG",
+    "filename": "cold-store-groceries-frozen-foods-proteins-chicken-wings-kg-161.jpg",
+    "changes": "None",
+    "sha256": "162cd7427b4a31b87a2d42cf1367352e70abf45c5ab03caf5c5eac3f4670b35e",
+    "source": "Existing OneRoot catalogue: Chicken Wings 1/2 Kg",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "328721bec6374aa9bc91a2083920e195": {
+    "name": "Half Chicken Back",
+    "filename": "328721bec6374aa9bc91a2083920e195.jpg",
+    "changes": "None",
+    "sha256": "9bc09b46cbc574da6dbac47bb3b3723dc85d196f9ea9219df0d43ea1eaf6fb70",
+    "source": "Existing OneRoot catalogue: Chicken Back 1KG",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-frozen-foods-proteins-local-mk1-fish-per-half-kg-415": {
+    "name": "Half kg Kpanla Fish",
+    "filename": "cold-store-groceries-frozen-foods-proteins-local-mk1-fish-per-half-kg-415.jpg",
+    "changes": "None",
+    "sha256": "a914b69f3c233407f91db585f4a3b97da8c2f4cb5151e7eca0557bc393ba4cfe",
+    "source": "Existing OneRoot catalogue: 1kg Kpanla Fish",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-frozen-foods-proteins-horse-mackerel-per-half-kg-342": {
+    "name": "Salmon Horse Mackerel(per half kg)",
+    "filename": "cold-store-groceries-frozen-foods-proteins-horse-mackerel-per-half-kg-342.webp",
+    "changes": "None",
+    "sha256": "e175bc07749aba2eff3a1da857c15ac1e48eeda56ed79c847d03f0ad1b0d679e",
+    "source": "Existing OneRoot catalogue: Salmon Horse Mackerel (1kg)",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-groceries-pantry-onion-small-1-cedi-517": {
+    "name": "Onion small 1 cedi",
+    "filename": "cold-store-groceries-groceries-pantry-onion-small-1-cedi-517.jpg",
+    "changes": "None",
+    "sha256": "469384633b63d56e867aee40957931a15560efd24299c85a9fd07cd96b487579",
+    "source": "Existing OneRoot catalogue: Onion",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "7cfd3a7abdd743998aabd5675fe64855": {
+    "name": "Vaseline Blue Sea 100ml",
+    "filename": "7cfd3a7abdd743998aabd5675fe64855.webp",
+    "changes": "None",
+    "sha256": "02d9a4e2db44c376e2f33ebcd5f8c264b64e03575646e383716eb481894d78a6",
+    "source": "Existing OneRoot catalogue: Vaseline Blue Sea 100ml",
+    "license": "Owner-provided image",
+    "sourceUrl": "",
+    "author": "OneRoot product image library"
+  },
+  "cold-store-groceries-groceries-pantry-nut-meg-500": {
+    "name": "Nut Meg",
+    "filename": "cold-store-groceries-groceries-pantry-nut-meg-500.jpg",
+    "changes": "None",
+    "sha256": "dd56be052970f272a623e43f9ec7a1839f894efeb2a342817cf189f7bc1cd5bd",
+    "source": "File:Whole Nutmeg.jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Whole_Nutmeg.jpg",
+    "author": "Misterneedlemouse"
+  },
+  "cold-store-groceries-groceries-pantry-cinammon-165": {
+    "name": "Cinammon",
+    "filename": "cold-store-groceries-groceries-pantry-cinammon-165.jpg",
+    "changes": "None",
+    "sha256": "f82299191b70394686d9f1573040dac6799c281b068c9cdce7f2484b8f90897e",
+    "source": "File:Cinnamon sticks (1).jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cinnamon_sticks_(1).jpg",
+    "author": "Fumikas Sagisavas"
+  },
+  "cold-store-groceries-groceries-pantry-cloves-167": {
+    "name": "Cloves",
+    "filename": "cold-store-groceries-groceries-pantry-cloves-167.jpg",
+    "changes": "None",
+    "sha256": "625e1cba19437b1bb8ebd800fb6f38cd9a51327a7d47d8f9dd1de8f30b2e885b",
+    "source": "File:Cloves on wood surface.jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cloves_on_wood_surface.jpg",
+    "author": "FunkyMonkey MP"
+  },
+  "0ad6f44cd12543298512e627a66781b1": {
+    "name": "Okro",
+    "filename": "0ad6f44cd12543298512e627a66781b1.jpg",
+    "changes": "None",
+    "sha256": "196a795d30e4c564d3a6af4cd8725aa2e0b232c1344dfed9618197f0a106717b",
+    "source": "File:Okra.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Okra.jpg",
+    "author": "Gaurav Dhwaj Khadka"
+  },
+  "71e3634a14434b149216dca16141d933": {
+    "name": "Dried Pepper",
+    "filename": "71e3634a14434b149216dca16141d933.jpg",
+    "source": "File:Heap of Dried Chili Peppers 02.jpg",
+    "author": "qubodup",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Heap_of_Dried_Chili_Peppers_02.jpg",
+    "changes": "None",
+    "sha256": "22d2b0cd36c35410d269f2699f8d4816f081f385035a93c1657ac90b64f1cbcf"
+  },
+  "cold-store-groceries-groceries-pantry-dried-pepper-247": {
+    "name": "Dried Pepper",
+    "filename": "cold-store-groceries-groceries-pantry-dried-pepper-247.jpg",
+    "source": "File:Heap of Dried Chili Peppers 02.jpg",
+    "author": "qubodup",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Heap_of_Dried_Chili_Peppers_02.jpg",
+    "changes": "None",
+    "sha256": "22d2b0cd36c35410d269f2699f8d4816f081f385035a93c1657ac90b64f1cbcf"
+  },
+  "cold-store-groceries-frozen-foods-proteins-lele-corned-beef-198g-406": {
+    "name": "Lele Corned Beef 198g",
+    "filename": "cold-store-groceries-frozen-foods-proteins-lele-corned-beef-198g-406.jpg",
+    "changes": "None",
+    "sha256": "49f0888a65212600ebaf0d8a5b9ddae70c1ed7a533caf268050e6ea1d3c24b9d",
+    "source": "Open Food Facts",
+    "author": "openfoodfacts-contributors",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "sourceUrl": "https://world.openfoodfacts.org/product/7896860540281"
+  },
+  "92e354a121ea4912abcf86a4fed68982": {
+    "name": "Ceres Red Grape Fruit Juice",
+    "filename": "92e354a121ea4912abcf86a4fed68982.jpg",
+    "changes": "None",
+    "sha256": "184983fbd527a3aa56a4511ab2c50e98b860918abde0c5e64e32312e961364a1",
+    "source": "Open Food Facts",
+    "author": "openfoodfacts-contributors",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "sourceUrl": "https://world.openfoodfacts.org/product/6001240100073"
+  },
+  "5a3f268761784a60ab18496760592784": {
+    "name": "Remia Vital Margarine",
+    "filename": "5a3f268761784a60ab18496760592784.jpg",
+    "changes": "None",
+    "sha256": "3d812951cbae44946f61eeec239f374c39d0ec58f4b8e2010d4da290773801cb",
+    "source": "Open Food Facts",
+    "author": "kiliweb",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "sourceUrl": "https://world.openfoodfacts.org/product/8710448541233"
+  }
+}

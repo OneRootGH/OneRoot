@@ -83,6 +83,10 @@
     info.className = 'customer-service-footer-details';
     info.innerHTML = '<strong>OneRoot Essentials</strong><p>Open every day, 6:30am - 11:00pm.</p><a href="/contact#shopping-information">Pickup, delivery &amp; payment information</a><a href="tel:0544995005">Call 0544995005</a><a href="https://wa.me/233242847065" target="_blank" rel="noopener">WhatsApp OneRoot</a>';
     footer.append(info);
+    const credits = document.createElement('a');
+    credits.href = '/website/photo-credits.html';
+    credits.textContent = 'Product photo credits';
+    info.append(credits);
   });
   render();
 })();

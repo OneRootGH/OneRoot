@@ -80,6 +80,18 @@ class StorefrontValueTests(unittest.TestCase):
         response.close()
         self.assertEqual(self.snapshot(), before)
 
+    def test_photo_credits_are_public_and_read_only(self):
+        before = self.snapshot()
+        page = self.client.get('/website/photo-credits.html')
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('data-customer-header', page.get_data(as_text=True))
+        page.close()
+        sources = self.client.get('/static/product-photos/provenance.json')
+        self.assertEqual(sources.status_code, 200)
+        self.assertNotIn('/Users/', sources.get_data(as_text=True))
+        sources.close()
+        self.assertEqual(self.snapshot(), before)
+
     def test_catalog_safety_private_fields_and_existing_offer_prices(self):
         before = self.snapshot()
         items = {p['id']:p for p in self.client.get('/api/catalog').json['items']}
