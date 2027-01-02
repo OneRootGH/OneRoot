@@ -48,6 +48,14 @@ from .review_inbox import exception_item, apply_reviews
 from .family_support import support_context, RECIPIENTS, PROJECTS, PROJECT_REGISTERS, project_register_entry, project_name_options
 from .plumbing_catalog import PLUMBING_ELECTRICAL_ITEMS
 from .phone_catalog import PHONE_CHARGING_ITEMS
+from .security import (
+    LoginThrottle,
+    client_address,
+    hash_password,
+    is_cross_site_request,
+    password_needs_upgrade,
+    verify_password,
+)
 from .registry import (
     BUSINESS_AREA_LABELS,
     BUSINESS_AREA_OPTIONS,
@@ -155,6 +163,7 @@ PRODUCT_IMAGE_ALLOWED_MIME_TYPES = {
     "image/svg+xml",
 }
 RECEIPT_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024
+LOGIN_THROTTLED_MESSAGE = "Too many sign-in attempts. Wait 15 minutes, then try again."
 RECEIPT_ATTACHMENT_ALLOWED_MIME_TYPES = PRODUCT_IMAGE_ALLOWED_MIME_TYPES | {"application/pdf"}
 PRODUCT_IMAGE_AREA_COLORS = {
     "water-equipment": "#2f6ea8",
@@ -6308,20 +6317,6 @@ def workforce_rollup(payload: dict[str, Any]) -> None:
         payload["attendanceStatus"] = explicit_status or "Scheduled"
 
 
-def password_hash(password: str) -> str:
-    return f"sha256:{hashlib.sha256(password.encode('utf-8')).hexdigest()}"
-
-
-def verify_password(raw_password: str, stored_hash: str) -> bool:
-    stored = normalize_text(stored_hash)
-    candidate = normalize_text(raw_password)
-    if not stored or not candidate:
-        return False
-    if stored.startswith("sha256:"):
-        return password_hash(candidate) == stored
-    return stored == candidate
-
-
 def tenant_portal_account_error(db_session, payload: dict[str, Any]) -> str:
     username = normalize_text(payload.get("tenantPortalUsername")).lower()
     password = normalize_text(payload.get("tenantPortalPassword"))
@@ -6354,7 +6349,7 @@ def sync_tenant_portal_account(db_session, payload: dict[str, Any]) -> TenantPor
             suite=normalize_text(payload.get("suite")),
             tenant_name=normalize_text(payload.get("tenantName")),
             username=username,
-            password_hash=password_hash(raw_password),
+            password_hash=hash_password(raw_password),
             active=normalize_text(payload.get("tenantPortalActive")) != "No",
         )
         db_session.add(account)
@@ -6364,7 +6359,7 @@ def sync_tenant_portal_account(db_session, payload: dict[str, Any]) -> TenantPor
         account.username = username
         account.active = normalize_text(payload.get("tenantPortalActive")) != "No"
         if raw_password:
-            account.password_hash = password_hash(raw_password)
+            account.password_hash = hash_password(raw_password)
     payload["tenantPortalAccountId"] = account.id
     payload["tenantPortalUsername"] = username
     payload["tenantPortalActive"] = "Yes" if account.active else "No"
@@ -14765,7 +14760,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
         static_folder="static",
     )
     app.config["SECRET_KEY"] = app_config.secret_key
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["ONEROOT_CONFIG"] = app_config
+    login_throttle = LoginThrottle()
     app.config["SESSION_LOCAL"] = SessionLocal
     app.config["DATABASE_READY"] = False
     app.config["DATABASE_NEXT_RETRY_AT"] = 0.0
@@ -18259,6 +18256,18 @@ def create_app(config: AppConfig | None = None) -> Flask:
             interval.wait(60)
 
     @app.before_request
+    def block_cross_site_submissions():
+        """Refuse signed-in actions that another website tries to submit for a user."""
+        if not request.path.startswith(("/app/", "/tenant/")):
+            return None
+        if not is_cross_site_request(request.method, request.headers, request.host):
+            return None
+        message = "This request came from outside OneRoot and was not saved. Open OneRoot directly and try again."
+        if request.path.startswith("/app/api/") or request.headers.get("X-OneRoot-Offline-Sync") == "1":
+            return jsonify({"ok": False, "error": message}), 403
+        return Response(message, status=403, mimetype="text/plain")
+
+    @app.before_request
     def open_session():
         g.current_user = None
         needs_database = database_required_for_path(request.path or "/")
@@ -18273,14 +18282,6 @@ def create_app(config: AppConfig | None = None) -> Flask:
                     Thread(target=ai_closing_loop, name="oneroot-ai-closing", daemon=True).start()
 
         user_id = session.get("user_id")
-        pending_login_user = normalize_text(session.get("pending_login_user")).lower()
-        if not user_id and pending_login_user and app.config["DATABASE_READY"]:
-            pending_user = find_user_by_username(pending_login_user)
-            if pending_user and pending_user.active and pending_user.login_enabled:
-                session["user_id"] = pending_user.id
-                session.pop("pending_login_user", None)
-                user_id = pending_user.id
-
         if user_id and request.path.startswith(("/app", "/operations")):
             try:
                 g.current_user = g.db.get(User, user_id)
@@ -18744,10 +18745,19 @@ def create_app(config: AppConfig | None = None) -> Flask:
         if request.method == "POST":
             username = normalize_text(request.form.get("username")).lower()
             raw_password = normalize_text(request.form.get("password"))
+            address = client_address(request.headers, request.remote_addr)
+            if not login_throttle.attempt("tenant", username, address):
+                flash(LOGIN_THROTTLED_MESSAGE, "error")
+                return render_template("tenant_portal_login.html", page_title="Tenant Portal"), 429
             account = g.db.scalar(select(TenantPortalAccount).where(TenantPortalAccount.username == username))
-            if not account or not account.active or not verify_password(raw_password, account.password_hash):
+            password_matches = verify_password(raw_password, account.password_hash if account else "")
+            if not account or not account.active or not password_matches:
                 flash("The tenant portal username or password is not correct.", "error")
             else:
+                login_throttle.succeeded("tenant", username, address)
+                if password_needs_upgrade(account.password_hash):
+                    account.password_hash = hash_password(raw_password)
+                    g.db.commit()
                 session["tenant_portal_account_id"] = account.id
                 return redirect(url_for("tenant_portal_dashboard"))
         return render_template("tenant_portal_login.html", page_title="Tenant Portal")
@@ -19485,24 +19495,22 @@ def create_app(config: AppConfig | None = None) -> Flask:
     def login():
         if request.method == "POST":
             if not ensure_database_ready():
-                username = normalize_text(request.form.get("username")).lower()
-                raw_password = request.form.get("password", "")
-                admin_matches = (
-                    username == app_config.admin_username.lower()
-                    and raw_password == app_config.admin_password
-                )
-                if admin_matches:
-                    session["pending_login_user"] = app_config.admin_username.lower()
-                    flash("The live workspace is reconnecting. We will continue automatically as soon as the database is ready.", "warning")
-                    return redirect(url_for("reconnecting_page"))
                 flash("The live workspace is reconnecting. Please try again in a moment.", "warning")
                 return render_template("login.html", page_title="Sign In")
             username = normalize_text(request.form.get("username")).lower()
             raw_password = request.form.get("password", "")
+            address = client_address(request.headers, request.remote_addr)
+            if not login_throttle.attempt("staff", username, address):
+                flash(LOGIN_THROTTLED_MESSAGE, "error")
+                return render_template("login.html", page_title="Sign In"), 429
             user = find_user_by_username(username)
-            if not user or not user.active or not user.login_enabled or not verify_password(raw_password, user.password_hash):
+            password_matches = verify_password(raw_password, user.password_hash if user else "")
+            if not user or not user.active or not user.login_enabled or not password_matches:
                 flash("The username or password is not correct.", "error")
                 return render_template("login.html", page_title="Sign In")
+            login_throttle.succeeded("staff", username, address)
+            if password_needs_upgrade(user.password_hash):
+                user.password_hash = hash_password(raw_password)
             session["user_id"] = user.id
             audit("access", "Access", "login", f"{user.full_name or user.username} signed in", user.id)
             g.db.commit()
@@ -19516,13 +19524,6 @@ def create_app(config: AppConfig | None = None) -> Flask:
     @app.route("/app/reconnecting")
     def reconnecting_page():
         if ensure_database_ready():
-            pending_login_user = normalize_text(session.get("pending_login_user")).lower()
-            if pending_login_user:
-                user = find_user_by_username(pending_login_user)
-                if user and user.active and user.login_enabled:
-                    session["user_id"] = user.id
-                    session.pop("pending_login_user", None)
-                    return redirect(workspace_entry_path_for_user(user))
             if session.get("user_id"):
                 return redirect(workspace_entry_path_for_user(g.current_user))
             return redirect(url_for("login"))
@@ -21650,7 +21651,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 user.login_enabled = login_enabled
                 user.notes = notes
                 if normalize_text(new_password):
-                    user.password_hash = password_hash(normalize_text(new_password))
+                    user.password_hash = hash_password(normalize_text(new_password))
 
                 audit(
                     "users",
