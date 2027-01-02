@@ -30,10 +30,10 @@ class MaintenanceRequestTests(unittest.TestCase):
         self.sessions.bind.dispose()
         self.temp.cleanup()
 
-    def request_job(self):
+    def request_job(self, **request_options):
         data = dict(requestId='a'*32, service='Plumbing', customer='Test Customer', phone='0500000000', area='Medie', issue='Leaking tap')
         for _ in range(2):
-            response = self.client.post('/api/public/maintenance', json=data)
+            response = self.client.post('/api/public/maintenance', json=data, **request_options)
             self.assertEqual(response.status_code, 200)
             self.assertTrue(response.json['ok'])
         db = self.sessions()
@@ -43,6 +43,15 @@ class MaintenanceRequestTests(unittest.TestCase):
         self.assertEqual(jobs[0].payload['customerPhone'], '0500000000')
         self.assertEqual(db.scalars(select(ModuleRecord).where(ModuleRecord.module_key == 'sales')).all(), [])
         return jobs[0].id
+
+    def test_public_https_origin_through_http_proxy(self):
+        self.request_job(base_url='http://oneroot.shop', headers={'Origin': 'https://oneroot.shop'})
+
+    def test_unrelated_origins_remain_blocked(self):
+        for origin in ('https://other.example', 'https://oneroot.shop.evil.example', 'null'):
+            response = self.client.post('/api/public/maintenance', json={},
+                base_url='http://oneroot.shop', headers={'Origin': origin})
+            self.assertEqual(response.status_code, 403)
 
     def test_public_request_validation_and_private_staff_access(self):
         self.assertEqual(self.client.post('/api/public/maintenance', json={}).status_code, 400)

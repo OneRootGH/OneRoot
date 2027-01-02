@@ -42,6 +42,12 @@ body{background:#faf8f1}main{max-width:1240px}
 .maintenance-intro .maintenance-eyebrow{color:#dce9df;margin:0;font-size:12px}
 .maintenance-intro>p:not(.maintenance-eyebrow){color:#e0e9e2;max-width:760px;margin:10px 0}
 .maintenance-intro .maintenance-assurance{margin:16px 0 0;color:#f5dfaa;font-size:13px}
+body.customer-retail .maintenance-intro{background:#f8fafc;color:#172033;border:1px solid #dce3e8}
+body.customer-retail .maintenance-intro h1{color:#14532d}
+body.customer-retail .maintenance-intro .maintenance-eyebrow{color:#14532d;font-weight:700}
+body.customer-retail .maintenance-intro>p:not(.maintenance-eyebrow){color:#334155}
+body.customer-retail .maintenance-intro .maintenance-assurance{display:flex;flex-wrap:wrap;gap:10px;color:#14532d;font-size:15px}
+body.customer-retail .maintenance-intro .maintenance-assurance span{background:#e8f0eb;border-radius:6px;padding:8px 12px}
 .maintenance-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .maintenance-card{padding:22px;border-radius:12px;box-shadow:none}
 @media(max-width:700px){.maintenance-intro{padding:18px;margin-top:0}.maintenance-intro h1{font-size:30px}.maintenance-layout{grid-template-columns:minmax(0,1fr)}main{padding-top:20px}.maintenance-card{padding:18px}}

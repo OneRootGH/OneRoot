@@ -19145,7 +19145,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
         if not isinstance(data, dict):
             return jsonify(ok=False, message="Enter your request details."), 400
         origin = request.headers.get("Origin")
-        if origin and origin.rstrip("/") != request.host_url.rstrip("/"):
+        # TLS terminates at the hosting proxy, so host_url can be HTTP internally.
+        allowed_origins = {request.host_url.rstrip("/"), "https://oneroot.shop"}
+        if origin and origin.rstrip("/") not in allowed_origins:
             return jsonify(ok=False, message="Please use the OneRoot website."), 403
         token = normalize_text(data.get("requestId"))
         services = {"Plumbing", "Electrical", "AC servicing", "Tiling", "Painting", "General repairs", "Maintenance package"}
