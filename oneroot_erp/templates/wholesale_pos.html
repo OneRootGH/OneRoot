@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">Wholesale Sales</p>
+  <h1>Sell wholesale through POS</h1>
+  <p>Choose products and pack quantities in a wholesale order, have the owner approve the price, then collect here. The existing POS records the sale, stock deduction and payment once.</p>
+  <div class="toolbar">
+    <a class="button primary" href="{{ url_for('module_form', module_key='wholesale_orders') }}">New Wholesale Sale</a>
+    <a class="button subtle" href="{{ url_for('module_list', module_key='wholesale_orders') }}">All Wholesale Orders / Approval</a>
+    <a class="button subtle" href="{{ url_for('pos_page') }}">Back to Counter POS</a>
+  </div>
+</section>
+<section class="card">
+  <h2>Approved Orders Ready to Collect</h2>
+  {% for record in ready %}
+    {% set details = record.payload %}
+    <article class="card">
+      <h3>{{ details.get('reference') }} · {{ details.get('customerName') }}</h3>
+      <p>{{ details.get('itemSummary') }}</p>
+      <p><strong>{{ details.get('quoteTotal', 0)|currency }}</strong> · {{ details.get('status') }}</p>
+      <a class="button primary" href="{{ url_for('wholesale_collect', record_id=record.id) }}">Collect / Complete POS Sale</a>
+    </article>
+  {% else %}<p>No approved orders are waiting. Start a new wholesale sale or review orders awaiting approval.</p>{% endfor %}
+</section>
+<section class="card">
+  <h2>Recent Wholesale POS Receipts</h2>
+  {% for record in completed %}
+    {% set details = record.payload %}
+    <p>{{ details.get('customerName') }} · {{ details.get('quoteTotal', 0)|currency }} · <a href="{{ url_for('wholesale_collect', record_id=record.id) }}">{{ details.get('posReceiptNumber') }} / Print Receipt</a></p>
+  {% else %}<p>No wholesale POS receipts yet.</p>{% endfor %}
+</section>
+{% endblock %}

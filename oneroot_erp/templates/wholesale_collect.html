@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="card"><p class="eyebrow">Wholesale collection through POS</p><h2>{{ payload.get('reference') }} · {{ payload.get('customerName') }}</h2>
+<p><a href="{{ url_for('wholesale_pos') }}">Back to Wholesale POS</a></p>
 <p>Approved goods total: <strong>{{ payload.get('quoteTotal', 0)|currency }}</strong></p>
 <p>One POS receipt records this sale, stock movement and collection. Do not record the same money separately in Daily Cash, Sales or another POS. Delivery charges are not included in this goods total.</p>
 {% if payload.get('linkedPosOrderId') %}<p>This order is already linked to POS receipt {{ payload.get('posReceiptNumber') }}.</p><a class="button primary" href="{{ url_for('pos_receipt', order_id=payload.get('linkedPosOrderId')) }}">View / Print POS Receipt</a>

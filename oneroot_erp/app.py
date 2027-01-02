@@ -19209,6 +19209,25 @@ def create_app(config: AppConfig | None = None) -> Flask:
             served_by=served_by, delivery=document_kind=='delivery-note',
             back_url=url_for('module_list',module_key='wholesale_orders'))
 
+    @app.route("/app/pos/wholesale")
+    @access_required("pos")
+    def wholesale_pos():
+        if not user_has_access(g.current_user, "wholesale_orders"):
+            abort(403)
+        records = g.db.scalars(select(ModuleRecord).where(
+            ModuleRecord.module_key == "wholesale_orders"
+        ).order_by(desc(ModuleRecord.created_at))).all()
+        ready, completed = [], []
+        for record in records:
+            details = record.payload or {}
+            if details.get("linkedPosOrderId"):
+                completed.append(record)
+            elif (details.get("status") in {"Approved", "Picking"}
+                    and details.get("approvedBy") and not details.get("posReceiptNumber")):
+                ready.append(record)
+        return render_template("wholesale_pos.html", page_title="Wholesale POS",
+            ready=ready, completed=completed[:20])
+
     @app.route("/app/wholesale/<record_id>/collect")
     @access_required("wholesale_orders")
     def wholesale_collect(record_id):

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from sqlalchemy import create_engine, select
 from oneroot_erp.app import create_app, ensure_schema_columns
@@ -32,6 +33,18 @@ class WholesaleTests(unittest.TestCase):
 
     def tearDown(self):
         self.sessions.remove();self.sessions.bind.dispose();self.temp.cleanup()
+
+    def test_wholesale_pos_entry_is_read_only_and_requires_access(self):
+        response = self.client.get('/app/pos/wholesale')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('New Wholesale Sale', response.get_data(as_text=True))
+        self.assertIn('Wholesale Sales', self.client.get('/app/pos').get_data(as_text=True))
+        db = self.sessions()
+        self.assertEqual(db.get(Product, 'bottle').quantity_on_hand, 100)
+        self.assertEqual(db.scalars(select(PosOrder)).all(), [])
+        from oneroot_erp.app import user_has_access
+        with patch('oneroot_erp.app.user_has_access', side_effect=lambda user, key: False if key == 'wholesale_orders' else user_has_access(user, key)):
+            self.assertEqual(self.client.get('/app/pos/wholesale').status_code, 403)
 
     def test_wholesale_alert_links_to_existing_record_without_financial_posting(self):
         self.client.post('/app/modules/wholesale_orders/new', data=self.data)
