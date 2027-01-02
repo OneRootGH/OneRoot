@@ -13,6 +13,7 @@
   .photo-workspace form > label { display:block; margin:16px 0; }
   .photo-workspace form > p:last-child { display:flex; flex-wrap:wrap; gap:12px; }
   @media(max-width:720px) { .photo-workspace { grid-template-columns:1fr; } .photo-items { max-height:200px; } }
+  @media(max-width:780px) { .content:has(.photo-workspace) > .topbar { position:static; } }
 </style>
 <section class="card">
   <a href="{{ url_for('inventory') }}">Back to Inventory</a>

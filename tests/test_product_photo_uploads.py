@@ -78,6 +78,10 @@ class PhotoUploadTests(unittest.TestCase):
             session.clear()
         self.assertEqual(self.client.get('/app/inventory/photos').status_code, 302)
 
+    def test_mobile_header_scrolls_with_photo_workspace_only(self):
+        html = self.client.get('/app/inventory/photos').get_data(as_text=True)
+        self.assertIn('@media(max-width:780px) { .content:has(.photo-workspace) > .topbar { position:static; } }', html)
+
     def test_inactive_and_service_items_cannot_receive_stock_photos(self):
         fields = self.form()
         db = self.sessions()
