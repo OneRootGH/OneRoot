@@ -6571,6 +6571,13 @@ def user_is_owner(user: User | None) -> bool:
     return normalize_role_key(getattr(user, "role", "viewer")) == "owner"
 
 
+def user_can_manage_equipment_rentals(user: User | None) -> bool:
+    return user_is_owner(user) or bool(
+        user and getattr(user, "equipment_rental_owner_enabled", False)
+        and user_has_access(user, "equipment_rental_bookings")
+    )
+
+
 def equipment_rental_has_recorded_payment(record: ModuleRecord | None) -> bool:
     """A rental with money collected is a controlled record, not a staff-editable draft."""
     if not record or record.module_key != "equipment_rental_bookings":
@@ -18287,6 +18294,8 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 if g.current_user:
                     permission = g.db.get(AppSetting, "expense-access|" + g.current_user.id)
                     g.current_user.expense_entry_enabled = bool(permission and permission.value.get("enabled"))
+                    rental_permission = g.db.get(AppSetting, "equipment-rental-owner|" + g.current_user.id)
+                    g.current_user.equipment_rental_owner_enabled = bool(rental_permission and rental_permission.value.get("enabled"))
             except OperationalError:
                 session.clear()
                 mark_database_unavailable()
@@ -19699,6 +19708,29 @@ def create_app(config: AppConfig | None = None) -> Flask:
             open_count=sum(i["status"] != "Resolved" for i in items), kinds=sorted({i["kind"] for i in items}),
             status=status, kind=kind, query=query, versions=versions,
             officers=g.db.scalars(select(User).where(User.active.is_(True)).order_by(User.full_name)).all())
+
+    @app.route("/app/users/<user_id>/equipment-rental-access", methods=["POST"])
+    @login_required
+    def user_equipment_rental_access(user_id):
+        if not user_is_owner(g.current_user):
+            return "Only the owner can delegate rental permissions.", 403
+        if request.form.get("csrf") != session.get("rentalPermissionCsrf") or not session.get("rentalPermissionCsrf"):
+            return "Refresh the user page and try again.", 400
+        user = g.db.get(User, user_id)
+        if not user or not user.active:
+            return "Active account not found.", 404
+        if not user_has_access(user, "equipment_rental_bookings"):
+            return "This account must already have Equipment Rentals access.", 400
+        enabled = request.form.get("enabled") == "yes"
+        identity = "equipment-rental-owner|" + user.id
+        setting = g.db.get(AppSetting, identity) or AppSetting(key=identity)
+        setting.value = dict(enabled=enabled, grantedBy=g.current_user.id, updatedAt=datetime.utcnow().isoformat())
+        g.db.add(setting)
+        audit("users", "User Accounts", "permission-change", user.full_name, user.id,
+              f"Equipment Rentals owner permissions {'enabled' if enabled else 'disabled'}; role and all other permissions unchanged.")
+        g.db.commit()
+        flash("Equipment Rentals permission saved. Other access is unchanged.", "success")
+        return redirect(url_for("users_page", edit=user.id))
 
     @app.route("/app/users/<user_id>/expense-access", methods=["POST"])
     @login_required
@@ -21733,8 +21765,12 @@ def create_app(config: AppConfig | None = None) -> Flask:
             key=lambda item: (-item["count"], item["label"]),
         )
 
+        session.setdefault("rentalPermissionCsrf", uuid4().hex)
         return render_template(
             "users.html",
+            rental_permission_csrf=session["rentalPermissionCsrf"],
+            rental_owner_grants={r.key.removeprefix("equipment-rental-owner|"): bool(r.value.get("enabled"))
+                                for r in g.db.scalars(select(AppSetting).where(AppSetting.key.like("equipment-rental-owner|%"))).all()},
             expense_grants={r.key.removeprefix("expense-access|"): bool(r.value.get("enabled"))
                             for r in g.db.scalars(select(AppSetting).where(AppSetting.key.like("expense-access|%"))).all()},
             page_title="User Accounts",
@@ -22579,7 +22615,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                 ),
                 category_filter_label=module_filter_category_label(definition),
                 module_quick_actions=module_quick_actions,
-                can_edit_paid_equipment_rentals=user_is_owner(g.current_user),
+                can_edit_paid_equipment_rentals=user_can_manage_equipment_rentals(g.current_user),
             )
 
         area_filter = normalize_text(request.args.get("area"))
@@ -23113,7 +23149,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         record = g.db.get(ModuleRecord, record_id) if record_id else None
         if record and record.module_key != module_key:
             return redirect(url_for("module_list", module_key=module_key))
-        if record and equipment_rental_has_recorded_payment(record) and not user_is_owner(g.current_user):
+        if record and equipment_rental_has_recorded_payment(record) and not user_can_manage_equipment_rentals(g.current_user):
             flash("This equipment rental has a recorded payment. Only the Owner can edit the rental details after collection.", "warning")
             return redirect(url_for("service_payment_form", module_key=module_key, record_id=record.id))
         if record and module_key == "cashbook_entries" and normalize_text((record.payload or {}).get("sourceType")) == "expense-payment":
@@ -23500,7 +23536,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if (
                 module_key == "equipment_rental_bookings"
                 and is_next_day_morning_return(payload, payload.get("returnDate"), payload.get("returnTime"))
-                and not user_is_owner(g.current_user)
+                and not user_can_manage_equipment_rentals(g.current_user)
             ):
                 form_errors.append(
                     "This next-day morning return needs Owner approval before a one-day charge can be accepted. Use the rental's Collect action to request it."
@@ -24087,7 +24123,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             previous_payload = dict(payload)
             payment_summary = service_payment_summary(module_key, payload)
             if request.form.get("saveOwnerDiscount") == "yes":
-                if module_key != "equipment_rental_bookings" or not user_is_owner(g.current_user):
+                if module_key != "equipment_rental_bookings" or not user_can_manage_equipment_rentals(g.current_user):
                     return "Only the owner can change rental discounts.", 403
                 amount = parse_amount(request.form.get("ownerDiscount"))
                 reason = normalize_text(request.form.get("discountReason"))[:1000]
@@ -24112,7 +24148,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             if module_key == "equipment_rental_bookings" and request.form.get("ownerApproveMorningReturn") == "yes":
                 requested_return_date = normalize_text(payload.get("returnDayApprovalRequestedReturnDate"))
                 requested_return_time = normalize_text(payload.get("returnDayApprovalRequestedReturnTime"))
-                if not user_is_owner(g.current_user):
+                if not user_can_manage_equipment_rentals(g.current_user):
                     flash("Only the Owner can approve a one-day next-morning rental return.", "error")
                 elif normalize_text(payload.get("returnDayApprovalStatus")) != "Pending Owner Approval":
                     flash("There is no pending next-morning return approval for this rental.", "warning")
@@ -24157,7 +24193,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
                         return_date_error = "Enter a valid actual return date."
                     elif out_date and actual_return_date < out_date:
                         return_date_error = "The actual return date cannot be before the equipment went out."
-                    elif is_next_day_morning_return(payload, submitted_return_date, submitted_return_time) and not user_is_owner(g.current_user):
+                    elif is_next_day_morning_return(payload, submitted_return_date, submitted_return_time) and not user_can_manage_equipment_rentals(g.current_user):
                         payload["returnDayApprovalStatus"] = "Pending Owner Approval"
                         payload["returnDayApprovalRequestedReturnDate"] = actual_return_date.isoformat()
                         payload["returnDayApprovalRequestedReturnTime"] = submitted_return_time
@@ -24312,7 +24348,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             payment_amount_default=payment_amount_default,
             advance_held=service_payment_summary(module_key, payload).get("advanceHeld", 0),
             payment_method_default=normalize_text(request.args.get("method")) or "Cash",
-            can_approve_morning_return=user_is_owner(g.current_user),
+            can_approve_morning_return=user_can_manage_equipment_rentals(g.current_user) if module_key == "equipment_rental_bookings" else user_is_owner(g.current_user),
             return_day_approval={
                 "status": normalize_text(payload.get("returnDayApprovalStatus")),
                 "requestedReturnDate": normalize_text(payload.get("returnDayApprovalRequestedReturnDate")),
@@ -24325,7 +24361,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
     @app.route("/app/services/<module_key>/<record_id>/payments/<payment_id>/date", methods=["POST"])
     @login_required
     def service_payment_correct_date(module_key, record_id, payment_id):
-        if not user_is_owner(g.current_user):
+        if not (user_can_manage_equipment_rentals(g.current_user) if module_key == "equipment_rental_bookings" else user_is_owner(g.current_user)):
             return "Only the owner can correct a payment date.", 403
         if module_key not in SERVICE_MODULE_AREA_IDS:
             return "Invalid service.", 404
@@ -24375,7 +24411,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
             flash("That service request could not be found.", "error")
             return redirect(url_for("module_list", module_key=module_key))
 
-        if module_key == "equipment_rental_bookings" and not user_is_owner(g.current_user):
+        if module_key == "equipment_rental_bookings" and not user_can_manage_equipment_rentals(g.current_user):
             flash("Only the Owner can reverse or remove a recorded equipment-rental payment.", "error")
             return redirect(url_for("service_payment_form", module_key=module_key, record_id=record.id))
 
@@ -24463,7 +24499,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
         if (record.payload or {}).get("linkedCashMovementId"):
             flash("Reverse the original cash transfer; its linked ledger entries cannot be deleted independently.", "error")
             return redirect(url_for("module_list", module_key=module_key))
-        if equipment_rental_has_recorded_payment(record) and not user_is_owner(g.current_user):
+        if equipment_rental_has_recorded_payment(record) and not user_can_manage_equipment_rentals(g.current_user):
             flash("This equipment rental has recorded payments. Only the Owner can delete or amend it.", "error")
             return redirect(url_for("module_list", module_key=module_key))
 
